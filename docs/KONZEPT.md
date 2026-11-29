@@ -1990,8 +1990,11 @@ jeweils geräteübergreifend über Drehstromsteckdose + beide neuen Steckdosen).
 
 ### RCBO
 
-**Status: Modell, Schaltkasten, Messungen (sim-8as.1), Fahrplan und Prüfprotokoll (sim-8as.2)
-umgesetzt** (`testcase_11`). Die Werkstatt-Demo folgt mit sim-8as.3.
+**Status: umgesetzt.** Modell, Schaltkasten, Messungen (sim-8as.1), Fahrplan und Prüfprotokoll
+(sim-8as.2) mit `testcase_11`; Werkstatt-Demo nach dem Prüfungsszenario `demos/demo_21`
+(sim-8as.3: vier RCBO Typ A, davon der zweite B16 an der Schukosteckdose, dazu RCD Typ B 4-polig
+mit LS C16 an der Drehstromsteckdose; RCD und LS sitzen auf einer Hutschiene, weil eine Gruppe
+im Simulator nicht über zwei Hutschienen geht).
 
 Ein RCBO ist ein LS mit eingebautem RCD in einem Gehäuse. Wie beim AFDD ist er kein eigenes
 Bauteil, sondern ein LS mit dem Feld `ls.rcbo`. Entscheidungen des Menschen (sim-8as):

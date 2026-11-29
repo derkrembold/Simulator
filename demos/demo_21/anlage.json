@@ -1,0 +1,962 @@
+{
+  "name": "Unterverteiler Werkstatt",
+  "beschreibung": "Werkstatt (sim-8as): vier RCBO Typ A, Drehstromsteckdose hinter 4-poligem RCD Typ B mit 3-poligem LS C16",
+  "netzform": "TN-S",
+  "spannung_einspeisung": 400,
+  "spannung_stromkreise": 400,
+  "steckdosen_platzierung": [
+    {
+      "row": 0,
+      "col": 0,
+      "sk": "SK1",
+      "rotation": 0
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "sk": "SK2",
+      "rotation": 0
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "sk": "SK3",
+      "rotation": 0
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "sk": "SK3",
+      "rotation": 0
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "sk": "SK4",
+      "rotation": 0
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "sk": "SK5",
+      "rotation": 0
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "sk": "SK4",
+      "rotation": 0
+    }
+  ],
+  "reihenklemmen": {
+    "vorhanden": true,
+    "breite_mm": 6,
+    "hoehe_mm": 49
+  },
+  "pe_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "PE",
+            "farbe": "gn-ge",
+            "querschnitt_mm2": 16,
+            "netz": "N5"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "PE",
+            "farbe": "gn-ge",
+            "querschnitt_mm2": 2.5,
+            "netz": "N13"
+          }
+        ]
+      }
+    }
+  },
+  "hauptsicherung": {
+    "typ": "Hauptschalter",
+    "name": "Hauptschalter",
+    "polig": 3,
+    "te": 3,
+    "in": 40,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 10,
+            "netz": "N6"
+          },
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 10,
+            "netz": "N7"
+          },
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 10,
+            "netz": "N8"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 10,
+            "netz": "N9"
+          },
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 10,
+            "netz": "N10"
+          },
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 10,
+            "netz": "N11"
+          }
+        ]
+      }
+    }
+  },
+  "hutschienen": [
+    {
+      "name": "H2",
+      "pe_netz": null,
+      "gruppen": [
+        {
+          "id": "G1",
+          "bezeichnung": "Gruppe 1",
+          "phase": "L1",
+          "rcd": null,
+          "stromkreise": [
+            {
+              "nr": 1,
+              "bezeichnung": "SK1",
+              "ziel": "Licht Werkstatt",
+              "phasen": [
+                "L1"
+              ],
+              "ls": {
+                "name": "LS1",
+                "char": "B",
+                "in": 10,
+                "polig": 2,
+                "te": 2,
+                "afdd": false,
+                "rcbo": {
+                  "typ": "A",
+                  "in_ma": 30,
+                  "tA": 22,
+                  "iA": 18,
+                  "uB": 1
+                },
+                "eingang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 10,
+                        "netz": "N9"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 10,
+                        "netz": "N12"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 1.5,
+                        "netz": "N15"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 1.5,
+                        "netz": "N16"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Lichtauslass",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 1.5,
+                    "netz": "N31"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 1.5,
+                    "netz": "N32"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 1.5,
+                    "netz": "N33"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 1.5,
+                    "netz": "N15"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 1.5,
+                  "netz": "N16"
+                },
+                "pe": {
+                  "funktion": "PE",
+                  "farbe": "gn-ge",
+                  "querschnitt_mm2": 2.5,
+                  "netz": "N13"
+                }
+              },
+              "messungen": {
+                "rcd": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "G2",
+          "bezeichnung": "Gruppe 2",
+          "phase": "L2",
+          "rcd": null,
+          "stromkreise": [
+            {
+              "nr": 2,
+              "bezeichnung": "SK2",
+              "ziel": "Steckdose Werkstatt",
+              "phasen": [
+                "L2"
+              ],
+              "ls": {
+                "name": "LS2",
+                "char": "B",
+                "in": 16,
+                "polig": 2,
+                "te": 2,
+                "afdd": false,
+                "rcbo": {
+                  "typ": "A",
+                  "in_ma": 30,
+                  "tA": 22,
+                  "iA": 18,
+                  "uB": 1
+                },
+                "eingang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L2",
+                        "farbe": "braun",
+                        "querschnitt_mm2": 10,
+                        "netz": "N10"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 10,
+                        "netz": "N12"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L2",
+                        "farbe": "braun",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N17"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N18"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Steckdose",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N34"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N35"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N36"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N17"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 2.5,
+                  "netz": "N18"
+                },
+                "pe": null
+              },
+              "messungen": {
+                "rcd": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "G3",
+          "bezeichnung": "Gruppe 3",
+          "phase": "L3",
+          "rcd": null,
+          "stromkreise": [
+            {
+              "nr": 3,
+              "bezeichnung": "SK3",
+              "ziel": "Steckdosen Büro",
+              "phasen": [
+                "L3"
+              ],
+              "ls": {
+                "name": "LS3",
+                "char": "B",
+                "in": 16,
+                "polig": 2,
+                "te": 2,
+                "afdd": false,
+                "rcbo": {
+                  "typ": "A",
+                  "in_ma": 30,
+                  "tA": 22,
+                  "iA": 18,
+                  "uB": 1
+                },
+                "eingang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L3",
+                        "farbe": "grau",
+                        "querschnitt_mm2": 10,
+                        "netz": "N11"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 10,
+                        "netz": "N12"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L3",
+                        "farbe": "grau",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N19"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N20"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Steckdose",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L3",
+                    "farbe": "grau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N37"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N38"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N39"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L3",
+                    "farbe": "grau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N19"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 2.5,
+                  "netz": "N20"
+                },
+                "pe": null
+              },
+              "messungen": {
+                "rcd": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "G4",
+          "bezeichnung": "Gruppe 4",
+          "phase": "L1",
+          "rcd": null,
+          "stromkreise": [
+            {
+              "nr": 4,
+              "bezeichnung": "SK4",
+              "ziel": "Steckdosen Sozialraum",
+              "phasen": [
+                "L1"
+              ],
+              "ls": {
+                "name": "LS4",
+                "char": "B",
+                "in": 16,
+                "polig": 2,
+                "te": 2,
+                "afdd": false,
+                "rcbo": {
+                  "typ": "A",
+                  "in_ma": 30,
+                  "tA": 22,
+                  "iA": 18,
+                  "uB": 1
+                },
+                "eingang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 10,
+                        "netz": "N9"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 10,
+                        "netz": "N12"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N21"
+                      },
+                      {
+                        "funktion": "N",
+                        "farbe": "blau",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N22"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Steckdose",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N40"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N41"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N42"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N21"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 2.5,
+                  "netz": "N22"
+                },
+                "pe": null
+              },
+              "messungen": {
+                "rcd": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "G5",
+          "bezeichnung": "Gruppe 5",
+          "phase": "L1/L2/L3",
+          "rcd": {
+            "name": "RCD1",
+            "typ": "B",
+            "polig": 4,
+            "te": 4,
+            "in_ma": 30,
+            "nennstrom_a": 40,
+            "selektiv": false,
+            "abklemmen_bei_iso": true,
+            "max_ls_anzahl": 1,
+            "tA": 22,
+            "iA": 18,
+            "uB": 1,
+            "tA_dc": 25,
+            "iA_dc": 58,
+            "eingang": {
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 10,
+                    "netz": "N9"
+                  },
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 10,
+                    "netz": "N10"
+                  },
+                  {
+                    "funktion": "L3",
+                    "farbe": "grau",
+                    "querschnitt_mm2": 10,
+                    "netz": "N11"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 10,
+                    "netz": "N12"
+                  }
+                ]
+              }
+            },
+            "ausgang": {
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N24"
+                  },
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N25"
+                  },
+                  {
+                    "funktion": "L3",
+                    "farbe": "grau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N26"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N23"
+                  }
+                ]
+              }
+            }
+          },
+          "stromkreise": [
+            {
+              "nr": 5,
+              "bezeichnung": "SK5",
+              "ziel": "Drehstromsteckdose Werkstatt",
+              "phasen": [
+                "L1",
+                "L2",
+                "L3"
+              ],
+              "ls": {
+                "name": "LS5",
+                "char": "C",
+                "in": 16,
+                "polig": 3,
+                "te": 3,
+                "afdd": false,
+                "eingang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N24"
+                      },
+                      {
+                        "funktion": "L2",
+                        "farbe": "braun",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N25"
+                      },
+                      {
+                        "funktion": "L3",
+                        "farbe": "grau",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N26"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "NYM-J",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N27"
+                      },
+                      {
+                        "funktion": "L2",
+                        "farbe": "braun",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N28"
+                      },
+                      {
+                        "funktion": "L3",
+                        "farbe": "grau",
+                        "querschnitt_mm2": 2.5,
+                        "netz": "N29"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Drehstromsteckdose",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N43"
+                  },
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N44"
+                  },
+                  {
+                    "funktion": "L3",
+                    "farbe": "grau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N45"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N46"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N47"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N27"
+                  },
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N28"
+                  },
+                  {
+                    "funktion": "L3",
+                    "farbe": "grau",
+                    "querschnitt_mm2": 2.5,
+                    "netz": "N29"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 2.5,
+                  "netz": "N23"
+                },
+                "pe": null
+              },
+              "messungen": {
+                "rcd": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "n_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "N",
+            "farbe": "blau",
+            "querschnitt_mm2": 16,
+            "netz": "N4"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "N",
+            "farbe": "blau",
+            "querschnitt_mm2": 10,
+            "netz": "N12"
+          }
+        ]
+      }
+    }
+  },
+  "l1_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 16,
+            "netz": "N1"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 10,
+            "netz": "N6"
+          }
+        ]
+      }
+    }
+  },
+  "l2_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 16,
+            "netz": "N2"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 10,
+            "netz": "N7"
+          }
+        ]
+      }
+    }
+  },
+  "l3_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 16,
+            "netz": "N3"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 10,
+            "netz": "N8"
+          }
+        ]
+      }
+    }
+  },
+  "hutschiene_hauptschalter": {
+    "name": "H1",
+    "pe_netz": "N14"
+  },
+  "hutschiene_reihenklemmen": {
+    "name": "H3",
+    "pe_netz": "N30"
+  }
+}

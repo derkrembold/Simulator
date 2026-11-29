@@ -147,7 +147,9 @@ Oberflächen-Tickets. Codex committet nicht. Vor jedem Commit:
   Schaltkasten und vergleicht ihn Zeichen für Zeichen mit `tests/visuell/testcase_NN/anlage.svg`.
   Ändert sich die Zeichnung (`view/schaltkasten.js`, auch nur eine Farbe), schlagen alle
   Testcases fehl. Dann alle `anlage.svg` neu erzeugen, den Unterschied dem Menschen mit
-  Vorher-/Nachher-Bild zeigen und abnehmen lassen. Mehrere Optik-Tickets am Schaltkasten möglichst
+  Vorher-/Nachher-Bild zeigen und abnehmen lassen. Werkzeug dafür:
+  `node tools/referenzbilder.js --vergleich <ordner>` (schreibt die neuen `anlage.svg` und legt je
+  Testcase ein Vorher- und ein Nachher-PNG ab). Mehrere Optik-Tickets am Schaltkasten möglichst
   zusammen umsetzen, damit die Referenzbilder nur einmal neu entstehen.
 - **Testcases** liegen in `tests/visuell/testcase_NN/`. Ändert sich eine `anlage.json`, muss
   `fahrplan.json` neu erzeugt werden (`node tools/pruefprotokoll_erstellung.js <testcase>`).

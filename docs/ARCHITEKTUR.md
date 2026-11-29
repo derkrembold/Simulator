@@ -5879,6 +5879,25 @@ Die Verdrahtungsprüfung prüft alle Stromkreise und Phasen und nicht nur die er
 Stromkreises.
 
 
+### `tools/referenzbilder.js` (2026-11-29, sim-7xl)
+
+Erzeugt die Referenzbilder `tests/visuell/testcase_NN/anlage.svg` neu. Vorher entstanden sie
+jedes Mal mit einem Wegwerf-Skript, das den Render-Code aus `tests/visuell/run_tests.js` kopierte
+(sim-qlp, sim-kfb, sim-q3h, sim-8as). Jetzt exportiert `run_tests.js` `starteServer()`,
+`renderTestcase()` und `normalisiere()` (der Testlauf startet nur bei direktem Aufruf), und das
+Werkzeug nutzt genau diese Funktionen: Referenzbild und Prüfung können nicht auseinanderlaufen.
+
+- Ohne Testcase-Namen alle `tests/visuell/testcase_NN`, sonst die genannten.
+- Vergleich wie in `run_tests.js` (normalisierte Leerzeichen); Ausgabe je Testcase `neu`,
+  `geändert` oder `unverändert`. Nur geänderte bzw. neue Dateien werden geschrieben.
+- `--pruefen`: nichts schreiben, Exit-Code 1 bei Abweichung (dieselbe Aussage wie `run_tests.js`,
+  aber ohne die übrigen Prüfungen).
+- `--vergleich <ordner>`: je geändertem Testcase `<name>_vorher.png` (aus der alten `anlage.svg`)
+  und `<name>_nachher.png`, doppelte Auflösung, für die Abnahme durch den Menschen.
+- Als Modul: `rendereReferenzbilder(testcases, { schreiben, vergleich })`; die Kommandozeile liest
+  `leseArgumente()` (der Ordner hinter `--vergleich` ist kein Testcase-Name, unbekannte Optionen
+  sind ein Fehler), getestet ohne Browser in `tests/visuell/test_referenzbilder.js`.
+
 ### `tools/anlagen_reproduzieren.js` (2026-11-16)
 
 **Zweck (sim-ki2):** Prüft, ob sich jede aus einer Anforderung erzeugte Anlage mit dem heutigen

@@ -174,4 +174,8 @@ async function main() {
   process.exit(alleBestanden ? 0 : 1);
 }
 
-main();
+// Render-Code für tools/referenzbilder.js (sim-7xl): Referenzbild und
+// Prüfung nutzen dieselben Funktionen.
+module.exports = { starteServer, renderTestcase, normalisiere, TESTCASE_ORDNER };
+
+if (require.main === module) main();

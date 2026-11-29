@@ -208,3 +208,21 @@ node tools/anlagen_reproduzieren.js demo_15    # nur diese (auch testcase_NN)
 
 Läuft in `npm test` mit (`tests/visuell/test_anlagen_reproduzieren.js`). Details:
 `docs/ARCHITEKTUR.md`, Abschnitt `tools/anlagen_reproduzieren.js`.
+
+### `tools/referenzbilder.js`
+
+Erzeugt die Referenzbilder `tests/visuell/testcase_NN/anlage.svg` neu, mit demselben Render-Code
+wie die Prüfung in `tests/visuell/run_tests.js` (sim-7xl). Nutzen, wenn sich die Zeichnung des
+Schaltkastens ändert (`view/schaltkasten.js`) oder ein Testcase neu dazukommt, statt ein
+Wegwerf-Skript zu bauen. Meldet je Testcase `neu`, `geändert` oder `unverändert`.
+
+```
+node tools/referenzbilder.js --pruefen                     # nichts schreiben, Exit-Code 1 bei Abweichung
+node tools/referenzbilder.js                               # alle geänderten anlage.svg schreiben
+node tools/referenzbilder.js testcase_11                   # nur diese
+node tools/referenzbilder.js --vergleich /tmp/abnahme      # dazu <name>_vorher.png / _nachher.png
+```
+
+Geänderte Referenzbilder vor dem Commit dem Menschen mit den Vergleichsbildern zeigen (AGENTS.md,
+Projektregeln "Referenzbilder des Schaltkastens"). Details: `docs/ARCHITEKTUR.md`, Abschnitt
+`tools/referenzbilder.js`.

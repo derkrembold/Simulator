@@ -1990,8 +1990,8 @@ jeweils geräteübergreifend über Drehstromsteckdose + beide neuen Steckdosen).
 
 ### RCBO
 
-**Status: Modell, Schaltkasten und Messungen umgesetzt** (sim-8as.1, `testcase_11`). Fahrplan
-und Prüfprotokoll folgen mit sim-8as.2, die Werkstatt-Demo mit sim-8as.3.
+**Status: Modell, Schaltkasten, Messungen (sim-8as.1), Fahrplan und Prüfprotokoll (sim-8as.2)
+umgesetzt** (`testcase_11`). Die Werkstatt-Demo folgt mit sim-8as.3.
 
 Ein RCBO ist ein LS mit eingebautem RCD in einem Gehäuse. Wie beim AFDD ist er kein eigenes
 Bauteil, sondern ein LS mit dem Feld `ls.rcbo`. Entscheidungen des Menschen (sim-8as):
@@ -2006,7 +2006,14 @@ Bauteil, sondern ein LS mit dem Feld `ls.rcbo`. Entscheidungen des Menschen (sim
 - RCD-Typen wie beim RCD: AC, A, F, B, B+.
 - Darstellung wie ein RCD (Schalter-Bauform `rcd`, Prüftaste T), Aufschrift zweizeilig:
   LS-Charakteristik und Nennstrom, darunter RCD-Typ und Fehlerstrom (z.B. "B16" / "A 30mA").
-- Kennzeichen im Prüfprotokoll: F4-n (Umsetzung in sim-8as.2).
+- Kennzeichen im Prüfprotokoll: F4-n, eigene Zählung; ein RCBO Typ B/B+ bekommt wie ein RCD
+  Typ B zwei eigene Zeilen F4-n (Regeln: `docs/BEDIENERPROZESS.md`, "Betriebsmittelkennzeichen").
+
+**Fahrplan:** `tools/pruefprotokoll_erstellung.js` behandelt den RCD-Teil eines RCBO über
+`alleStromkreise()` (`rcd` je Stromkreis) wie einen Gruppen-RCD: RCD-Test, Zi statt Zs,
+Prüftaste, Riso-Trennstelle (der RCBO selbst, bei Typ B/B+ als Elektronik-Quelle).
+`kennzeichen()` vergibt F2-n, F3-n und F4-n. Der Check (`controller/protokoll_check.js`)
+liest alles aus dem Fahrplan und brauchte keine Änderung.
 
 **Daten:** In `bauteile.md` trägt die Zeile des LS die Spalte `RCBO` mit dem RCD-Typ,
 Fehlerstrom, `tA`/`IA`/`UB` (bei Typ B/B+ auch `tA DC`/`IA DC`), optional `Prüftaste defekt` und

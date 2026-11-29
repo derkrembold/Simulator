@@ -24,7 +24,7 @@ const { parseBauteile, rcdGleichstromStandard, RCD_GLEICHSTROM_TYPEN: GLEICHSTRO
 
 // testcase_02 bleibt Fixture für billige Einzeltests und wird hier nicht
 // vollständig gemessen (sim-unq); Sonderfälle stehen in testcase_10.
-const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', 'testcase_06', 'testcase_08', 'testcase_09', 'testcase_10'];
+const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', 'testcase_06', 'testcase_08', 'testcase_09', 'testcase_10', 'testcase_11'];
 
 // Querschnitt der Zuleitung an der Einspeisung (sim-aon), unabhängig vom
 // Code aus den Anlagen abgelesen: testcase_03 führt die Zuleitung direkt
@@ -32,7 +32,7 @@ const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', '
 // mit 16 mm² auf den Hauptschalter.
 const HAUPTLEITUNG_QUERSCHNITT = {
   testcase_01: '16', testcase_03: '10', testcase_04: '16', testcase_05: '16', testcase_06: '16',
-  testcase_08: '16', testcase_09: '16', testcase_10: '16'
+  testcase_08: '16', testcase_09: '16', testcase_10: '16', testcase_11: '16'
 };
 
 // sim-vdo: Sollwerte für testcase_09, von Hand aus der Fehlertabelle in
@@ -241,13 +241,17 @@ async function main() {
 
     // sim-0ns: Nr. = F2-n, gezählt wie im Schaltkasten von links oben nach
     // rechts unten (testcase_03 hat zwei Hutschienen, testcase_05 einen LS
-    // mit AFDD, der mitzählt). Die Hauptleitung bleibt bei "1".
-    await pruefe(`${testcase}: Nr. ist das LS-Kennzeichen F2-n in Schaltkasten-Reihenfolge (sim-0ns)`, async () => {
-      const reihenfolge = anlage.hutschienen.flatMap((h) => h.gruppen.flatMap((g) => g.stromkreise.map((s) => s.bezeichnung)));
+    // mit AFDD, der mitzählt). Ein RCBO hat F4-n mit eigener Zählung
+    // (sim-8as, testcase_11). Die Hauptleitung bleibt bei "1".
+    await pruefe(`${testcase}: Nr. ist das Kennzeichen F2-n (LS) bzw. F4-n (RCBO) in Schaltkasten-Reihenfolge (sim-0ns, sim-8as)`, async () => {
+      const sks = anlage.hutschienen.flatMap((h) => h.gruppen.flatMap((g) => g.stromkreise));
+      const art = (sk) => (sk.ls.rcbo ? 'F4' : 'F2');
       erwarteGleich(zeilen.find((z) => z.zeilenIndex === 2).werte[SPALTE.nr], '1', 'Hauptleitung Nr.');
       for (const erg of ergebnisse) {
+        const sk = sks.find((s) => s.bezeichnung === erg.sk);
+        const n = sks.slice(0, sks.indexOf(sk) + 1).filter((s) => art(s) === art(sk)).length;
         const zeile = zeilen.find((z) => z.zeilenIndex === erg.zeilenIndex);
-        erwarteGleich(zeile.werte[SPALTE.nr], `F2-${reihenfolge.indexOf(erg.sk) + 1}`, `${erg.sk} Nr.`);
+        erwarteGleich(zeile.werte[SPALTE.nr], `${art(sk)}-${n}`, `${erg.sk} Nr.`);
       }
     });
 
@@ -313,27 +317,31 @@ async function main() {
     // Standard aus generate_anlage.js).
     const gleichstromRcds = [...new Set(ergebnisse.filter((e) => GLEICHSTROM_RCD.includes(e.rcdTyp) && e.messungen.rcd).map((e) => e.rcdName))];
     for (const name of gleichstromRcds) {
-      await pruefe(`${testcase}: ${name} hat zwei eigene Zeilen F3-n mit Wechsel- und Gleichstromwerten (sim-24l)`, async () => {
+      await pruefe(`${testcase}: ${name} hat zwei eigene Zeilen F3-n (RCD) bzw. F4-n (RCBO) mit Wechsel- und Gleichstromwerten (sim-24l, sim-8as)`, async () => {
         const rcd = bauteile.find((b) => b.name === name);
+        const typ = rcd.rcbo ?? rcd.typ;
+        const kennbuchstabe = rcd.rcbo ? 'F4' : 'F3';
         const eigene = rcdZeilen.filter((z) => z.rcdName === name);
         erwarteGleich(eigene.map((z) => z.art).join('/'), 'AC/DC', `${name} Prüfarten`);
         const dc = rcdGleichstromStandard(rcd.fehlerstrom);
         const soll = { AC: [rcd.iA, rcd.tA], DC: [rcd.iADc ?? dc.iA, rcd.tADc ?? dc.tA] };
         for (const z of eigene) {
-          if (!/^F3-\d+$/.test(z.werte.nr)) throw new Error(`${name} ${z.art}: Nr. "${z.werte.nr}" ist kein F3-Kennzeichen`);
+          if (!new RegExp(`^${kennbuchstabe}-\\d+$`).test(z.werte.nr)) throw new Error(`${name} ${z.art}: Nr. "${z.werte.nr}" ist kein ${kennbuchstabe}-Kennzeichen`);
           erwarteNahe(parseKomma(z.werte.rcdImess), soll[z.art][0], `${name} ${z.art} Imess`);
           erwarteNahe(parseKomma(z.werte.rcdAuslZeit), soll[z.art][1], `${name} ${z.art} tA`);
-          erwarteGleich(z.werte.rcdInArt, `${rcd.nennstrom}/${rcd.typ}`, `${name} ${z.art} In/Art`);
+          erwarteGleich(z.werte.rcdInArt, `${rcd.nennstrom}/${typ}`, `${name} ${z.art} In/Art`);
         }
         erwarteGleich(eigene[0].werte.nr, eigene[1].werte.nr, `${name} beide Zeilen gleiches Kennzeichen`);
       });
     }
 
-    // sim-q3h: Prüftaste je RCD gedrückt; jeder löst aus, außer bei
-    // prueftaste_defekt (sim-iw3). Erproben "FI-Schutzschalter (RCD)" i.O. nur,
-    // wenn alle auslösen; ohne RCD kein Kreuz aus dem Fahrplan.
-    await pruefe(`${testcase}: Prüftaste je RCD, FI-Schutzschalter (RCD) passend angekreuzt (sim-q3h, sim-iw3)`, async () => {
-      const rcds = anlage.hutschienen.flatMap((h) => h.gruppen).filter((g) => g.rcd).map((g) => g.rcd);
+    // sim-q3h: Prüftaste je RCD und RCBO (sim-8as) gedrückt; jeder löst aus,
+    // außer bei prueftaste_defekt (sim-iw3). Erproben "FI-Schutzschalter (RCD)"
+    // i.O. nur, wenn alle auslösen; ohne RCD kein Kreuz aus dem Fahrplan.
+    await pruefe(`${testcase}: Prüftaste je RCD/RCBO, FI-Schutzschalter (RCD) passend angekreuzt (sim-q3h, sim-iw3, sim-8as)`, async () => {
+      const gruppen = anlage.hutschienen.flatMap((h) => h.gruppen);
+      const rcds = [...gruppen.filter((g) => g.rcd).map((g) => g.rcd),
+        ...gruppen.flatMap((g) => g.stromkreise).filter((sk) => sk.ls.rcbo).map((sk) => ({ name: sk.ls.name, ...sk.ls.rcbo }))];
       const soll = rcds.map((rcd) => `${rcd.name}:${rcd.prueftaste_defekt ? 'nein' : 'ja'}`).sort().join(',');
       erwarteGleich(vorab[testcase].pruefTasten.map((p) => `${p.rcd}:${p.ausgeloest ? 'ja' : 'nein'}`).sort().join(','), soll, 'Prüftasten ausgelöst');
       const punkt = erprobenPunkte.find((p) => p.punkt === 'FI-Schutzschalter (RCD)');

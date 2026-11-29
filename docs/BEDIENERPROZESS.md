@@ -188,7 +188,7 @@ Wechselstrom-Zeile. Die Messwerte stehen je Gruppe in `anforderung.md` (Spalten 
 ### Betriebsmittelkennzeichen
 
 **Status:** F2 für LS-Stromkreise ist umgesetzt (sim-0ns), F3 für die eigenen Zeilen eines RCD
-Typ B/B+ ebenfalls (sim-24l). Die weiteren Kennzeichen sind geplant.
+Typ B/B+ ebenfalls (sim-24l), F4 für RCBO auch (sim-8as). Die weiteren Kennzeichen sind geplant.
 
 In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchnummeriert:
 
@@ -197,6 +197,7 @@ In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchn
 | F1          | Schmelzsicherung               |
 | F2          | Leitungsschutzschalter (LS)    |
 | F3          | Fehlerstromschutzschalter (RCD) |
+| F4          | LS mit eingebautem RCD (RCBO)  |
 | Q1          | Hauptschalter                  |
 | Q2          | Leistungsschalter              |
 | S1          | Schalter-Stromkreis            |
@@ -222,6 +223,13 @@ In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchn
   Gleichstrom (Abschnitt "RCD Typ B und B+" oben). Die RCD werden wie die LS von links oben
   nach rechts unten gezählt, über alle RCD der Anlage. Ein RCD Typ AC, A oder F bleibt in der
   Zeile seines Stromkreises. Für alle RCD eine eigene Zeile war die ursprüngliche Idee (sim-ovx).
+- **RCBO (sim-8as, umgesetzt):** Ein Stromkreis mit RCBO bekommt in Nr. das Kennzeichen F4-n,
+  die RCBO werden eigens von links oben nach rechts unten gezählt; die LS zählen ohne die RCBO
+  weiter (F2-n). Ein RCBO Typ AC, A oder F trägt LS-Teil und RCD-Teil in derselben Zeile. Ein
+  RCBO Typ B oder B+ wird wie ein RCD Typ B behandelt: die Zeile des Stromkreises (F4-n) hat nur
+  den LS-Teil, dazu kommen zwei eigene Zeilen mit demselben F4-n für die Prüfung mit
+  Wechselstrom und mit glattem Gleichstrom. Mit RCBO wird wie mit RCD Zi/Ik L-N eingetragen.
+  Riso: Ein RCBO Typ B/B+ hat Elektronik wie ein RCD Typ B, vor der Messung seine Schrauben lösen.
 - **Weitere Kennzeichen (sim-23w, P3, nach sim-0ns):** S, E, Q und X aus der Tabelle oben für
   Endstellen und Schalter. Noch offen: wo sie erscheinen (Zielbezeichnung, Schaltkasten, Dosen,
   Check), die Nummerierung, und welche Kennzeichen Lichtauslass, Drehstromsteckdose und

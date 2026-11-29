@@ -81,6 +81,8 @@ function naechsteTrennstelle(sk, gruppe, phasen) {
     .filter((a) => sk.phasen.includes(a.funktion) && phasen.includes(a.funktion))
     .map((a) => a.netz);
   if (sk.ls.afdd) return { bauteil: sk.ls.name, netze, istLeckageQuelle: true };
+  // Ein RCBO (sim-8as) ist selbst die Trennstelle; Leckagequelle nur bei Typ B/B+.
+  if (sk.ls.rcbo) return { bauteil: sk.ls.name, netze, istLeckageQuelle: ['B', 'B+'].includes(sk.ls.rcbo.typ), geraet: `RCBO Typ ${sk.ls.rcbo.typ}` };
   if (gruppe.rcd) {
     const istTypBOderAfdd = gruppe.rcd.typ === 'B' || gruppe.rcd.typ === 'B+';
     return { bauteil: gruppe.rcd.name, netze, istLeckageQuelle: istTypBOderAfdd };
@@ -402,7 +404,7 @@ async function messeRisoOhne(testcase, anlage, sk, gruppe, paar) {
       ? `Anlage ist freigeschaltet. Für N-PE den Neutralleiter trennen: Schraube am Eingang von ${trennstelle.bauteil} lösen, sonst misst das Gerät den Kurzschluss über die N-PE-Verbindung an der Einspeisung. Nach der Messung wieder eindrehen.`
       : trennstelle
       ? (trennstelle.istLeckageQuelle
-        ? `Anlage ist freigeschaltet. Da ${trennstelle.bauteil} ein RCD Typ B/AFDD ist, dessen Schraube auf dieser Phase öffnen, um den inneren (elektronischen) Widerstand zu umgehen (siehe BEDIENERPROZESS.md "Riso Verbraucher ohne"), nach der Messung wieder eindrehen.`
+        ? `Anlage ist freigeschaltet. Da ${trennstelle.bauteil} ein ${trennstelle.geraet ?? 'RCD Typ B/AFDD'} ist, dessen Schraube auf dieser Phase öffnen, um den inneren (elektronischen) Widerstand zu umgehen (siehe BEDIENERPROZESS.md "Riso Verbraucher ohne"), nach der Messung wieder eindrehen.`
         : `Anlage ist freigeschaltet. Schraube von ${trennstelle.bauteil} öffnen, damit Geschwister-Stromkreise auf derselben Sammelschiene die Messung nicht verfälschen, nach der Messung wieder eindrehen.`)
       : 'Anlage ist freigeschaltet, kein RCD auf diesem Stromkreis - an den Abgangsklemmen messen.'
   );
@@ -560,18 +562,21 @@ async function messeZi(testcase, anlage, sk, phase) {
 // Ein RCD Typ B/B+ wird zweimal geprüft (sim-24l): mit Wechselstrom (Einstellung
 // AC) und mit glattem Gleichstrom (Einstellung B bzw. B+). `art` = 'AC' oder
 // 'DC'; ohne `art` stellt der Fahrplan den Typ vom Typenschild ein.
-async function messeRcd(testcase, sk, gruppe, art = null) {
+// `rcd` ist der RCD des Stromkreises: der Gruppen-RCD oder der RCD-Teil
+// eines RCBO (siehe alleStromkreise()).
+async function messeRcd(testcase, sk, rcd, art = null) {
   const ctx = await basis.starteTestUmgebung(testcase);
-  const typEinstellung = art === 'AC' ? 'AC' : gruppe.rcd.typ;
-  const stromart = art === 'AC' ? ' mit Wechselstrom (Einstellung AC)' : art === 'DC' ? ` mit glattem Gleichstrom (Einstellung ${gruppe.rcd.typ})` : '';
+  const geraet = rcd.rcbo ? 'RCBO' : 'RCD';
+  const typEinstellung = art === 'AC' ? 'AC' : rcd.typ;
+  const stromart = art === 'AC' ? ' mit Wechselstrom (Einstellung AC)' : art === 'DC' ? ` mit glattem Gleichstrom (Einstellung ${rcd.typ})` : '';
   messgeraet.abschnittBeginnen(
     `${sk.bezeichnung}: RCD-Auslösung${stromart} (FI/RCD)`,
     art
-      ? `${gruppe.rcd.name}-Typenschild (${gruppe.rcd.in_ma}mA, Typ ${gruppe.rcd.typ}) am Messgerät einstellen, Typ auf ${typEinstellung} stellen, dann Fehlerstrom-Auslösung testen - löst den RCD danach automatisch aus. Ein RCD Typ ${gruppe.rcd.typ} wird mit Wechselstrom und mit glattem Gleichstrom geprüft, jede Prüfung bekommt eine eigene Zeile im Protokoll.`
-      : `${gruppe.rcd.name}-Typenschild (${gruppe.rcd.in_ma}mA, Typ ${gruppe.rcd.typ}) am Messgerät einstellen, dann Fehlerstrom-Auslösung testen - löst den RCD danach automatisch aus.`
+      ? `${rcd.name}-Typenschild (${rcd.in_ma}mA, Typ ${rcd.typ}) am Messgerät einstellen, Typ auf ${typEinstellung} stellen, dann Fehlerstrom-Auslösung testen - löst den ${geraet} danach automatisch aus. Ein ${geraet} Typ ${rcd.typ} wird mit Wechselstrom und mit glattem Gleichstrom geprüft, jede Prüfung bekommt eine eigene Zeile im Protokoll.`
+      : `${rcd.name}-Typenschild (${rcd.in_ma}mA, Typ ${rcd.typ}) am Messgerät einstellen, dann Fehlerstrom-Auslösung testen - löst den ${geraet} danach automatisch aus.`
   );
   await messgeraet.drehknopfAufModus(ctx, 'FI/RCD');
-  await messgeraet.stelleEin(ctx, 'fehlerstrom', `${gruppe.rcd.in_ma}mA`);
+  await messgeraet.stelleEin(ctx, 'fehlerstrom', `${rcd.in_ma}mA`);
   await messgeraet.stelleEin(ctx, 'typ', typEinstellung);
   await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, sk.phasen[0]) }); // schwarz
   await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, 'N') }); // blau
@@ -590,7 +595,7 @@ async function messeRcd(testcase, sk, gruppe, art = null) {
   // versorgt das RCD wie hier MEHRERE Stromkreise gemeinsam (eine ganze
   // `gruppe`, nicht nur `sk`), wären ALLE nachfolgenden Zi/Zs/RCD-Tests
   // dieser Gruppe ohne Spannung und lieferten keinen Wert.
-  await messgeraet.hebelSchalten(ctx, gruppe.rcd.name);
+  await messgeraet.hebelSchalten(ctx, rcd.name);
   messgeraet.abschnittEnde();
   await ctx.schliessen();
   return { imess: nurZahl(imess), auslZeit: nurZahl(auslZeit), umess: nurZahl(umess) };
@@ -624,9 +629,10 @@ async function messeRechtsdrehfeld(testcase, sk, endstelle) {
   return phasenfolge;
 }
 
-// RCD Typ B und B+ werden mit Wechsel- und mit Gleichstrom geprüft (sim-24l).
-function istGleichstromRcd(gruppe) {
-  return ['B', 'B+'].includes(gruppe.rcd?.typ);
+// RCD Typ B und B+ werden mit Wechsel- und mit Gleichstrom geprüft (sim-24l),
+// ebenso ein RCBO Typ B/B+ (sim-8as). `rcd` aus alleStromkreise().
+function istGleichstromRcd(rcd) {
+  return ['B', 'B+'].includes(rcd?.typ);
 }
 
 // Nummer n des Kennzeichens F3-n je RCD (sim-24l): alle RCD der Anlage von
@@ -640,26 +646,47 @@ function rcdNummern(anlage) {
   return nummern;
 }
 
+// Betriebsmittelkennzeichen je Schutzorgan (sim-0ns, sim-24l, sim-8as), alle
+// von links oben nach rechts unten gezählt, je Kennbuchstabe getrennt:
+// F2-n LS (auch LS mit AFDD), F3-n RCD, F4-n RCBO. Liefert Map Bauteilname ->
+// Kennzeichen; ein RCBO steht nur einmal drin (er ist LS und RCD zugleich).
+function kennzeichen(anlage) {
+  const ergebnis = new Map();
+  const zaehler = { F2: 0, F4: 0 };
+  for (const { sk } of alleStromkreise(anlage)) {
+    const art = sk.ls.rcbo ? 'F4' : 'F2';
+    ergebnis.set(sk.ls.name, `${art}-${++zaehler[art]}`);
+  }
+  for (const [name, n] of rcdNummern(anlage)) ergebnis.set(name, `F3-${n}`);
+  return ergebnis;
+}
+
 // RCD mit defekter Prüftaste (sim-iw3), die kein erwarteter Mängel-Punkt
 // nennt. Genannt heißt: ein Schlüsselwort enthält "Prüftaste" oder
 // "Testtaste" oder das Kennzeichen F3-n dieses RCD. Liefert die Bauteilnamen.
 function ungenannteDefektePruefTasten(anlage) {
   const norm = (text) => String(text).toLowerCase().replace(/ä|ae/g, 'a').replace(/ü|ue/g, 'u').replace(/[^a-z0-9]/g, '');
   const woerter = (anlage.erwartete_maengel ?? []).flatMap((p) => p.schluesselwoerter.map(norm));
-  const nummern = rcdNummern(anlage);
-  return [...nummern.keys()].filter((name) => {
-    const rcd = alleStromkreise(anlage).find(({ gruppe }) => gruppe.rcd?.name === name).gruppe.rcd;
+  const nummern = kennzeichen(anlage);
+  const rcds = [...new Map(alleStromkreise(anlage).filter(({ rcd }) => rcd).map(({ rcd }) => [rcd.name, rcd])).values()];
+  return rcds.filter((rcd) => {
     if (!rcd.prueftaste_defekt) return false;
-    const kennzeichen = `f3${nummern.get(name)}`;
-    return !woerter.some((w) => w.includes('pruftaste') || w.includes('testtaste') || w === kennzeichen || w.startsWith(`${kennzeichen}defekt`));
-  });
+    const kz = norm(nummern.get(rcd.name));
+    return !woerter.some((w) => w.includes('pruftaste') || w.includes('testtaste') || w === kz || w.startsWith(`${kz}defekt`));
+  }).map((rcd) => rcd.name);
 }
 
+// Alle Stromkreise mit ihrer Gruppe und ihrem RCD (`rcd`): dem Gruppen-RCD
+// oder dem RCD-Teil eines RCBO (sim-8as) unter dem Namen des LS, mit dem
+// Nennstrom des LS und `rcbo: true`; null ohne RCD.
 function alleStromkreise(anlage) {
   const liste = [];
   for (const hutschiene of anlage.hutschienen ?? []) {
     for (const gruppe of hutschiene.gruppen ?? []) {
-      for (const sk of gruppe.stromkreise) liste.push({ sk, gruppe });
+      for (const sk of gruppe.stromkreise) {
+        const rcd = gruppe.rcd ?? (sk.ls.rcbo ? { ...sk.ls.rcbo, name: sk.ls.name, nennstrom_a: sk.ls.in, rcbo: true } : null);
+        liste.push({ sk, gruppe, rcd });
+      }
     }
   }
   return liste;
@@ -886,8 +913,10 @@ async function berechneProtokoll(testcase) {
   // einschalten, 7. Zref, Zs der Hauptleitung, Zi/Zs, 8. RCD-Test,
   // 9. Drehfeld. Jede Messart läuft über
   // alle Stromkreise, bevor die nächste beginnt.
-  const ergebnisse = stromkreise.map(({ sk, gruppe }, i) => ({
-    sk: sk.bezeichnung, phasen: sk.phasen, messungen: sk.messungen, rcdName: gruppe.rcd?.name ?? null, rcdTyp: gruppe.rcd?.typ ?? null,
+  const nummern = kennzeichen(anlage);
+  const mitRcbo = stromkreise.some(({ sk }) => sk.ls.rcbo);
+  const ergebnisse = stromkreise.map(({ sk, rcd }, i) => ({
+    sk: sk.bezeichnung, phasen: sk.phasen, messungen: sk.messungen, rcdName: rcd?.name ?? null, rcdTyp: rcd?.typ ?? null,
     zeilenIndex: protokoll[i].zeile
   }));
   const ergebnisVon = (sk) => ergebnisse.find((e) => e.sk === sk.bezeichnung);
@@ -920,8 +949,8 @@ async function berechneProtokoll(testcase) {
       // Nr. = Betriebsmittelkennzeichen des LS (sim-0ns): F2-1, F2-2, ... in
       // der Reihenfolge im Schaltkasten, von links oben nach rechts unten
       // (Hutschienen von oben nach unten, je Hutschiene von links). Ein LS mit
-      // AFDD zählt mit.
-      nr: `F2-${i + 1}`,
+      // AFDD zählt mit, ein RCBO hat sein eigenes F4-n (sim-8as).
+      nr: nummern.get(sk.ls.name),
       ziel: stromkreisBezeichnung(anlage, sk, i + 1),
       kabelTyp: sk.leitung.typ,
       kabelAnzahl: String(sk.leitung.adern.length),
@@ -932,7 +961,7 @@ async function berechneProtokoll(testcase) {
   // Kabeltyp (NYM) wird nicht eingetragen: in der Anlage nicht ablesbar
   // (Entscheidung zu sim-0bn/sim-nt2), steht aber in der PDF.
   protokollEintraege.push(...await trageEin(testcase, 'Protokoll: Stromkreise eintragen',
-    'Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des LS (F2-1, F2-2, … von links oben nach rechts unten gezählt), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.',
+    `Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des LS (F2-1, F2-2, … von links oben nach rechts unten gezählt${mitRcbo ? '; ein RCBO hat ein eigenes Kennzeichen F4-1, F4-2, …, ebenso gezählt' : ''}), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.`,
     [...['nr', 'kabelAnzahl', 'kabelQuerschnitt'].map((spalte) => ({ zeile: HAUPTLEITUNG_ZEILE, spalte, wert: hauptleitung.werte[spalte] })),
       ...eintraegeFuer(['nr', 'ziel', 'kabelAnzahl', 'kabelQuerschnitt'])]));
 
@@ -1024,14 +1053,14 @@ async function berechneProtokoll(testcase) {
 
   console.log('--- Zi/Zs ---');
   // Jeder Stromkreis: Zi (für ΔU), ohne RCD zusätzlich Zs (sim-r65).
-  for (const { sk, gruppe } of stromkreise) {
+  for (const { sk, rcd } of stromkreise) {
     const e = ergebnisVon(sk);
     e.aussenleiter = [];
     for (const phase of sk.phasen) {
       const { zi, ik: ikLn, deltaU } = await messeZi(testcase, anlage, sk, phase);
       console.log(`${sk.bezeichnung} Zi ${phase}:`, zi, 'Ik (L-N):', ikLn, 'ΔU:', deltaU);
       const messung = { phase, zi, ikLn, deltaU };
-      if (!gruppe.rcd) {
+      if (!rcd) {
         const { zs, ik } = await messeUeberstromschutz(testcase, anlage, sk, phase);
         console.log(`${sk.bezeichnung} Zs ${phase}:`, zs, 'Ik:', ik);
         messung.zs = zs;
@@ -1042,7 +1071,7 @@ async function berechneProtokoll(testcase) {
     const schlechtesterZi = schlechtesteMessung(e.aussenleiter, 'zi');
     e.zi = schlechtesterZi.zi;
     e.ikLn = schlechtesterZi.ikLn;
-    if (!gruppe.rcd) {
+    if (!rcd) {
       const schlechtesterZs = schlechtesteMessung(e.aussenleiter, 'zs');
       e.zs = schlechtesterZs.zs;
       e.ik = schlechtesterZs.ik;
@@ -1050,20 +1079,20 @@ async function berechneProtokoll(testcase) {
   }
   // Mit RCD kommt Zi/Ik L-N ins Protokoll, ohne RCD Zs/Ik L-PE (sim-1jl).
   // Zi wird ohne RCD trotzdem gemessen, weil der Spannungsfall es braucht.
-  stromkreise.forEach(({ sk, gruppe }, i) => {
+  stromkreise.forEach(({ sk, rcd }, i) => {
     const e = ergebnisVon(sk);
     Object.assign(protokoll[i].werte, { ueArt: sk.ls.char, ueIn: String(sk.ls.in) },
-      gruppe.rcd ? { zi: e.zi, ikLn: e.ikLn } : { zs: e.zs, ik: e.ik });
+      rcd ? { zi: e.zi, ikLn: e.ikLn } : { zs: e.zs, ik: e.ik });
   });
   // 2/3-Regel (sim-g0o, model/abschaltbedingung.js): bewertet wird der Wert,
   // der ins Protokoll kommt (mit RCD Zi, ohne RCD Zs). Ein Mangel steht nicht
   // im Fahrplan; wer ihn erwartet, trägt einen Mängel-Punkt in die
   // anforderung.md ein (sim-03t). Hier nur der Hinweis dazu.
   const zweiDrittel = [];
-  for (const { sk, gruppe } of stromkreise) {
+  for (const { sk, rcd } of stromkreise) {
     const e = ergebnisVon(sk);
-    const groesse = gruppe.rcd ? 'Zi' : 'Zs';
-    const wert = gruppe.rcd ? e.zi : e.zs;
+    const groesse = rcd ? 'Zi' : 'Zs';
+    const wert = rcd ? e.zi : e.zs;
     const z = parseFloat(String(wert).replace(',', '.'));
     if (Number.isNaN(z)) continue;
     const b = bewerteAbschaltung(z, sk.ls.char, sk.ls.in);
@@ -1086,45 +1115,45 @@ async function berechneProtokoll(testcase) {
   // Stromkreises. RCD Typ B, B+ (sim-24l): zwei Messungen (Wechselstrom und
   // glatter Gleichstrom), jede in einer eigenen Zeile mit dem Kennzeichen
   // F3-n des RCD; die Zeile des Stromkreises lässt den RCD-Teil leer.
+  // Ein RCBO (sim-8as) wird genauso behandelt, mit seinem Kennzeichen F4-n.
   const rcdZeilen = [];
-  const nummern = rcdNummern(anlage);
-  for (const { sk, gruppe } of stromkreise) {
-    if (!gruppe.rcd || !sk.messungen.rcd) continue;
-    const rcdNummer = nummern.get(gruppe.rcd.name);
+  for (const { sk, rcd } of stromkreise) {
+    if (!rcd || !sk.messungen.rcd) continue;
+    const kz = nummern.get(rcd.name);
     const e = ergebnisVon(sk);
-    if (istGleichstromRcd(gruppe)) {
-      if (rcdZeilen.some((z) => z.rcdName === gruppe.rcd.name)) continue;
+    if (istGleichstromRcd(rcd)) {
+      if (rcdZeilen.some((z) => z.rcdName === rcd.name)) continue;
       for (const art of ['AC', 'DC']) {
-        const { imess, auslZeit, umess } = await messeRcd(testcase, sk, gruppe, art);
+        const { imess, auslZeit, umess } = await messeRcd(testcase, sk, rcd, art);
         console.log(`${sk.bezeichnung} RCD ${art} Imess:`, imess, 'Auslösezeit:', auslZeit, 'Umess:', umess);
         rcdZeilen.push({
-          rcdName: gruppe.rcd.name, art, zeile: stromkreise.length + 3 + rcdZeilen.length, werte: {
-            nr: `F3-${rcdNummer}`,
-            ziel: `RCD${rcdNummer} Typ ${gruppe.rcd.typ}: Prüfung ${art === 'AC' ? 'Wechselstrom' : 'Gleichstrom'}`,
-            rcdInArt: `${gruppe.rcd.nennstrom_a}/${gruppe.rcd.typ}`, rcdIdn: String(gruppe.rcd.in_ma),
+          rcdName: rcd.name, art, zeile: stromkreise.length + 3 + rcdZeilen.length, werte: {
+            nr: kz,
+            ziel: `${rcd.rcbo ? 'RCBO' : 'RCD'}${kz.split('-')[1]} Typ ${rcd.typ}: Prüfung ${art === 'AC' ? 'Wechselstrom' : 'Gleichstrom'}`,
+            rcdInArt: `${rcd.nennstrom_a}/${rcd.typ}`, rcdIdn: String(rcd.in_ma),
             rcdImess: imess, rcdAuslZeit: auslZeit, rcdUmess: umess
           }
         });
       }
       continue;
     }
-    const { imess, auslZeit, umess } = await messeRcd(testcase, sk, gruppe);
+    const { imess, auslZeit, umess } = await messeRcd(testcase, sk, rcd);
     console.log(`${sk.bezeichnung} RCD Imess:`, imess, 'Auslösezeit:', auslZeit, 'Umess:', umess);
     e.rcdImess = imess;
     e.rcdAuslZeit = auslZeit;
     e.rcdUmess = umess;
   }
-  stromkreise.forEach(({ sk, gruppe }, i) => {
-    if (!(sk.messungen.rcd && gruppe.rcd) || istGleichstromRcd(gruppe)) return;
+  stromkreise.forEach(({ sk, rcd }, i) => {
+    if (!(sk.messungen.rcd && rcd) || istGleichstromRcd(rcd)) return;
     const e = ergebnisVon(sk);
     Object.assign(protokoll[i].werte, {
-      rcdInArt: `${gruppe.rcd.nennstrom_a}/${gruppe.rcd.typ}`, rcdIdn: String(gruppe.rcd.in_ma),
+      rcdInArt: `${rcd.nennstrom_a}/${rcd.typ}`, rcdIdn: String(rcd.in_ma),
       rcdImess: e.rcdImess, rcdAuslZeit: e.rcdAuslZeit, rcdUmess: e.rcdUmess
     });
   });
   const rcdSpalten = ['rcdInArt', 'rcdIdn', 'rcdImess', 'rcdAuslZeit', 'rcdUmess'];
   protokollEintraege.push(...await trageEin(testcase, 'Protokoll: RCD eintragen',
-    'Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (F3-1, F3-2, … von links oben nach rechts unten gezählt), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer.',
+    `Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (F3-1, F3-2, … von links oben nach rechts unten gezählt), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer.${mitRcbo ? ' Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.' : ''}`,
     [...eintraegeFuer(rcdSpalten),
       ...rcdZeilen.flatMap(({ zeile, werte }) => ['nr', 'ziel', ...rcdSpalten].map((spalte) => ({ zeile, spalte, wert: werte[spalte] })))]));
 
@@ -1133,10 +1162,11 @@ async function berechneProtokoll(testcase) {
   // wenn jeder RCD ausgelöst hat.
   console.log('--- Prüftaste RCD ---');
   const pruefTasten = [];
-  for (const rcd of [...new Map(stromkreise.filter(({ gruppe }) => gruppe.rcd).map(({ gruppe }) => [gruppe.rcd.name, gruppe.rcd])).values()]) {
+  for (const rcd of [...new Map(stromkreise.filter(({ rcd: r }) => r).map(({ rcd: r }) => [r.name, r])).values()]) {
     const ctx = await basis.starteTestUmgebung(testcase);
+    const geraet = rcd.rcbo ? 'RCBO' : 'RCD';
     messgeraet.abschnittBeginnen(`Erproben: Prüftaste von ${rcd.name}`,
-      `Anlage normal energisiert - die Prüftaste T am ${rcd.name} drücken. Der RCD muss auslösen (Hebel geht auf). Danach den RCD wieder einschalten.`);
+      `Anlage normal energisiert - die Prüftaste T am ${rcd.name} drücken. Der ${geraet} muss auslösen (Hebel geht auf). Danach den ${geraet} wieder einschalten.`);
     const ausgeloest = await messgeraet.pruefTasteDruecken(ctx, rcd.name);
     if (ausgeloest) await messgeraet.hebelSchalten(ctx, rcd.name);
     messgeraet.abschnittEnde();
@@ -1146,7 +1176,7 @@ async function berechneProtokoll(testcase) {
   }
   const ungenannt = ungenannteDefektePruefTasten(anlage);
   if (ungenannt.length > 0) {
-    console.log(`Hinweis Prüftaste: ${ungenannt.map((name) => `${name} (F3-${nummern.get(name)})`).join(', ')} löst nicht aus, kein Mängel-Punkt nennt das. Mängel-Punkt (z.B. RCD Prüftaste: F3-${nummern.get(ungenannt[0])} defekt; Prüftaste) in anforderung.md eintragen?`);
+    console.log(`Hinweis Prüftaste: ${ungenannt.map((name) => `${name} (${nummern.get(name)})`).join(', ')} löst nicht aus, kein Mängel-Punkt nennt das. Mängel-Punkt (z.B. RCD Prüftaste: ${nummern.get(ungenannt[0])} defekt; Prüftaste) in anforderung.md eintragen?`);
   }
 
   // Rechtsdrehfeld (Erproben-Prüfpunkt, gilt EINMAL pro Anlage, nicht pro
@@ -1241,7 +1271,7 @@ async function main() {
   await basis.beendeTestUmgebungen();
 }
 
-module.exports = { berechneProtokoll, rcdNummern, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE };
+module.exports = { berechneProtokoll, rcdNummern, kennzeichen, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE };
 
 // Nur bei direktem Aufruf ausführen, nicht beim require() aus
 // test_pruefprotokoll.js (analog zum Muster in generate_anlage.js).

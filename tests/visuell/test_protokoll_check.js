@@ -285,6 +285,23 @@ async function main() {
     erwarteGleich(e.rot, 0, 'rote Felder');
   });
 
+  // sim-8as: testcase_11 mit RCBO. Zeile 3 = F4-1 (RCBO Typ A, RCD-Teil in
+  // der Zeile), Zeile 4 = F4-2 (RCBO Typ B, RCD-Teil leer, dazu zwei eigene
+  // Zeilen F4-2), Zeile 5 = F2-1 (LS hinter RCD1).
+  await fall('RCBO (testcase_11) richtig ausgefüllt: nichts rot (sim-8as)', null, async (e) => {
+    erwarteGleich(e.rot, 0, 'rote Felder');
+  }, 'testcase_11');
+
+  await fall('RCBO: F2-1 statt F4-1 in der RCBO-Zeile ist rot (sim-8as)', new Function(`${zelle(3, 0)}.value = 'F2-1';`), async (e, page) => {
+    erwarteGleich(e.rot, 1, 'rote Felder');
+    erwarteGleich(await page.evaluate(new Function(`return ${zelle(3, 0)}.classList.contains('pf-fehler');`)), true, 'Nr.-Zelle rot');
+  }, 'testcase_11');
+
+  await fall('RCBO Typ B: RCD-Teil in der Zeile des Stromkreises ist rot (sim-8as)', new Function(`${zelle(4, 14)}.value = '16/B';`), async (e, page) => {
+    erwarteGleich(e.rot, 1, 'rote Felder');
+    erwarteGleich(await page.evaluate(new Function(`return ${zelle(4, 14)}.classList.contains('pf-fehler');`)), true, 'In/Art-Zelle rot');
+  }, 'testcase_11');
+
   // sim-wme: Gibt der Fahrplan ein Ergebnis vor, muss genau dieses angekreuzt
   // sein (testcase_05: Rechtsdrehfeld i.O.).
   await fall('Rechtsdrehfeld n.i.O. statt i.O. (Fahrplan sagt i.O.): beide Kästchen rot (sim-wme)', () => {

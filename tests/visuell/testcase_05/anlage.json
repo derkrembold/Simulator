@@ -42,6 +42,7 @@
             "funktion": "PE",
             "farbe": "gn-ge",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N5"
           }
         ]
@@ -55,6 +56,7 @@
             "funktion": "PE",
             "farbe": "gn-ge",
             "querschnitt_mm2": 2.5,
+            "kabeltyp": "NYM-J",
             "netz": "N30"
           }
         ]
@@ -75,18 +77,21 @@
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N6"
           },
           {
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N7"
           },
           {
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N8"
           }
         ]
@@ -100,18 +105,21 @@
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N9"
           },
           {
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N10"
           },
           {
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N11"
           }
         ]
@@ -148,24 +156,28 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "NYM-J",
                     "netz": "N9"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "NYM-J",
                     "netz": "N10"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "NYM-J",
                     "netz": "N11"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "NYM-J",
                     "netz": "N12"
                   }
                 ]
@@ -179,24 +191,28 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N20"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N21"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N22"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N23"
                   }
                 ]
@@ -228,18 +244,21 @@
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N20"
                       },
                       {
                         "funktion": "L2",
                         "farbe": "braun",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N21"
                       },
                       {
                         "funktion": "L3",
                         "farbe": "grau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N22"
                       }
                     ]
@@ -253,18 +272,21 @@
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N24"
                       },
                       {
                         "funktion": "L2",
                         "farbe": "braun",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N25"
                       },
                       {
                         "funktion": "L3",
                         "farbe": "grau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N26"
                       }
                     ]
@@ -279,30 +301,35 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N27"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N31"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N34"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N28"
                   },
                   {
                     "funktion": "PE",
                     "farbe": "gn-ge",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N29"
                   }
                 ]
@@ -313,18 +340,21 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N24"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N25"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N26"
                   }
                 ],
@@ -332,12 +362,14 @@
                   "funktion": "N",
                   "farbe": "blau",
                   "querschnitt_mm2": 2.5,
+                  "kabeltyp": "NYM-J",
                   "netz": "N23"
                 },
                 "pe": {
                   "funktion": "PE",
                   "farbe": "gn-ge",
                   "querschnitt_mm2": 2.5,
+                  "kabeltyp": "NYM-J",
                   "netz": "N30"
                 }
               },
@@ -374,12 +406,14 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "NYM-J",
                     "netz": "N9"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "NYM-J",
                     "netz": "N12"
                   }
                 ]
@@ -393,12 +427,14 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N60",
                     "weitere": [
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N61"
                       }
                     ]
@@ -407,12 +443,14 @@
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N62",
                     "weitere": [
                       {
                         "funktion": "N",
                         "farbe": "blau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N63"
                       }
                     ]
@@ -444,12 +482,14 @@
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N60"
                       },
                       {
                         "funktion": "N",
                         "farbe": "blau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N62"
                       }
                     ]
@@ -463,12 +503,14 @@
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N64"
                       },
                       {
                         "funktion": "N",
                         "farbe": "blau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N65"
                       }
                     ]
@@ -483,18 +525,21 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N68"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N69"
                   },
                   {
                     "funktion": "PE",
                     "farbe": "gn-ge",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N70"
                   }
                 ]
@@ -505,6 +550,7 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N64"
                   }
                 ],
@@ -512,6 +558,7 @@
                   "funktion": "N",
                   "farbe": "blau",
                   "querschnitt_mm2": 2.5,
+                  "kabeltyp": "NYM-J",
                   "netz": "N65"
                 },
                 "pe": null
@@ -542,12 +589,14 @@
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N61"
                       },
                       {
                         "funktion": "N",
                         "farbe": "blau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N63"
                       }
                     ]
@@ -561,12 +610,14 @@
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N66"
                       },
                       {
                         "funktion": "N",
                         "farbe": "blau",
                         "querschnitt_mm2": 2.5,
+                        "kabeltyp": "NYM-J",
                         "netz": "N67"
                       }
                     ]
@@ -581,18 +632,21 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N71"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N72"
                   },
                   {
                     "funktion": "PE",
                     "farbe": "gn-ge",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N73"
                   }
                 ]
@@ -603,6 +657,7 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
                     "netz": "N66"
                   }
                 ],
@@ -610,6 +665,7 @@
                   "funktion": "N",
                   "farbe": "blau",
                   "querschnitt_mm2": 2.5,
+                  "kabeltyp": "NYM-J",
                   "netz": "N67"
                 },
                 "pe": null
@@ -635,6 +691,7 @@
             "funktion": "N",
             "farbe": "blau",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N4"
           }
         ]
@@ -648,6 +705,7 @@
             "funktion": "N",
             "farbe": "blau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N12"
           }
         ]
@@ -666,6 +724,7 @@
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N1"
           }
         ]
@@ -679,6 +738,7 @@
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N6"
           }
         ]
@@ -697,6 +757,7 @@
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N2"
           }
         ]
@@ -710,6 +771,7 @@
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N7"
           }
         ]
@@ -728,6 +790,7 @@
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N3"
           }
         ]
@@ -741,6 +804,7 @@
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "NYM-J",
             "netz": "N8"
           }
         ]

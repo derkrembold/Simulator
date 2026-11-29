@@ -307,6 +307,8 @@ function baueAder(netz, funktion) {
     funktion,
     farbe: netz.farbe ?? KABELFARBEN[funktion],
     querschnitt_mm2: netz.querschnitt,
+    // Kabelart je Ader (sim-frs): z.B. NYM-J, H07V-K, H07V-U.
+    ...(netz.kabeltyp ? { kabeltyp: netz.kabeltyp } : {}),
     // Netz-ID (z.B. "N4") aus dem Netzplan - nötig, um eine angeklickte
     // Schraube im Verbindungsgraphen wiederzufinden (siehe KONZEPT.md
     // "Pfadverfolgung und Fehlersimulation"). War beim Generieren schon

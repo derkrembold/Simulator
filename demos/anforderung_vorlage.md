@@ -93,7 +93,8 @@ angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann
 | SK2        | G1     | Licht Zimmer 1      | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |
 
 Drehfeld = links: An den Dosen dieses Drehstrom-Stromkreises sind L2 und L3 vertauscht
-angeklemmt (Linksdrehfeld, Mangel). Die Spalte `Drehfeld (rechts/links)` darf fehlen, leer heißt
+angeklemmt (Linksdrehfeld, Mangel). Nur an einer Drehstromsteckdose, an einer 5-poligen
+Anschlussdose sind die Adern immer richtig angeklemmt. Die Spalte `Drehfeld (rechts/links)` darf fehlen, leer heißt
 rechts. Sie steht nicht in der Beispieltabelle oben; bei Bedarf als letzte Spalte ergänzen.
 
 AFDD = ja macht aus dem LS ein Kombigerät "LS mit AFDD" (Brandschutzschalter): 2-polig,
@@ -139,6 +140,37 @@ Typ B/B+) und in der Stromkreis-Tabelle (nur LS mit AFDD), leer = Standard (Typ 
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen. PE-Fehler sind
 immer eine einzelne Zahl (ein Schutzleiter), Gruppen haben keinen PE-Fehler (RCD und LS führen
 keinen PE). Die Spalte `Fehler PE (Ω)` in der Stromkreis-Tabelle darf fehlen.
+
+## Fehlverdrahtung
+
+Optional (sim-frs): einzelne Adern mit falscher Farbe, falschem Querschnitt oder anderer Kabelart.
+Je Zeile eine Ader, angegeben durch ihre beiden Enden: `Von` ist ein Ausgang, `Nach` ein Eingang,
+jeweils Bauteil und Leiter, z.B. `RCD1 N`, `LS3 L1`, `Hauptschalter L2`, `Reihenklemme SK2 N`,
+`Endstelle SK3 L1` (bei einphasigen Stromkreisen genügt `L`). Die beiden Enden müssen direkt
+verbunden sein; sonst nennt das Werkzeug, wohin die Ader vom Von-Ende führt. Hängen an derselben
+Klemme weitere Adern (z.B. der N eines RCD zu mehreren Reihenklemmen), wird nur diese eine Ader
+geändert.
+
+Farbe: schwarz, braun, grau, blau, gn-ge. Querschnitt (mm²): 1,5, 2,5, 4, 6, 10, 16, 25.
+Kabeltyp: NYM-J, H07V-K, H07V-U. Leere Felder bleiben, wie das Werkzeug sie wählt.
+
+Kabelart ohne Angabe: im Schaltkasten Einzeladern H07V-K, von der Einspeisung und ab der
+Reihenklemme zur Dose NYM-J. Ein anderer Querschnitt an der Leitung zur Dose macht alle Adern
+dieses Stromkreises zur Dose zu H07V-K (eine NYM hat für alle Adern denselben Querschnitt); eine
+andere Farbe allein lässt die NYM (z.B. blaue Ader als Außenleiter benutzt); NYM-J zusammen mit
+einem anderen Querschnitt ist ein Widerspruch.
+
+An Anschlussdosen (Lichtauslass, 5-polige Anschlussdose) steckt jede Ader immer in der Klemme
+ihrer Farbe: eine andere Farbe gibt es nur an der Leitung zu einer Steckdose oder
+Drehstromsteckdose und im Schaltkasten.
+
+Klemmbereich der Dosen: Steckdose und Lichtauslass 2,5 mm², Drehstromsteckdose 10 mm², 5-polige
+Anschlussdose 4 mm². Eine dickere Ader lehnt das Werkzeug ab. Den Querschnitt eines Stromkreises
+wählt es höchstens bis zum Klemmbereich; reicht der für den LS nicht (z.B. C32 an einer 5-poligen
+Anschlussdose), hat die Anlage einen Mangel.
+
+| Von | Nach | Farbe | Querschnitt (mm²) | Kabeltyp |
+| --- | ---- | ----- | ----------------- | -------- |
 
 ## Mängel
 

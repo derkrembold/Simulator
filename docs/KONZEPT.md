@@ -1988,6 +1988,38 @@ haben identische 24px-Schalter-Bauform, zweizeiliges Label "B20"/"AFDD" bzw.
 RLOW über LS3s N-Ader inkl. vertauschter Sondenreihenfolge; FI/RCD und V~
 jeweils geräteübergreifend über Drehstromsteckdose + beide neuen Steckdosen).
 
+### Fehlverdrahtung und Kabelart je Ader
+
+**Status: Modell und Anforderung umgesetzt** (sim-frs.1, `demos/demo_22`). Check und Fahrplan
+folgen mit sim-frs.2, die Anzeige der Kabelart im Popup mit sim-frs.3.
+
+Jede Ader in `anlage.json` trägt `kabeltyp` (aus der Netzplan-Zeile Kabeltyp). Das
+Demo-Werkzeug wählt im Schaltkasten H07V-K, von der Einspeisung und ab der Reihenklemme zur Dose
+NYM-J (Entscheidung des Menschen, sim-frs). Die optionale Tabelle `## Fehlverdrahtung` der
+Anforderung ändert einzelne Adern (Farbe, Querschnitt, Kabeltyp), angegeben durch Von/Nach
+(`wendeFehlverdrahtungAn()` in `tools/demo_erstellung.js`):
+
+- Die Enden werden über Bauteil und Leiter gesucht (`findeEnde()`), Von als Ausgang, Nach als
+  Eingang; sie müssen an einem gemeinsamen Netz hängen.
+- Hat dieses Netz weitere Anschlüsse (z.B. Gruppen-N zu mehreren Reihenklemmen), wird der Zweig
+  zu Nach als eigenes Netz abgetrennt; Von hängt an beiden Netzen (eine Schraube, zwei Adern).
+  Fehlerwiderstände des Netzes gehen mit, damit jeder Stromkreis sie weiter genau einmal sieht.
+- Ein geänderter Querschnitt an der Leitung zur Dose macht alle Adern dieses Stromkreises zur
+  Dose zu H07V-K, außer die Zeile gibt einen Kabeltyp vor. Eine andere Farbe allein ändert die
+  Kabelart nicht.
+- Klemmbereich der Endstellen (Entscheidung des Menschen): Schukosteckdose und Lichtauslass
+  2,5 mm², CEE-Drehstromsteckdose 10 mm², 5-polige Anschlussdose (Herd) 4 mm² (`KLEMMBEREICH`).
+  Die automatische Wahl geht höchstens bis dahin; reicht das für den LS nicht (z.B. C32 an der
+  Herdanschlussdose mit 4 mm²), ist es ein Mangel (sim-frs.2). Eine Fehlverdrahtung mit einer
+  dickeren Ader wird abgelehnt, sie passt nicht in die Klemme. Ein anderer Querschnitt mit
+  Kabeltyp NYM-J an der Leitung zur Dose ist ein Widerspruch und wird ebenfalls abgelehnt.
+- Anschlussdosen sind immer richtig angeklemmt (Entscheidung des Menschen): an Lichtauslass und
+  5-poliger Anschlussdose steckt jede Ader in der Wago-Klemme ihrer Farbe. Eine andere Farbe an
+  der Leitung zu einer Anschlussdose und Drehfeld links an einer 5-poligen Anschlussdose lehnt das
+  Demo-Werkzeug ab. Vertauschen gibt es nur an Schuko- und CEE-Steckdosen und im Schaltkasten.
+- Messwerte ändern sich nicht (Graph unverändert); Farbe, Querschnitt und Kabelart sind
+  Merkmale für Besichtigen.
+
 ### Anlagenbezeichnung und Standort
 
 **Status: umgesetzt** (sim-3jr). Entscheidung des Menschen: Die Anlagenbezeichnung

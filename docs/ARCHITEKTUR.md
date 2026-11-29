@@ -4732,7 +4732,11 @@ Option") - dort werden die Kanten UNABHÄNGIG aus
 `data-bauteil`/`data-farbe`/`data-netz`/`data-netz-weitere`-Attributen
 rekonstruiert (siehe `view/schaltkasten.js` `schraube()`), NICHT aus
 `graph.json` gelesen. Zwei Kreise mit demselben Bauteilnamen UND derselben
-Farbe (= derselbe Pol) bilden ein Eingangs-/Ausgangspaar; das Kreuzprodukt
+x-Position (= derselbe Pol, Eingang oben, Ausgang unten) bilden ein
+Eingangs-/Ausgangspaar; bis sim-frs wurde über die Farbe gepaart, das
+scheitert an absichtlich falsch farbigen Adern (Fehlverdrahtung). Der Leiter
+der Kante kommt aus dem Netz des Eingangs (Teilgraph in `graph.json`, nur zur
+Einordnung), sonst aus der Farbe. Das Kreuzprodukt
 ihrer Netz-Mengen (inkl. `weitere`) ergibt die Kante(n), analog zu
 `kantenFuerFunktion()` in `generate_anlage.js`, nur datenquellen-
 unabhängig nachgebaut. Stimmen beide Tabellen überein, wird nur EINE

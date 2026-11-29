@@ -39,8 +39,25 @@ const ERLAUBT = {
   phase: ['L1', 'L2', 'L3'],
   endstelleEinphasig: ['Steckdose', 'Lichtauslass'],
   endstelleDreiphasig: ['Drehstromsteckdose', '5-polige Anschlussdose'],
-  janein: ['ja', 'nein']
+  janein: ['ja', 'nein'],
+  // Fehlverdrahtung (sim-frs)
+  aderfarbe: ['schwarz', 'braun', 'grau', 'blau', 'gn-ge'],
+  querschnitt: [1.5, 2.5, 4, 6, 10, 16, 25],
+  kabeltyp: ['NYM-J', 'H07V-K', 'H07V-U']
 };
+
+// Kabelart (sim-frs): Einzeladern im Schaltkasten, Mantelleitung von der
+// Einspeisung und ab der Reihenklemme zur Dose.
+const KABEL_SCHALTKASTEN = 'H07V-K';
+// Klemmbereich der Endstellen in mm² (Entscheidung des Menschen, sim-frs):
+// eine dickere Ader passt nicht in die Klemme.
+const KLEMMBEREICH = { Steckdose: 2.5, Lichtauslass: 2.5, Drehstromsteckdose: 10, '5-polige Anschlussdose': 4 };
+// Anschlussdosen mit Wago-Klemmen: jede Ader steckt in der Klemme ihrer Farbe.
+const ANSCHLUSSDOSEN = ['Lichtauslass', '5-polige Anschlussdose'];
+function klemmbereich(dosenTypen) {
+  return Math.min(...dosenTypen.map((t) => KLEMMBEREICH[t] ?? Infinity));
+}
+const KABEL_LEITUNG = 'NYM-J';
 
 // Endstellen eines Stromkreises (sim-lfi): "Endstelle" ist ein Typ oder eine
 // Mischung "Steckdose + Lichtauslass", "Anzahl Dosen" entsprechend eine Zahl
@@ -225,6 +242,16 @@ function parseAnforderung(text) {
     peZubringerFehler: leseFehler(kopfdaten['Fehler PE-Klemme Zubringer (Ω)']),
     // sim-kfb: kontaktiert die PE-Klemme ihre Hutschiene (H1)? Leer = ja.
     peKlemmeHutschieneRoh: (kopfdaten['PE-Klemme mit Hutschiene verbunden (ja/nein)'] ?? '').trim(),
+    // Optionale Tabelle (sim-frs): einzelne Adern mit falscher Farbe,
+    // falschem Querschnitt oder anderer Kabelart, je Zeile Von/Nach.
+    fehlverdrahtung: leseTabelle(finde('Fehlverdrahtung') ?? '').filter((z) => (z.Von ?? '').trim()).map((z) => ({
+      von: z.Von.trim(),
+      nach: (z.Nach ?? '').trim(),
+      farbe: (z.Farbe ?? '').trim(),
+      querschnittRoh: (z['Querschnitt (mm²)'] ?? '').trim(),
+      querschnitt: zahl(z['Querschnitt (mm²)']),
+      kabeltyp: (z.Kabeltyp ?? '').trim()
+    })),
     maengel: lesePunkte(finde('Mängel')),
     beurteilung: lesePunkte(finde('Beurteilung')),
     gruppen,
@@ -307,6 +334,9 @@ function pruefeAnforderung(anf) {
     muss(aus(s.rcd, ERLAUBT.janein), `Stromkreis ${n}: RCD "${s.rcd}" ungültig (ja/nein)`);
     muss(['', 'rechts', 'links'].includes(s.drehfeldRoh), `Stromkreis ${n}: Drehfeld "${s.drehfeldRoh}" ungültig (rechts, links, leer = rechts)`);
     muss(!s.linksdrehfeld || s.lsPole === 3, `Stromkreis ${n}: Drehfeld links gibt es nur bei einem 3-poligen LS (Drehstrom-Endstelle)`);
+    // An Anschlussdosen steckt jede Ader in der Klemme ihrer Farbe (Entscheidung
+    // des Menschen, sim-frs); vertauscht werden kann nur an Steckdosen.
+    muss(!s.linksdrehfeld || !s.dosenTypen.includes('5-polige Anschlussdose'), `Stromkreis ${n}: Drehfeld links gibt es nur an einer Drehstromsteckdose, an einer Anschlussdose sind die Adern immer richtig angeklemmt`);
     if (s.risoElektronikRoh !== '') {
       muss(zahl(s.risoElektronikRoh) > 0, `Stromkreis ${n}: Riso Elektronik (MΩ) "${s.risoElektronikRoh}" ungültig (eine Zahl größer 0, leer = Standard)`);
       muss(s.afdd, `Stromkreis ${n}: Riso Elektronik gibt es nur bei einem LS mit AFDD`);
@@ -364,6 +394,15 @@ function pruefeAnforderung(anf) {
     muss(te <= MAX_TE_PRO_HUTSCHIENE, `Gruppe ${g.id}: ${te} TE passen nicht auf eine Hutschiene (max. ${MAX_TE_PRO_HUTSCHIENE} TE)`);
   }
 
+  for (const [i, f] of anf.fehlverdrahtung.entries()) {
+    const ort = `Fehlverdrahtung Zeile ${i + 1} (${f.von} -> ${f.nach || '?'})`;
+    muss(f.nach, `${ort}: Nach fehlt`);
+    muss(f.farbe || f.querschnittRoh || f.kabeltyp, `${ort}: mindestens Farbe, Querschnitt oder Kabeltyp angeben`);
+    muss(!f.farbe || aus(f.farbe, ERLAUBT.aderfarbe), `${ort}: Farbe "${f.farbe}" ungültig (erlaubt: ${liste(ERLAUBT.aderfarbe)})`);
+    muss(!f.querschnittRoh || aus(f.querschnitt, ERLAUBT.querschnitt), `${ort}: Querschnitt "${f.querschnittRoh}" ungültig (erlaubt: ${liste(ERLAUBT.querschnitt.map((q) => String(q).replace('.', ',')))})`);
+    muss(!f.kabeltyp || aus(f.kabeltyp, ERLAUBT.kabeltyp), `${ort}: Kabeltyp "${f.kabeltyp}" ungültig (erlaubt: ${liste(ERLAUBT.kabeltyp)})`);
+  }
+
   for (const [tabelle, punkte] of [['Mängel', anf.maengel], ['Beurteilung', anf.beurteilung]]) {
     for (const p of punkte) {
       muss(p.punkt, `${tabelle}: Zeile mit Schlüsselwörtern "${p.schluesselwoerter.join('; ')}" hat keinen Punkt`);
@@ -408,7 +447,7 @@ function baueModell(anf) {
       funktion,
       farbe: optionen.farbe ?? FARBE[funktion],
       querschnitt,
-      kabeltyp: optionen.kabeltyp === undefined ? 'NYM-J' : optionen.kabeltyp,
+      kabeltyp: optionen.kabeltyp === undefined ? KABEL_SCHALTKASTEN : optionen.kabeltyp,
       pins: []
     };
     netze.push(netz);
@@ -465,14 +504,14 @@ function baueModell(anf) {
   // H1: Einspeisung, Hauptschalter, Klemmen
   const einspeisung = {};
   for (const p of phasenHS) {
-    einspeisung[p] = neuesNetz('H1', p, qEin);
+    einspeisung[p] = neuesNetz('H1', p, qEin, { kabeltyp: KABEL_LEITUNG });
     anPin(einspeisung[p], 'H1', `Einspeisung.${p}`);
     if (hs3) anPin(einspeisung[p], 'H1', `${p}-Klemme.i1`);
   }
-  const nEin = neuesNetz('H1', 'N', qEin);
+  const nEin = neuesNetz('H1', 'N', qEin, { kabeltyp: KABEL_LEITUNG });
   anPin(nEin, 'H1', 'Einspeisung.N');
   if (hs3) anPin(nEin, 'H1', 'N-Klemme.i1');
-  const peEin = neuesNetz('H1', 'PE', qEin);
+  const peEin = neuesNetz('H1', 'PE', qEin, { kabeltyp: KABEL_LEITUNG });
   anPin(peEin, 'H1', 'Einspeisung.PE');
   anPin(peEin, 'H1', 'PE-Klemme.io1');
   fehlerAmKontakt(peEin, 'PE-Klemme.io1', anf.peEinspeisungFehler.werte[0], 'Einspeisung PE');
@@ -519,7 +558,9 @@ function baueModell(anf) {
     ...s,
     nr: parseInt(s.name.replace('SK', ''), 10),
     phasen: s.lsPole === 3 ? ['L1', 'L2', 'L3'] : [s.phase],
-    q: querschnittFuerStrom(s.lsA)
+    // Höchstens bis zum Klemmbereich der Dosen; reicht das für den LS nicht,
+    // ist es ein Mangel (Mindestquerschnitt, sim-frs).
+    q: Math.min(querschnittFuerStrom(s.lsA), klemmbereich(s.dosenTypen))
   }));
 
   // Gruppen auf ihren Hutschienen
@@ -612,7 +653,7 @@ function baueModell(anf) {
       const rk = mehrphasig ? `Reihenklemme_L${p.replace('L', '')}_SK${s.nr}` : `Reihenklemme_L_SK${s.nr}`;
       s.reihenklemmen.push(rk);
       anPin(s.lsAus[j], tab, `${rk}.i1`);
-      const ende = neuesNetz(tab, p, s.q);
+      const ende = neuesNetz(tab, p, s.q, { kabeltyp: KABEL_LEITUNG });
       anPin(ende, tab, `${rk}.o1`);
       anPin(ende, tab, `Endstelle_SK${s.nr}.i${kontaktNr(p, j)}`);
       fehlerAuf(ende, s.fehlerL.werte[j], `SK${s.nr} Zuleitung ${p}`);
@@ -620,13 +661,13 @@ function baueModell(anf) {
     s.reihenklemmen.push(`Reihenklemme_N_SK${s.nr}`, `Reihenklemme_PE_SK${s.nr}`);
 
     anPin(s.gruppeN, tab, `Reihenklemme_N_SK${s.nr}.i1`);
-    const nEnde = neuesNetz(tab, 'N', s.q);
+    const nEnde = neuesNetz(tab, 'N', s.q, { kabeltyp: KABEL_LEITUNG });
     anPin(nEnde, tab, `Reihenklemme_N_SK${s.nr}.o1`);
     anPin(nEnde, tab, `Endstelle_SK${s.nr}.i${s.phasen.length + 1}`);
     fehlerAuf(nEnde, s.fehlerN.werte[0], `SK${s.nr} Zuleitung N`);
 
     if (index === 0) anPin(zubringer, tab, `Reihenklemme_PE_SK${s.nr}.io1`);
-    const peEnde = neuesNetz(tab, 'PE', s.q);
+    const peEnde = neuesNetz(tab, 'PE', s.q, { kabeltyp: KABEL_LEITUNG });
     anPin(peEnde, tab, `Reihenklemme_PE_SK${s.nr}.io2`);
     fehlerAmKontakt(peEnde, `Reihenklemme_PE_SK${s.nr}.io2`, s.fehlerPE.werte[0], `SK${s.nr} Zuleitung PE`);
     anPin(peEnde, tab, `Endstelle_SK${s.nr}.i${s.phasen.length + 2}`);
@@ -638,7 +679,113 @@ function baueModell(anf) {
     if (!tabellePins[t].includes(t)) tabellePins[t].push(t);
   }
 
-  return { netze, tabellePins, tabellenIds, schienen, gruppenInfo, sks, hs3, qHS, fehlerNetze };
+  const endstellen = Object.fromEntries(sks.map((s) => [`Endstelle_SK${s.nr}`, {
+    klemmbereich: klemmbereich(s.dosenTypen), anschlussdose: s.dosenTypen.some((t) => ANSCHLUSSDOSEN.includes(t))
+  }]));
+  const fehlverdrahtungFehler = wendeFehlverdrahtungAn(anf.fehlverdrahtung, netze, fehlerNetze, (quelle, funktion, querschnitt, optionen) => neuesNetz(quelle, funktion, querschnitt, optionen), endstellen);
+
+  return { netze, tabellePins, tabellenIds, schienen, gruppenInfo, sks, hs3, qHS, fehlerNetze, fehlverdrahtungFehler };
+}
+
+// --- Fehlverdrahtung (sim-frs) ---
+
+const LEITER = /^(L[123]?|N|PE)$/i;
+
+// Ein Ende einer Ader, z.B. "RCD1 N", "LS3 L1", "Reihenklemme SK2 N",
+// "Endstelle SK3 L1". `seite` 'von' sucht Ausgänge (oN, PE io2), 'nach'
+// Eingänge (iN, PE io1). Liefert die passenden Pins [{ pin, funktion }].
+function findeEnde(text, seite, netze) {
+  const woerter = text.split(/[\s_]+/).filter(Boolean);
+  const leiter = woerter.find((w) => LEITER.test(w))?.toUpperCase();
+  const sk = woerter.find((w) => /^SK\d+$/i.test(w))?.toUpperCase();
+  const typ = woerter.find((w) => !LEITER.test(w) && !/^SK\d+$/i.test(w));
+  if (!leiter || !typ) return [];
+  const passtBauteil = (bauteil) => {
+    if (/^reihenklemme$/i.test(typ)) {
+      const m = bauteil.match(/^Reihenklemme_(L\d?|N|PE)_(SK\d+)$/);
+      return !!m && m[2] === sk;
+    }
+    if (/^endstelle$/i.test(typ)) return bauteil === `Endstelle_${sk}`;
+    return bauteil.toLowerCase() === typ.toLowerCase();
+  };
+  const passtSeite = (anschluss) => (seite === 'von' ? /^(o\d+|io2)$/ : /^(i\d+|io1)$/).test(anschluss)
+    || (seite === 'nach' && /^Endstelle_/.test(anschluss));
+  const passtLeiter = (funktion) => (leiter === 'L' ? /^L[123]$/.test(funktion) : funktion === leiter);
+  const treffer = new Map();
+  for (const netz of netze) {
+    for (const p of netz.pins) {
+      const [bauteil, anschluss] = p.pin.split('.');
+      if (!anschluss || !passtBauteil(bauteil) || !passtLeiter(p.funktion)) continue;
+      if (!(seite === 'nach' && bauteil.startsWith('Endstelle_') ? /^i\d+$/.test(anschluss) : passtSeite(anschluss))) continue;
+      treffer.set(p.pin, p);
+    }
+  }
+  return [...treffer.values()];
+}
+
+// Setzt Farbe, Querschnitt und Kabeltyp einzelner Adern. Hängen an dem Netz
+// zwischen Von und Nach noch weitere Anschlüsse (z.B. Gruppen-N zu mehreren
+// Reihenklemmen), wird genau dieser Zweig als eigenes Netz abgetrennt; der
+// Von-Anschluss hängt dann an beiden Netzen (eine Schraube, zwei Adern).
+// Ein geänderter Querschnitt an der Leitung zur Dose macht alle Adern dieses
+// Stromkreises zur Dose zu Einzeladern H07V-K (eine NYM hat für alle Adern
+// denselben Querschnitt); die Zeile selbst darf H07V-U vorgeben, NYM-J ist
+// dann ein Widerspruch. Ein Querschnitt über dem Klemmbereich der Dose passt
+// nicht in die Klemme und wird abgelehnt, ebenso eine andere Farbe an einer
+// Anschlussdose (dort steckt jede Ader in der Klemme ihrer Farbe).
+// Liefert Fehlermeldungen.
+function wendeFehlverdrahtungAn(zeilen, netze, fehlerNetze, neuesNetz, endstellen = {}) {
+  const fehler = [];
+  // Erst alle Zeilen einlesen, dann die Kabelart je Leitung zur Dose
+  // festlegen, damit die Reihenfolge der Zeilen keine Rolle spielt.
+  const geaenderteEndstellen = new Set();
+  const kabeltypen = [];
+  zeilen.forEach((f, i) => {
+    const ort = `Fehlverdrahtung Zeile ${i + 1} (${f.von} -> ${f.nach})`;
+    const von = findeEnde(f.von, 'von', netze);
+    const nach = findeEnde(f.nach, 'nach', netze);
+    if (von.length !== 1) { fehler.push(`${ort}: Von "${f.von}" ${von.length === 0 ? 'nicht gefunden' : `nicht eindeutig (${von.map((p) => p.pin).join(', ')})`}`); return; }
+    if (nach.length !== 1) { fehler.push(`${ort}: Nach "${f.nach}" ${nach.length === 0 ? 'nicht gefunden' : `nicht eindeutig (${nach.map((p) => p.pin).join(', ')})`}`); return; }
+    const [vonPin, nachPin] = [von[0].pin, nach[0].pin];
+    const endstelle = nachPin.match(/^(Endstelle_SK\d+)\./)?.[1];
+    if (endstelle && f.querschnittRoh && f.querschnitt > (endstellen[endstelle]?.klemmbereich ?? Infinity)) {
+      fehler.push(`${ort}: ${f.querschnittRoh} mm² passt nicht in die Klemme der Dose (Klemmbereich ${String(endstellen[endstelle].klemmbereich).replace('.', ',')} mm²)`);
+      return;
+    }
+    if (endstelle && f.farbe && endstellen[endstelle]?.anschlussdose) {
+      fehler.push(`${ort}: an einer Anschlussdose steckt jede Ader in der Klemme ihrer Farbe, eine andere Farbe gibt es nur an Steckdosen oder im Schaltkasten`);
+      return;
+    }
+    let netz = netze.find((n) => n.pins.some((p) => p.pin === vonPin) && n.pins.some((p) => p.pin === nachPin));
+    if (!netz) {
+      const partner = netze.filter((n) => n.pins.some((p) => p.pin === vonPin)).flatMap((n) => n.pins.map((p) => p.pin)).filter((p) => p !== vonPin);
+      fehler.push(`${ort}: nicht direkt verbunden, ${vonPin} führt zu ${partner.join(', ') || 'nichts'}`);
+      return;
+    }
+    if (netz.pins.length > 2) {
+      const zweig = neuesNetz(netz.quelle, netz.funktion, netz.querschnitt, { farbe: netz.farbe, kabeltyp: netz.kabeltyp });
+      zweig.pins.push(netz.pins.find((p) => p.pin === vonPin), netz.pins.find((p) => p.pin === nachPin));
+      netz.pins = netz.pins.filter((p) => p.pin !== nachPin);
+      for (const e of fehlerNetze.filter((x) => x.netz === netz.id)) {
+        if (e.pin === nachPin) e.netz = zweig.id;
+        else if (!e.pin || e.pin === vonPin) fehlerNetze.push({ ...e, netz: zweig.id });
+      }
+      netz = zweig;
+    }
+    if (f.farbe) netz.farbe = f.farbe;
+    // Nur ein tatsächlich anderer Querschnitt macht aus der NYM Einzeladern.
+    if (endstelle && f.querschnittRoh && f.querschnitt !== netz.querschnitt) geaenderteEndstellen.add(endstelle);
+    if (f.querschnittRoh) netz.querschnitt = f.querschnitt;
+    if (f.kabeltyp) kabeltypen.push({ netz, kabeltyp: f.kabeltyp, endstelle, ort });
+  });
+  for (const endstelle of geaenderteEndstellen) {
+    for (const k of kabeltypen.filter((x) => x.endstelle === endstelle && x.kabeltyp === 'NYM-J')) {
+      fehler.push(`${k.ort}: an dieser Leitung zur Dose hat eine Ader einen anderen Querschnitt, eine NYM-J hat aber für alle Adern denselben; es sind Einzeladern (Kabeltyp leer, H07V-K oder H07V-U)`);
+    }
+    for (const n of netze.filter((x) => x.pins.some((p) => p.pin.startsWith(`${endstelle}.`)))) n.kabeltyp = 'H07V-K';
+  }
+  for (const k of kabeltypen) k.netz.kabeltyp = k.kabeltyp;
+  return fehler;
 }
 
 // --- netzplan.md schreiben ---
@@ -827,6 +974,7 @@ function erzeugeModell(anforderungText, ordner, demoName) {
   if (fehler.length > 0) return { fehler };
 
   const modell = baueModell(anf);
+  if (modell.fehlverdrahtungFehler.length > 0) return { fehler: modell.fehlverdrahtungFehler };
   fs.mkdirSync(ordner, { recursive: true });
   fs.writeFileSync(path.join(ordner, 'netzplan.md'), schreibeNetzplan(anf, modell, demoName));
   fs.writeFileSync(path.join(ordner, 'bauteile.md'), schreibeBauteile(anf, modell, demoName));

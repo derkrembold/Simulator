@@ -204,8 +204,8 @@ function starteServer() {
 // im Schaltkasten - liest NICHT graph.json, sondern nur `data-bauteil`,
 // `data-farbe`, `data-netz`, `data-netz-weitere` und die y-Position (siehe
 // view/schaltkasten.js schraube()). Zwei Kreise mit demselben Bauteilnamen
-// UND derselben Farbe (= derselbe Pol/dieselbe Funktion) bilden ein
-// Eingangs-/Ausgangspaar - das Kreuzprodukt ihrer Netz-Mengen (inkl.
+// UND derselben x-Position (= derselbe Pol, Eingang oben, Ausgang unten in
+// einer Spalte) bilden ein Eingangs-/Ausgangspaar - das Kreuzprodukt ihrer Netz-Mengen (inkl.
 // `weitere` bei einer geteilten Schraube, z.B. testcase_05s RCD2) ergibt
 // die Kante(n) dieses Bauteils für diesen Pol, exakt analog zu
 // `kantenFuerFunktion()` in generate_anlage.js, nur datenquellen-
@@ -216,7 +216,10 @@ function starteServer() {
 // `view/schaltkasten.js` `geraet()`) - nicht die zufällige DOM-Reihenfolge
 // der Kreise, damit `kante.von` (Eingang) / `kante.nach` (Ausgang) exakt
 // dieselbe Bedeutung tragen wie im Graphen. Jede Kante trägt zusätzlich
-// ihre Funktion (aus der Farbe abgeleitet, siehe FARBE_ZU_FUNKTION) -
+// ihre Funktion: die des Eingangsnetzes im Graphen (ein Netz gehört genau zu
+// einem Teilgraphen), sonst aus der Farbe (FARBE_ZU_FUNKTION). Gepaart wurde
+// früher über die Farbe; seit der Fehlverdrahtung (sim-frs) kann eine Ader
+// absichtlich eine falsche Farbe haben, z.B. blau als Außenleiter -
 // WICHTIG für `nummeriereKanten()`: ein mehrpoliges Bauteil wie RCD1
 // (4-polig) hat pro Funktion nur EINE eigene Kante, aber ohne Trennung nach
 // Funktion würden alle vier Pole fälschlich als "mehrere Kanten desselben
@@ -224,11 +227,12 @@ function starteServer() {
 // verglich über alle vier Funktionen hinweg statt nur innerhalb der gerade
 // abgefragten - führte zu einer falschen "ABWEICHUNG"-Meldung, obwohl Graph
 // und Browser inhaltlich übereinstimmten).
-async function ermittleDomKanten(page) {
+async function ermittleDomKanten(page, graph) {
   const kreise = await page.evaluate(() =>
     [...document.querySelectorAll('#schaltkasten svg circle[data-bauteil][data-netz]')].map((c) => ({
       bauteil: c.getAttribute('data-bauteil'),
       farbe: c.getAttribute('data-farbe'),
+      cx: Number(c.getAttribute('cx')),
       cy: Number(c.getAttribute('cy')),
       netze: [c.getAttribute('data-netz'), ...(c.getAttribute('data-netz-weitere')?.split(',') ?? [])]
     }))
@@ -236,7 +240,7 @@ async function ermittleDomKanten(page) {
 
   const gruppen = new Map();
   for (const kreis of kreise) {
-    const schluessel = `${kreis.bauteil}|${kreis.farbe}`;
+    const schluessel = `${kreis.bauteil}|${kreis.cx}`;
     if (!gruppen.has(schluessel)) gruppen.set(schluessel, []);
     gruppen.get(schluessel).push(kreis);
   }
@@ -244,10 +248,10 @@ async function ermittleDomKanten(page) {
   const kanten = [];
   for (const [schluessel, gruppenKreise] of gruppen) {
     if (gruppenKreise.length !== 2) continue; // unerwartet (siehe Kommentar oben) - Bauteil ohne sauberes Eingangs-/Ausgangspaar, wird ignoriert statt zu crashen
-    const [bauteil, farbe] = schluessel.split('|');
-    const funktion = FARBE_ZU_FUNKTION[farbe];
-    if (!funktion) continue; // PE oder unbekannte Farbe - kein Teil der L1/L2/L3/N-Teilgraphen
+    const [bauteil] = schluessel.split('|');
     const [eingangsKreis, ausgangsKreis] = [...gruppenKreise].sort((a, b) => a.cy - b.cy); // kleineres cy = weiter oben = Eingang
+    const funktion = (graph && findeFunktion(graph, eingangsKreis.netze[0])) ?? FARBE_ZU_FUNKTION[eingangsKreis.farbe];
+    if (!funktion) continue; // PE oder unbekannte Farbe - kein Teil der L1/L2/L3/N-Teilgraphen
     for (const von of eingangsKreis.netze) {
       for (const nach of ausgangsKreis.netze) {
         kanten.push({ von, nach, bauteil, funktion });
@@ -271,7 +275,7 @@ async function pruefeVerdrahtung(testcase) {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html?anlage=tests/visuell/${testcase}/anlage.json`);
     await page.waitForSelector('#schraubendreher svg');
-    const domKanten = await ermittleDomKanten(page);
+    const domKanten = await ermittleDomKanten(page, graph);
 
     const abweichungen = [];
     let geprueft = 0;
@@ -380,7 +384,7 @@ async function main() {
     }
   }
 
-  const domKanten = (await ermittleDomKanten(page)).filter((k) => k.funktion === funktion);
+  const domKanten = (await ermittleDomKanten(page, graph)).filter((k) => k.funktion === funktion);
   let domZeilen = berechneTabelle(domKanten, einspeisungsNetz, netz);
 
   await browser.close();
@@ -420,6 +424,6 @@ async function main() {
   console.log(formatTabelle(graphZeilen));
 }
 
-module.exports = { pruefeVerdrahtung, berechneTabelle };
+module.exports = { pruefeVerdrahtung, berechneTabelle, ermittleDomKanten };
 
 if (require.main === module) main();

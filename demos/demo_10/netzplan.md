@@ -23,7 +23,7 @@ Hutschiene dieses Netz stammt.
 | **Quelle** | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 | H1 |
 | **Farbe** | schwarz | braun | grau | blau | gn-ge | schwarz | braun | grau | schwarz | braun | grau | blau | gn-ge | blank |
 | **Querschnitt (mm²)** | 16 | 16 | 16 | 16 | 16 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 2.5 | 16 |
-| **Kabeltyp** | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | – |
+| **Kabeltyp** | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | – |
 | Einspeisung.L1 | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | L1-Klemme.i1 | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Einspeisung.L2 |  | L2 |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -57,7 +57,7 @@ Hutschiene dieses Netz stammt.
 | **Quelle** | H1 | H1 | H1 | H1 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 |
 | **Farbe** | schwarz | braun | grau | blau | blau | schwarz | braun | grau | schwarz | braun | grau | blau | schwarz | braun | grau | grau | schwarz | braun | grau | grau |
 | **Querschnitt (mm²)** | 10 | 10 | 10 | 10 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 1.5 | 1.5 | 2.5 | 1.5 | 1.5 | 1.5 | 2.5 |
-| **Kabeltyp** | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J |
+| **Kabeltyp** | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K |
 | RCD1.i1 | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | RCD1.i2 |  | L2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | RCD1.i3 |  |  | L3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -99,7 +99,7 @@ Hutschiene dieses Netz stammt.
 | **Quelle** | H1 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 |
 | **Farbe** | gn-ge | blau | schwarz | braun | grau | blau | schwarz | braun | grau | grau | blank | schwarz | braun | grau | blau | gn-ge | schwarz | blau | gn-ge | braun | blau | gn-ge | grau | blau | gn-ge | grau | blau | gn-ge |
 | **Querschnitt (mm²)** | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 1.5 | 1.5 | 2.5 | 16 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 1.5 | 2.5 | 2.5 | 2.5 |
-| **Kabeltyp** | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | – | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J |
+| **Kabeltyp** | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | – | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J |
 | Reihenklemme_L1_SK1.i1 |  |  | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Reihenklemme_L1_SK1.o1 |  |  |  |  |  |  |  |  |  |  |  | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Endstelle_SK1.i1 |  |  |  |  |  |  |  |  |  |  |  | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

@@ -41,6 +41,7 @@
             "funktion": "PE",
             "farbe": "gn-ge",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N5"
           }
         ]
@@ -48,13 +49,14 @@
     },
     "ausgang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "PE",
             "farbe": "gn-ge",
             "querschnitt_mm2": 2.5,
-            "netz": "N30"
+            "kabeltyp": "H07V-K",
+            "netz": "N13"
           }
         ]
       }
@@ -68,24 +70,27 @@
     "in": 35,
     "eingang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N6"
           },
           {
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N7"
           },
           {
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N8"
           }
         ]
@@ -93,24 +98,27 @@
     },
     "ausgang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N9"
           },
           {
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N10"
           },
           {
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N11"
           }
         ]
@@ -141,18 +149,20 @@
             "uB": 1,
             "eingang": {
               "leitung": {
-                "typ": "NYM-J",
+                "typ": "H07V-K",
                 "adern": [
                   {
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "H07V-K",
                     "netz": "N9"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 10,
+                    "kabeltyp": "H07V-K",
                     "netz": "N12"
                   }
                 ]
@@ -160,19 +170,21 @@
             },
             "ausgang": {
               "leitung": {
-                "typ": "NYM-J",
+                "typ": "H07V-K",
                 "adern": [
                   {
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
-                    "netz": "N40",
+                    "kabeltyp": "H07V-K",
+                    "netz": "N16",
                     "weitere": [
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 1.5,
-                        "netz": "N41"
+                        "kabeltyp": "H07V-K",
+                        "netz": "N17"
                       }
                     ]
                   },
@@ -180,7 +192,8 @@
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
-                    "netz": "N42"
+                    "kabeltyp": "H07V-K",
+                    "netz": "N15"
                   }
                 ]
               }
@@ -203,26 +216,28 @@
                 "afdd": false,
                 "eingang": {
                   "leitung": {
-                    "typ": "NYM-J",
+                    "typ": "H07V-K",
                     "adern": [
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
-                        "netz": "N40"
+                        "kabeltyp": "H07V-K",
+                        "netz": "N16"
                       }
                     ]
                   }
                 },
                 "ausgang": {
                   "leitung": {
-                    "typ": "NYM-J",
+                    "typ": "H07V-K",
                     "adern": [
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 2.5,
-                        "netz": "N43"
+                        "kabeltyp": "H07V-K",
+                        "netz": "N18"
                       }
                     ]
                   }
@@ -236,19 +251,22 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
-                    "netz": "N45"
+                    "kabeltyp": "NYM-J",
+                    "netz": "N21"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 2.5,
-                    "netz": "N46"
+                    "kabeltyp": "NYM-J",
+                    "netz": "N22"
                   },
                   {
                     "funktion": "PE",
                     "farbe": "gn-ge",
                     "querschnitt_mm2": 2.5,
-                    "netz": "N47"
+                    "kabeltyp": "NYM-J",
+                    "netz": "N23"
                   }
                 ]
               },
@@ -258,20 +276,23 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 2.5,
-                    "netz": "N43"
+                    "kabeltyp": "H07V-K",
+                    "netz": "N18"
                   }
                 ],
                 "n": {
                   "funktion": "N",
                   "farbe": "blau",
                   "querschnitt_mm2": 2.5,
-                  "netz": "N42"
+                  "kabeltyp": "H07V-K",
+                  "netz": "N15"
                 },
                 "pe": {
                   "funktion": "PE",
                   "farbe": "gn-ge",
                   "querschnitt_mm2": 2.5,
-                  "netz": "N30"
+                  "kabeltyp": "H07V-K",
+                  "netz": "N13"
                 }
               },
               "messungen": {
@@ -294,26 +315,28 @@
                 "afdd": false,
                 "eingang": {
                   "leitung": {
-                    "typ": "NYM-J",
+                    "typ": "H07V-K",
                     "adern": [
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 1.5,
-                        "netz": "N41"
+                        "kabeltyp": "H07V-K",
+                        "netz": "N17"
                       }
                     ]
                   }
                 },
                 "ausgang": {
                   "leitung": {
-                    "typ": "NYM-J",
+                    "typ": "H07V-K",
                     "adern": [
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
                         "querschnitt_mm2": 1.5,
-                        "netz": "N44"
+                        "kabeltyp": "H07V-K",
+                        "netz": "N19"
                       }
                     ]
                   }
@@ -327,19 +350,22 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 1.5,
-                    "netz": "N48"
+                    "kabeltyp": "NYM-J",
+                    "netz": "N24"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
                     "querschnitt_mm2": 1.5,
-                    "netz": "N49"
+                    "kabeltyp": "NYM-J",
+                    "netz": "N25"
                   },
                   {
                     "funktion": "PE",
                     "farbe": "gn-ge",
                     "querschnitt_mm2": 1.5,
-                    "netz": "N52"
+                    "kabeltyp": "NYM-J",
+                    "netz": "N26"
                   }
                 ]
               },
@@ -349,14 +375,16 @@
                     "funktion": "L1",
                     "farbe": "schwarz",
                     "querschnitt_mm2": 1.5,
-                    "netz": "N44"
+                    "kabeltyp": "H07V-K",
+                    "netz": "N19"
                   }
                 ],
                 "n": {
                   "funktion": "N",
                   "farbe": "blau",
                   "querschnitt_mm2": 2.5,
-                  "netz": "N42"
+                  "kabeltyp": "H07V-K",
+                  "netz": "N15"
                 },
                 "pe": null
               },
@@ -381,6 +409,7 @@
             "funktion": "N",
             "farbe": "blau",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N4"
           }
         ]
@@ -388,12 +417,13 @@
     },
     "ausgang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "N",
             "farbe": "blau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N12"
           }
         ]
@@ -412,6 +442,7 @@
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N1"
           }
         ]
@@ -419,12 +450,13 @@
     },
     "ausgang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "L1",
             "farbe": "schwarz",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N6"
           }
         ]
@@ -443,6 +475,7 @@
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N2"
           }
         ]
@@ -450,12 +483,13 @@
     },
     "ausgang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "L2",
             "farbe": "braun",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N7"
           }
         ]
@@ -474,6 +508,7 @@
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
             "netz": "N3"
           }
         ]
@@ -481,12 +516,13 @@
     },
     "ausgang": {
       "leitung": {
-        "typ": "NYM-J",
+        "typ": "H07V-K",
         "adern": [
           {
             "funktion": "L3",
             "farbe": "grau",
             "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
             "netz": "N8"
           }
         ]

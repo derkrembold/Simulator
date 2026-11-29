@@ -708,9 +708,155 @@ lehntAb('RCBO mit Gruppen-Fehler (sim-8as)', baueAnforderung({
   gruppen: [{ ...rcboGruppen[0], fehlerL: '0,1' }], stromkreise: [rcboStromkreise[0]]
 }), 'mit RCBO gibt es keinen Gruppen-Fehler');
 
+// sim-frs: Fehlverdrahtung über Von/Nach. Zwei LS hinter RCD1 teilen sich
+// den N-Ausgang (ein Netz); eine Zeile für SK2 trennt genau diesen Zweig ab.
+const mitFehlverdrahtung = (text, zeilen) => `${text}
+## Fehlverdrahtung
+
+| Von | Nach | Farbe | Querschnitt (mm²) | Kabeltyp |
+| --- | --- | --- | --- | --- |
+${zeilen.join('\n')}
+`;
+const zweiLsGleicheGruppe = () => baueAnforderung({
+  gruppen: [{ id: 'G1', rcdPole: 2, fehlerN: '0,1' }],
+  stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }, { name: 'SK2', gruppe: 'G1', phase: 'L1' }]
+});
+
+pruefe('Fehlverdrahtung (sim-frs): Standard-Kabelart H07V-K im Schaltkasten, NYM-J zur Dose und an der Einspeisung', () => {
+  const { anlage } = erzeuge(zweiLsGleicheGruppe());
+  const sk = anlage.hutschienen[0].gruppen[0].stromkreise[0];
+  bedingung(sk.ls.ausgang.leitung.adern.every((a) => a.kabeltyp === 'H07V-K'), `LS-Ausgang ${JSON.stringify(sk.ls.ausgang.leitung.adern)}`);
+  bedingung(sk.leitung.typ === 'NYM-J' && sk.leitung.adern.every((a) => a.kabeltyp === 'NYM-J'), `Dose ${JSON.stringify(sk.leitung)}`);
+  // Zuleitung an den Einspeiseklemmen NYM-J, von dort zum Hauptschalter Einzeladern.
+  bedingung(anlage.l1_klemme.eingang.leitung.adern.every((a) => a.kabeltyp === 'NYM-J'), 'Einspeisung');
+  bedingung(anlage.hauptsicherung.eingang.leitung.adern.every((a) => a.kabeltyp === 'H07V-K'), 'Klemme -> Hauptschalter');
+});
+
+pruefe('Fehlverdrahtung (sim-frs): gemeinsamer Gruppen-N, nur der Zweig zu SK2 wird 1,5 mm² H07V-U, Gruppen-Fehler N bleibt je Stromkreis einmal', () => {
+  const ergebnis = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| RCD1 N | Reihenklemme SK2 N | | 1,5 | H07V-U |']));
+  const { modell, graph } = ergebnis;
+  const nNetz = (sk) => modell.netze.find((n) => n.pins.some((p) => p.pin === `Reihenklemme_N_${sk}.i1`));
+  bedingung(nNetz('SK2') !== nNetz('SK1'), 'SK2 hat ein eigenes N-Netz');
+  bedingung(nNetz('SK2').querschnitt === 1.5 && nNetz('SK2').kabeltyp === 'H07V-U', `SK2 N ${JSON.stringify(nNetz('SK2'))}`);
+  bedingung(nNetz('SK1').querschnitt === 2.5 && nNetz('SK1').kabeltyp === 'H07V-K', `SK1 N ${JSON.stringify(nNetz('SK1'))}`);
+  bedingung(nNetz('SK2').pins.some((p) => p.pin === 'RCD1.o2') && nNetz('SK1').pins.some((p) => p.pin === 'RCD1.o2'), 'RCD1.o2 an beiden Netzen');
+  const nSumme = (sk) => {
+    const netz = modell.netze.find((n) => n.pins.some((p) => p.pin === `Endstelle_${sk}.i2`)).id;
+    return berechneWiderstand(graph, findePfad(graph, 'N', graph.einspeisung.N, netz));
+  };
+  for (const sk of ['SK1', 'SK2']) bedingung(Math.abs(nSumme(sk) - 0.1) < 1e-9, `${sk} N: Fehlersumme ${nSumme(sk)}, erwartet 0.1`);
+  pruefeErreichbarkeit(ergebnis);
+});
+
+pruefe('Fehlverdrahtung (sim-frs): anderer Querschnitt zur Dose macht alle Adern dieses Stromkreises H07V-K, andere Farbe allein lässt NYM', () => {
+  const { anlage } = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), [
+    '| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | |',
+    '| Reihenklemme SK2 L | Endstelle SK2 L | blau | | |'
+  ]));
+  const [sk1, sk2] = anlage.hutschienen[0].gruppen[0].stromkreise;
+  bedingung(sk1.leitung.typ === 'H07V-K' && sk1.leitung.adern.every((a) => a.kabeltyp === 'H07V-K'), `SK1 ${JSON.stringify(sk1.leitung)}`);
+  bedingung(sk1.leitung.adern.find((a) => a.funktion === 'L1').querschnitt_mm2 === 1.5, 'SK1 L1 1,5');
+  bedingung(sk2.leitung.typ === 'NYM-J' && sk2.leitung.adern.find((a) => a.funktion === 'L1').farbe === 'blau', `SK2 ${JSON.stringify(sk2.leitung)}`);
+});
+
+pruefe('Fehlverdrahtung: unbekanntes Ende wird gemeldet (sim-frs)', () => {
+  const ergebnis = erzeugeModell(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| LS9 L | Reihenklemme SK1 L | blau | | |']), tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.some((f) => f.includes('Von "LS9 L" nicht gefunden')), JSON.stringify(ergebnis.fehler));
+});
+lehntAb('Fehlverdrahtung: ungültige Farbe (sim-frs)', mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| LS1 L | Reihenklemme SK1 L | rosa | | |']), 'Farbe "rosa" ungültig');
+lehntAb('Fehlverdrahtung: nichts geändert (sim-frs)', mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| LS1 L | Reihenklemme SK1 L | | | |']), 'mindestens Farbe, Querschnitt oder Kabeltyp');
+
+pruefe('Klemmbereich (sim-frs): B20 an Steckdose bekommt 2,5 statt 4 mm², C32 an Herdanschlussdose 4 statt 6 mm²', () => {
+  const { anlage } = erzeuge(baueAnforderung({
+    gruppen: [{ id: 'G1', rcdPole: 4, nennstrom: 63 }],
+    stromkreise: [
+      { name: 'SK1', gruppe: 'G1', phase: 'L1', lsA: 20 },
+      { name: 'SK2', gruppe: 'G1', lsPole: 3, lsChar: 'C', lsA: 32, endstelle: '5-polige Anschlussdose' },
+      { name: 'SK3', gruppe: 'G1', lsPole: 3, lsChar: 'C', lsA: 32, endstelle: 'Drehstromsteckdose' }
+    ]
+  }));
+  const q = (n) => anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise).find((s) => s.bezeichnung === n).leitung.adern[0].querschnitt_mm2;
+  bedingung(q('SK1') === 2.5 && q('SK2') === 4 && q('SK3') === 6, `Querschnitte ${q('SK1')}/${q('SK2')}/${q('SK3')}`);
+});
+
+pruefe('Fehlverdrahtung (sim-frs): Querschnitt über dem Klemmbereich der Dose wird abgelehnt', () => {
+  const ergebnis = erzeugeModell(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| Reihenklemme SK1 L | Endstelle SK1 L | | 4 | |']), tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.some((f) => f.includes('passt nicht in die Klemme der Dose (Klemmbereich 2,5 mm²)')), JSON.stringify(ergebnis.fehler));
+});
+
+pruefe('Fehlverdrahtung (sim-frs, Review Codex): anderer Querschnitt mit Kabeltyp NYM-J abgelehnt, mit H07V-U werden die übrigen Adern H07V-K', () => {
+  const nym = erzeugeModell(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | NYM-J |']), tempOrdner(), 'demo_test');
+  bedingung(nym.fehler.some((f) => f.includes('eine NYM-J hat aber für alle Adern denselben')), JSON.stringify(nym.fehler));
+  // Zweitreview Codex: auch über zwei Zeilen, in beiden Reihenfolgen.
+  const zeilenNym = ['| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | |', '| Reihenklemme SK1 N | Endstelle SK1 N | | | NYM-J |'];
+  for (const zeilen of [zeilenNym, [...zeilenNym].reverse()]) {
+    const r = erzeugeModell(mitFehlverdrahtung(zweiLsGleicheGruppe(), zeilen), tempOrdner(), 'demo_test');
+    bedingung(r.fehler.some((f) => f.includes('Endstelle SK1 N') && f.includes('eine NYM-J hat aber für alle Adern denselben')), `Reihenfolge ${zeilen[0].slice(2, 20)}: ${JSON.stringify(r.fehler)}`);
+  }
+  const zeilenU = ['| Reihenklemme SK1 N | Endstelle SK1 N | | | H07V-U |', '| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | |'];
+  const umgekehrt = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), zeilenU)).anlage.hutschienen[0].gruppen[0].stromkreise[0].leitung.adern;
+  bedingung(umgekehrt.map((a) => `${a.funktion}:${a.kabeltyp}`).join(',') === 'L1:H07V-K,N:H07V-U,PE:H07V-K', `H07V-U vor der Querschnittszeile: ${JSON.stringify(umgekehrt)}`);
+  const { anlage } = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | H07V-U |']));
+  const adern = anlage.hutschienen[0].gruppen[0].stromkreise[0].leitung.adern;
+  const text = adern.map((a) => `${a.funktion}:${a.kabeltyp}`).join(',');
+  bedingung(text === 'L1:H07V-U,N:H07V-K,PE:H07V-K', text);
+});
+
+pruefe('Fehlverdrahtung (sim-frs, Drittreview Codex): gleicher Querschnitt wie vorher lässt die NYM-J', () => {
+  const { anlage } = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| Reihenklemme SK1 L | Endstelle SK1 L | | 2,5 | |']));
+  const leitung = anlage.hutschienen[0].gruppen[0].stromkreise[0].leitung;
+  bedingung(leitung.typ === 'NYM-J' && leitung.adern.every((a) => a.kabeltyp === 'NYM-J'), JSON.stringify(leitung));
+});
+
+pruefe('Anschlussdosen immer richtig (sim-frs): andere Farbe zur Anschlussdose abgelehnt, zur Steckdose erlaubt', () => {
+  const text = baueAnforderung({
+    gruppen: [{ id: 'G1', rcdPole: 2 }],
+    stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1', endstelle: 'Lichtauslass', lsA: 10 }, { name: 'SK2', gruppe: 'G1', phase: 'L1' }]
+  });
+  const licht = erzeugeModell(mitFehlverdrahtung(text, ['| Reihenklemme SK1 L | Endstelle SK1 L | blau | | |']), tempOrdner(), 'demo_test');
+  bedingung(licht.fehler.some((f) => f.includes('an einer Anschlussdose steckt jede Ader in der Klemme ihrer Farbe')), JSON.stringify(licht.fehler));
+  erzeuge(mitFehlverdrahtung(text, ['| Reihenklemme SK2 L | Endstelle SK2 L | blau | | |', '| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | |']));
+});
+
+lehntAb('Drehfeld links an einer 5-poligen Anschlussdose (sim-frs)', baueAnforderung({
+  gruppen: [{ id: 'G1', rcdPole: 4, nennstrom: 63 }],
+  stromkreise: [{ name: 'SK1', gruppe: 'G1', lsPole: 3, endstelle: '5-polige Anschlussdose', drehfeld: 'links' }]
+}), 'Drehfeld links gibt es nur an einer Drehstromsteckdose');
+
+pruefe('Fehlverdrahtung: nicht direkt verbunden, Meldung nennt den Partner (sim-frs)', () => {
+  const ergebnis = erzeugeModell(mitFehlverdrahtung(zweiLsGleicheGruppe(), ['| LS1 L | Endstelle SK1 L | blau | | |']), tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.some((f) => f.includes('nicht direkt verbunden, LS1.o1 führt zu Reihenklemme_L_SK1.i1')), JSON.stringify(ergebnis.fehler));
+});
+
 (async () => {
-  const { pruefeVerdrahtung } = require('../../tools/pfad_zur_einspeisung.js');
-  for (const demo of ['testcase_08', 'testcase_10', 'testcase_11']) {
+  const { pruefeVerdrahtung, ermittleDomKanten } = require('../../tools/pfad_zur_einspeisung.js');
+
+  // sim-frs: Ein- und Ausgang eines Pols werden über die Spalte gepaart, nicht
+  // über die Farbe; eine absichtlich blaue Außenleiter-Ader bleibt auf L1.
+  {
+    const name = 'Verdrahtungsprüfung paart Schrauben über die Spalte, Leiter aus dem Netz (blaue Ader als L1, sim-frs)';
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.setContent(`<div id="schaltkasten"><svg>
+        <circle data-bauteil="RK" data-farbe="schwarz" data-netz="N1" cx="10" cy="5"></circle>
+        <circle data-bauteil="RK" data-farbe="blau" data-netz="N2" cx="10" cy="50"></circle>
+        <circle data-bauteil="RK" data-farbe="blau" data-netz="N3" cx="20" cy="5"></circle>
+        <circle data-bauteil="RK" data-farbe="blau" data-netz="N4" cx="20" cy="50"></circle>
+      </svg></div>`);
+      const kanten = await ermittleDomKanten(page, { L1: { knoten: ['N1', 'N2'] }, N: { knoten: ['N3', 'N4'] } });
+      const text = kanten.map((k) => `${k.von}-${k.nach}:${k.funktion}`).sort().join(',');
+      bedingung(text === 'N1-N2:L1,N3-N4:N', `Kanten ${text}`);
+      console.log(`${name}: PASS`);
+    } catch (err) {
+      console.log(`${name}: FAIL – ${err.message}`);
+      alleBestanden = false;
+    } finally {
+      await browser.close();
+    }
+  }
+  for (const demo of ['testcase_08', 'testcase_10', 'testcase_11', '../../demos/demo_22']) {
     const name = `Verdrahtung ${path.basename(demo)}: Graph und gerenderter Schaltkasten stimmen für alle Stromkreise überein`;
     try {
       const { abweichungen, geprueft } = await pruefeVerdrahtung(demo);

@@ -59,6 +59,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 08 | – |
 | Beschreibung | 3-poliger Hauptschalter, 2 RCD (2-polig), 4 LS (Steckdosen, Licht, Herdanschlussdose) | – |
+| Anlagenbezeichnung | UV T08 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Testcase 01",
   "beschreibung": "Einfachste Konfiguration: 1 RCD, 2 LS, 1 Hauptschalter, 1 PE-Klemme",
+  "bezeichnung": "UV T01",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 230,

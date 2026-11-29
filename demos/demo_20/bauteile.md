@@ -52,6 +52,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Werkstatt RCD Typ B | – |
 | Beschreibung | RCD Typ B mit Riso-Elektronik 0,15 MΩ und LS mit AFDD 0,3 MΩ: ohne Abklemmen n.i.O. | – |
+| Anlagenbezeichnung | UV D20 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

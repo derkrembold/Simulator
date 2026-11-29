@@ -62,6 +62,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 15 | – |
 | Beschreibung | AFDD: RCD (2-polig) mit LS mit AFDD und normalem LS, RCD (4-polig) mit zwei AFDD-LS und einem LS | – |
+| Anlagenbezeichnung | UV D15 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 230 | V |

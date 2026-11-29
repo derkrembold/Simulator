@@ -71,6 +71,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 12 | – |
 | Beschreibung | 3-poliger Hauptschalter, 3 RCD (2x 2-polig Typ A und B, 1x 4-polig Typ A), 6 LS (Steckdosen, Licht, Drehstromsteckdose) | – |
+| Anlagenbezeichnung | UV D12 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

@@ -210,6 +210,8 @@ function parseAnforderung(text) {
   return {
     name: kopfdaten.Name,
     beschreibung: kopfdaten.Beschreibung,
+    // Optionales Feld (sim-3jr): Raum des Verteilers, Kopfdaten "Standort".
+    standort: (kopfdaten['Standort (Raum)'] ?? '').trim(),
     netzform: kopfdaten.Netzform,
     hsPole: zahl(kopfdaten['Hauptschalter Pole']),
     hsA: zahl(kopfdaten['Hauptschalter (A)']),
@@ -709,7 +711,7 @@ function wertOderStandard(roh, standard) {
   return roh === '' ? standard : zahl(roh);
 }
 
-function schreibeBauteile(anf, modell) {
+function schreibeBauteile(anf, modell, demoName) {
   const { gruppenInfo, sks, hs3, qHS } = modell;
   // Spalte AFDD nur, wenn es einen LS mit AFDD gibt (generate_anlage.js liest
   // sie optional).
@@ -797,6 +799,10 @@ function schreibeBauteile(anf, modell) {
   zeilen.push('| Feld | Wert | Einheit |', '|---|---|---|');
   zeilen.push(`| Name | ${anf.name} | – |`);
   zeilen.push(`| Beschreibung | ${anf.beschreibung} | – |`);
+  // Anlagenbezeichnung für das Schild im Schaltkasten (sim-3jr), aus dem Namen
+  // der Demo bzw. des Testcases, unabhängig vom Ordner, in dem erzeugt wird.
+  if (generator.anlagenBezeichnung(demoName)) zeilen.push(`| Anlagenbezeichnung | ${generator.anlagenBezeichnung(demoName)} | – |`);
+  if (anf.standort) zeilen.push(`| Standort | ${anf.standort} | – |`);
   zeilen.push(`| Netzform | ${anf.netzform} | – |`);
   zeilen.push('| Spannung Einspeisung | 400 | V |');
   zeilen.push(`| Spannung Stromkreise | ${sks.some((s) => s.lsPole === 3) ? 400 : 230} | V |`);
@@ -823,7 +829,7 @@ function erzeugeModell(anforderungText, ordner, demoName) {
   const modell = baueModell(anf);
   fs.mkdirSync(ordner, { recursive: true });
   fs.writeFileSync(path.join(ordner, 'netzplan.md'), schreibeNetzplan(anf, modell, demoName));
-  fs.writeFileSync(path.join(ordner, 'bauteile.md'), schreibeBauteile(anf, modell));
+  fs.writeFileSync(path.join(ordner, 'bauteile.md'), schreibeBauteile(anf, modell, demoName));
 
   const anlage = generator.generiereAnlage(ordner);
   const graph = generator.generiereGraph(ordner);

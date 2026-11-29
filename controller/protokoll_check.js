@@ -24,6 +24,24 @@ export function normalisiereText(text) {
     .replace(/[^a-z0-9äöü]/g, '');
 }
 
+// Steht `soll` (z.B. "UV T05", "Werkstatt") als ganze Wörter in `ist`
+// (sim-3jr)? Verglichen wird normalisiert; aufeinanderfolgende Wörter dürfen
+// zusammen- oder getrennt geschrieben sein ("UVT05" = "UV T05"), Zusatztext
+// davor oder danach ist erlaubt. "UV T050" passt nicht zu "UV T05".
+export function enthaeltBezeichnung(ist, soll) {
+  const woerter = String(ist ?? '').split(/[^A-Za-z0-9ÄÖÜäöüß]+/).map(normalisiereText).filter(Boolean);
+  const ziel = normalisiereText(soll);
+  if (!ziel) return false;
+  for (let start = 0; start < woerter.length; start++) {
+    let zusammen = '';
+    for (let ende = start; ende < woerter.length && zusammen.length < ziel.length; ende++) {
+      zusammen += woerter[ende];
+      if (zusammen === ziel) return true;
+    }
+  }
+  return false;
+}
+
 // Zahl aus einer Eingabe wie "0,54", "0.54", "16 A", ">999": Komma und
 // Punkt sind gleichwertig, eine Einheit dahinter wird ignoriert. `null`,
 // wenn die Eingabe keine Zahl ist.
@@ -193,7 +211,7 @@ export function erwarteteKreuze(fahrplan) {
   return erwartet;
 }
 
-function pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll = {}, punkte = {}, mangel = false) {
+function pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll = {}, punkte = {}, mangel = false, anlage = {}) {
   if (regel.nurMitDrehstrom && !drehstrom) return;
   const abschnitt = findeAbschnitt(wurzel, regel.abschnitt);
   if (!abschnitt) return;
@@ -259,8 +277,12 @@ function pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll = {}, 
   }
 
   const felder = [...zeile.querySelectorAll('input.pf-feld, textarea')];
-  if (regel.art === 'pflicht') {
+  const ausAnlage = regel.art === 'ausAnlage' ? anlage[regel.feld] : null;
+  if (regel.art === 'pflicht' || (regel.art === 'ausAnlage' && !ausAnlage)) {
     felder.filter((f) => f.value.trim() === '').forEach(markiere);
+  } else if (regel.art === 'ausAnlage') {
+    // Anlagenbezeichnung bzw. Raum vom Schild (sim-3jr), Zusatztext erlaubt.
+    felder.filter((f) => !enthaeltBezeichnung(f.value, ausAnlage)).forEach(markiere);
   } else if (regel.art === 'datum') {
     felder.filter((f) => !istHeute(f.value, heute)).forEach(markiere);
   } else if (regel.art === 'zahl') {
@@ -398,7 +420,8 @@ export function zweiDrittelMangel(fahrplan) {
 // markierten Felder. `drehstrom` = Anlage hat eine Drehstrom-Endstelle
 // (hatDrehstromEndstelle()); ohne gilt das Rechtsdrehfeld als nicht nötig.
 // `punkte` = erwartete Punkte für Mängel und Beurteilung (erwartetePunkte()).
-export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), drehstrom = true, punkte = {} } = {}) {
+// `anlage` = Texte für Anlage und Standort (anlageWerte(), sim-3jr).
+export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), drehstrom = true, punkte = {}, anlage = {} } = {}) {
   wurzel.querySelectorAll('.pf-fehler').forEach((el) => el.classList.remove('pf-fehler'));
   let anzahl = 0;
   const markiere = (el) => {
@@ -411,7 +434,7 @@ export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), d
   // ist ebenfalls ein Mangel.
   const mangel = (punkte.maengel ?? []).length > 0 || zweiDrittelMangel(fahrplan)
     || kreuzSoll['FI-Schutzschalter (RCD)'] === 'n.i.O.';
-  for (const regel of PROTOKOLL_REGELN) pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll, punkte, mangel);
+  for (const regel of PROTOKOLL_REGELN) pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll, punkte, mangel, anlage);
   if (fahrplan) pruefeMesstabelle(wurzel, fahrplan, markiere);
   return { anzahl };
 }

@@ -36,6 +36,7 @@ in einer Gruppe mit RCD.
 | -------------------- | ----------------------------------------------------------------------- |
 | Name                 | Unterverteiler Werkstatt                                                |
 | Beschreibung         | Werkstatt (sim-8as): vier RCBO Typ A, Drehstromsteckdose hinter 4-poligem RCD Typ B mit 3-poligem LS C16 |
+| Standort (Raum)      | Werkstatt                                                               |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
 | Hauptschalter (A)    | 40                                                                      |

@@ -36,6 +36,7 @@ in einer Gruppe mit RCD.
 | -------------------- | ----------------------------------------------------------------------- |
 | Name                 | Unterverteiler Demo 01                                                  |
 | Beschreibung         | Kleine Demo: 3-poliger Hauptschalter, 1 RCD (2-polig), 2 LS (Steckdosen und Licht) |
+| Standort (Raum)      |                                                                         |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
 | Hauptschalter (A)    | 35                                                                      |
@@ -45,6 +46,12 @@ in einer Gruppe mit RCD.
 | Fehler PE Einspeisung (Ω) |                                                                    |
 | Fehler PE-Klemme Zubringer (Ω) |                                                               |
 | PE-Klemme mit Hutschiene verbunden (ja/nein) |                                                 |
+
+Die Anlagenbezeichnung auf dem Schild im Schaltkasten oben links leitet das Werkzeug aus dem
+Ordnernamen ab (demo_21 -> UV D21, testcase_05 -> UV T05); `Name` ist nur die Beschreibung.
+`Standort (Raum)` (optional, sim-3jr) ist der Raum des Verteilers, er steht oben links auf der
+Steckdosen-Fläche. Beides muss der Prüfling in die Kopfdaten Anlage und Standort übernehmen; der
+Check verlangt sie (Zusatztext erlaubt). Ohne Standort genügt dort ein ausgefülltes Feld.
 
 ## Gruppen
 

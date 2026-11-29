@@ -346,6 +346,24 @@ function zeichnePruefTaste(svg, mitteX, mitteY, bauteilName, onKlick) {
   svg.appendChild(g);
 }
 
+// Beschriftungsschild: helles Feld mit dunklem Text, Breite nach Textlänge
+// (geschätzt, ohne Messung im DOM, damit das Referenzbild stabil bleibt).
+function zeichneAnlagenSchild(svg, text) {
+  const hoehe = 22;
+  const breite = Math.round(text.length * 5.6 + 16);
+  const g = svgEl('g', { 'data-anlagen-schild': text });
+  g.appendChild(svgEl('rect', {
+    x: KASTEN_PADDING, y: 16, width: breite, height: hoehe, rx: 2,
+    fill: '#fafafa', stroke: '#777777', 'stroke-width': 1
+  }));
+  const t = svgEl('text', {
+    x: KASTEN_PADDING + 8, y: 16 + hoehe / 2 + 4, 'font-size': 11, fill: '#222222'
+  });
+  t.textContent = text;
+  g.appendChild(t);
+  svg.appendChild(g);
+}
+
 function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang, onSchraubeKlick, schalterTyp, bauteilName, onSchalterKlick, schalterHandles, onPruefTaste }) {
   const breite = teAnzahl * TE_PX;
   svg.appendChild(svgEl('rect', { x, y, width: breite, height: GERAET_H, fill: farben.gehaeuse, stroke: '#555555', 'stroke-width': 1 }));
@@ -434,6 +452,10 @@ export const SchaltkastenView = {
       rx: 4, fill: '#e5e5e5', stroke: '#bbbbbb', 'stroke-width': 1.5
     });
     svg.appendChild(innenRand);
+
+    // Schild mit der Anlagenbezeichnung oben links (sim-3jr), über den
+    // Reihenklemmen; der Prüfling überträgt sie in die Kopfdaten "Anlage".
+    if (anlage.bezeichnung) zeichneAnlagenSchild(svg, anlage.bezeichnung);
 
     const g = svgEl('g', { transform: `translate(${KASTEN_PADDING}, ${KASTEN_PADDING})` });
     svg.appendChild(g);

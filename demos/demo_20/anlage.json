@@ -1,6 +1,7 @@
 {
   "name": "Werkstatt RCD Typ B",
   "beschreibung": "RCD Typ B mit Riso-Elektronik 0,15 MΩ und LS mit AFDD 0,3 MΩ: ohne Abklemmen n.i.O.",
+  "bezeichnung": "UV D20",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

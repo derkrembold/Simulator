@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 12",
   "beschreibung": "3-poliger Hauptschalter, 3 RCD (2x 2-polig Typ A und B, 1x 4-polig Typ A), 6 LS (Steckdosen, Licht, Drehstromsteckdose)",
+  "bezeichnung": "UV D12",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

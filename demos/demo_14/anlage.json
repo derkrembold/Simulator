@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 14",
   "beschreibung": "3-poliger Hauptschalter, 4-poliger RCD Typ B mit 2 Drehstrom-LS, 2-poliger RCD Typ A, 1 LS ohne RCD",
+  "bezeichnung": "UV D14",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

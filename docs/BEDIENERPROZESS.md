@@ -32,8 +32,8 @@ sinnvoll, einem Defaultwert versehen.
 | Kunden-Nr.        | Ja      | 1234                                              |                                                  |
 | Auftraggeber      | Ja      | ETZ, Krefelder Straße 12, 70376 Stuttgart         |                                                  |
 | Auftrag Nr.       | Ja      | 1234                                              |                                                  |
-| Anlage            | Ja      | UV XYZ                                            | Der Prüfling sollte diese herausfinden           |
-| Standort          | Ja      | Raum 123                                          | Der Prüfling sollte diese herausfinden           |
+| Anlage            | Ja      | Anlagenbezeichnung vom Schild im Schaltkasten oben links, z.B. UV T05 (`anlage.json` `bezeichnung`) | Der Prüfling sollte diese herausfinden. Der Check verlangt die Bezeichnung vom Schild, Zusatztext ist erlaubt (sim-3jr). |
+| Standort          | Ja      | Raum des Verteilers, oben links auf der Steckdosen-Fläche (`anlage.json` `standort`) | Der Prüfling sollte diesen herausfinden. Hat die Anlage einen Standort, verlangt der Check diesen Raum, Zusatztext ist erlaubt; sonst genügt ein ausgefülltes Feld (sim-3jr). |
 | Auftragnehmer     | Ja      | Max Mustermann, An der Felden 2, 71468 Tailfingen | Der Prüfling sollte seine Adresse dort ausfüllen |
 
 ## Prüfung

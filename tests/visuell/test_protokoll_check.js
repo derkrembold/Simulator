@@ -68,7 +68,8 @@ async function fuelleRichtig(page) {
     const { fuehreSchrittAus } = await import('/controller/fahrplan_ausfuehrung.js');
     const fahrplan = await (await fetch(new URLSearchParams(location.search).get('anlage').replace('anlage.json', 'fahrplan.json'))).json();
     const anlagePfad = new URLSearchParams(location.search).get('anlage');
-    const mitMaengeln = ((await (await fetch(anlagePfad)).json()).erwartete_maengel ?? []).length > 0;
+    const anlageDaten = await (await fetch(anlagePfad)).json();
+    const mitMaengeln = (anlageDaten.erwartete_maengel ?? []).length > 0;
     const kreuzSoll = {};
     for (const a of fahrplan.abschnitte) for (const s of a.schritte) {
       if (s.funktion === 'protokollEintragen') fuehreSchrittAus(s);
@@ -113,6 +114,8 @@ async function fuelleRichtig(page) {
         felder.forEach((f) => setze(f, `${r.ort}, ${heute}, Max Mustermann`));
       } else if (r.art === 'datum') {
         felder.forEach((f) => setze(f, heute));
+      } else if (r.art === 'ausAnlage') {
+        felder.forEach((f) => setze(f, anlageDaten[r.feld] ?? 'Max Mustermann'));
       } else if (r.art === 'pflicht') {
         felder.forEach((f) => setze(f, 'Max Mustermann'));
       }
@@ -201,6 +204,16 @@ async function main() {
         // sim-0ns: Varianten desselben Kennzeichens, dann falsche.
         kennzeichenGleich: ['F2-1', 'F2-01', '-F2-1', 'f2.1', 'F2 - 1', ' F2 1 '].map((ist) => m.gleichesKennzeichen(ist, 'F2-1')),
         kennzeichenAnders: ['F2-2', 'F3-1', 'F1-1', 'F21', '1', '', 'F2-1a'].map((ist) => m.gleichesKennzeichen(ist, 'F2-1')),
+        // sim-3jr (Review Codex): ganze Wörter, zusammen- oder getrennt geschrieben.
+        bezeichnungGleich: ['UV T05', 'UVT05', 'uv-t05 Werkstatt', 'UV: UV T05, EG'].map((ist) => m.enthaeltBezeichnung(ist, 'UV T05')),
+        bezeichnungAnders: ['UV T050', 'UV T5', 'XUV T05', 'UV', ''].map((ist) => m.enthaeltBezeichnung(ist, 'UV T05')),
+        raum: ['Raum Werkstatt, EG', 'Werkstätten', 'Büro'].map((ist) => m.enthaeltBezeichnung(ist, 'Werkstatt')),
+        // Ohne Steckdosen-Raster ist der Raum nicht zu sehen, also nicht verlangt.
+        standort: await (async () => {
+          const { anlageWerte } = await import('/model/protokoll_soll.js');
+          return [anlageWerte({ standort: 'Werkstatt', steckdosen_platzierung: [{ row: 0, col: 0, sk: 'SK1' }] }).standort,
+            anlageWerte({ standort: 'Werkstatt' }).standort];
+        })(),
         // Codex-Review zu sim-5tx: Datum mit zu langem Jahr, Ziffernrest als
         // "Unterschrift", gültige Formate mit echter Unterschrift.
         ortDatumUnterschrift: [
@@ -229,6 +242,14 @@ async function main() {
     await pruefe('gleichesKennzeichen: F2-01, -F2-1, f2.1 wie F2-1; F2-2, F3-1, F21 nicht (sim-0ns)', async () => {
       erwarteGleich(ergebnis.kennzeichenGleich.join(), 'true,true,true,true,true,true', 'Varianten');
       erwarteGleich(ergebnis.kennzeichenAnders.join(), 'false,false,false,false,false,false,false', 'falsche');
+    });
+    await pruefe('enthaeltBezeichnung: UV T05 auch zusammengeschrieben und mit Zusatztext; UV T050, UV T5 nicht (sim-3jr)', async () => {
+      erwarteGleich(ergebnis.bezeichnungGleich.join(), 'true,true,true,true', 'Varianten');
+      erwarteGleich(ergebnis.bezeichnungAnders.join(), 'false,false,false,false,false', 'falsche');
+      erwarteGleich(ergebnis.raum.join(), 'true,false,false', 'Raum');
+    });
+    await pruefe('anlageWerte: Standort nur verlangt, wenn die Steckdosen-Fläche ihn zeigt (sim-3jr)', async () => {
+      erwarteGleich(JSON.stringify(ergebnis.standort), '["Werkstatt",null]', 'mit/ohne Raster');
     });
     await pruefe('ordneZu: beste Gesamtzuordnung statt erste passende Zeile', async () => erwarteGleich(ergebnis.zuordnung.join(), '1,0', 'Zuordnung'));
     await page.close();
@@ -425,11 +446,11 @@ async function main() {
   }, async (e) => erwarteGleich(e.rot, 1, 'rote Felder'));
 
   // --- sim-5tx: Findings aus dem Test mit der Check-App ---
-  await fall('Kunden-Nr., Auftrag-Nr., Anlage: beliebige Zahl ist richtig', () => {
+  // Die Anlage gehört seit sim-3jr nicht mehr dazu, sie muss zum Schild passen.
+  await fall('Kunden-Nr., Auftrag-Nr.: beliebige Zahl ist richtig', () => {
     const feld = (label) => [...document.querySelectorAll('#protokoll .pf-zeile')].find((x) => x.querySelector('.pf-label')?.textContent === label);
     feld('Kunden-Nr.').querySelector('input').value = '987';
     feld('Auftrag-Nr.').querySelector('input').value = '42';
-    feld('Anlage').querySelector('textarea').value = '7';
   }, async (e) => erwarteGleich(e.rot, 0, 'rote Felder'));
 
   await fall('Kunden-Nr. ohne Zahl: rot', () => {
@@ -568,18 +589,26 @@ async function main() {
     z.querySelector('input').value = `${new Date().toLocaleDateString('de-DE')} Max Mustermann`;
   }, async (e) => erwarteGleich(e.rot, 1, 'rote Felder'));
 
-  // --- sim-ha0: Findings aus demo_06 ---
-  await fall('Anlage mit Buchstaben richtig, leer rot', () => {
-    [...document.querySelectorAll('#protokoll .pf-zeile')].find((x) => x.querySelector('.pf-label')?.textContent === 'Anlage')
-      .querySelector('textarea').value = 'A1';
-  }, async (e, page) => {
-    erwarteGleich(e.rot, 0, 'rote Felder bei A1');
-    await page.evaluate(() => {
-      [...document.querySelectorAll('#protokoll .pf-zeile')].find((x) => x.querySelector('.pf-label')?.textContent === 'Anlage')
-        .querySelector('textarea').value = '';
+  // --- sim-ha0: Findings aus demo_06; seit sim-3jr muss die Anlagenbezeichnung
+  // vom Schild im Schaltkasten im Feld stehen (testcase_05: "UV T05"),
+  // Zusatztext ist erlaubt, Leerzeichen sind egal.
+  const kopffeld = (label) => `[...document.querySelectorAll('#protokoll .pf-zeile')].find((x) => x.querySelector('.pf-label')?.textContent === '${label}').querySelector('input.pf-feld, textarea')`;
+  await fall('Anlage: Bezeichnung vom Schild mit Zusatztext richtig, andere Bezeichnung und leer rot (sim-3jr)',
+    new Function(`${kopffeld('Anlage')}.value = 'UVT05 Werkstatt';`), async (e, page) => {
+      erwarteGleich(e.rot, 0, 'rote Felder mit Zusatztext');
+      await page.evaluate(new Function(`${kopffeld('Anlage')}.value = 'A1';`));
+      erwarteGleich((await pruefeUeberHandy(page)).rot, 1, 'rote Felder bei A1');
+      await page.evaluate(new Function(`${kopffeld('Anlage')}.value = '';`));
+      erwarteGleich((await pruefeUeberHandy(page)).rot, 1, 'rote Felder bei leerer Anlage');
     });
-    erwarteGleich((await pruefeUeberHandy(page)).rot, 1, 'rote Felder bei leerer Anlage');
-  });
+
+  // sim-3jr: testcase_11 hat den Standort Werkstatt (Raum des Verteilers).
+  await fall('Standort: Raum aus der Anlage mit Zusatztext richtig, anderer Raum rot (sim-3jr)',
+    new Function(`${kopffeld('Standort')}.value = 'Raum Werkstatt, EG';`), async (e, page) => {
+      erwarteGleich(e.rot, 0, 'rote Felder bei Raum Werkstatt, EG');
+      await page.evaluate(new Function(`${kopffeld('Standort')}.value = 'Büro';`));
+      erwarteGleich((await pruefeUeberHandy(page)).rot, 1, 'rote Felder bei Büro');
+    }, 'testcase_11');
 
   // sim-mml: Standort darf beliebigen Text enthalten, muss aber ausgefüllt sein.
   await fall('Standort mit beliebigem Text richtig, leer rot', () => {

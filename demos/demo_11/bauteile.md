@@ -58,6 +58,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 11 | – |
 | Beschreibung | 3-poliger Hauptschalter, 2 RCD (2-polig, Typ A und B), 4 LS (Steckdosen und Licht) | – |
+| Anlagenbezeichnung | UV D11 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 230 | V |

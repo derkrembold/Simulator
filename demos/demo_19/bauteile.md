@@ -46,6 +46,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Hutschienen und PE | – |
 | Beschreibung | PE-Klemme unten ohne Kontakt zur Hutschiene, mittlere Hutschiene mit eigener PE-Klemme, PE-Kontaktfehler | – |
+| Anlagenbezeichnung | UV D19 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 230 | V |

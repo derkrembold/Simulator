@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Testcase 02",
   "beschreibung": "2 RCDs auf einer Schiene: RCD -> LS -> LS -> RCD -> LS -> LS",
+  "bezeichnung": "UV T02",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 230,

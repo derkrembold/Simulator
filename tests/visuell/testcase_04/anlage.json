@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Testcase 04",
   "beschreibung": "3-poliger Hauptschalter, 4-poliger RCD auf 3 Phasen (L1/L2/L3)",
+  "bezeichnung": "UV T04",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 230,

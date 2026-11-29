@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Testcase 06",
   "beschreibung": "3-poliger Hauptschalter, Gruppe G1 = EIN 3-poliger LS OHNE vorgeschaltetes RCD (dreiphasiger Stromkreis), Gruppe G2 = 2-poliger RCD + zwei 1-polige LS (zwei normale einphasige Stromkreise) - beide Gruppen auf derselben Hutschiene",
+  "bezeichnung": "UV T06",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

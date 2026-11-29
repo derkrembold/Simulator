@@ -1,6 +1,8 @@
 {
   "name": "Unterverteiler Testcase 11",
   "beschreibung": "RCBO 2-polig Typ A (Steckdose), RCBO 4-polig Typ B (Drehstromsteckdose), RCD 2-polig mit LS (Licht)",
+  "bezeichnung": "UV T11",
+  "standort": "Werkstatt",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

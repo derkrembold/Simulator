@@ -65,6 +65,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 10 | – |
 | Beschreibung | Keller Demo | – |
+| Anlagenbezeichnung | UV D10 | – |
 | Netzform | TN-C-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

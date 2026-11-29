@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 15",
   "beschreibung": "AFDD: RCD (2-polig) mit LS mit AFDD und normalem LS, RCD (4-polig) mit zwei AFDD-LS und einem LS",
+  "bezeichnung": "UV D15",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 230,

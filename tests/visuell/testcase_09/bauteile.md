@@ -69,6 +69,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Fehlerorte | – |
 | Beschreibung | Fehler an Einspeisung, RCD-Ausgang und Stromkreisen, PE-Kontaktfehler, Vorimpedanz 0,2 Ω | – |
+| Anlagenbezeichnung | UV T09 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

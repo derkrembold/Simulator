@@ -64,6 +64,8 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Werkstatt | – |
 | Beschreibung | Werkstatt (sim-8as): vier RCBO Typ A, Drehstromsteckdose hinter 4-poligem RCD Typ B mit 3-poligem LS C16 | – |
+| Anlagenbezeichnung | UV D21 | – |
+| Standort | Werkstatt | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

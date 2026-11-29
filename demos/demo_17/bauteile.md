@@ -67,6 +67,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Küche | – |
 | Beschreibung | Küche: Herdanschlussdose (3-polig), Steckdosen, Licht, Essplatz gemischt, Geschirrspüler mit AFDD | – |
+| Anlagenbezeichnung | UV D17 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

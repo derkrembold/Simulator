@@ -1,6 +1,7 @@
 {
   "name": "Hutschienen und PE",
   "beschreibung": "PE-Klemme unten ohne Kontakt zur Hutschiene, mittlere Hutschiene mit eigener PE-Klemme, PE-Kontaktfehler",
+  "bezeichnung": "UV D19",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 230,

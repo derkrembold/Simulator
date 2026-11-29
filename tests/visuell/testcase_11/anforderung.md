@@ -11,6 +11,7 @@ RCD und LS. Erzeugt mit `node tools/demo_erstellung.js testcase_11`, Regeln sieh
 | -------------------- | ----------------------------------------------------------------------- |
 | Name                 | Unterverteiler Testcase 11                                              |
 | Beschreibung         | RCBO 2-polig Typ A (Steckdose), RCBO 4-polig Typ B (Drehstromsteckdose), RCD 2-polig mit LS (Licht) |
+| Standort (Raum)      | Werkstatt                                                               |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
 | Hauptschalter (A)    | 35                                                                      |

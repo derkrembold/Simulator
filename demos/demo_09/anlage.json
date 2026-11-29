@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 09",
   "beschreibung": "Demo für Werkstatt",
+  "bezeichnung": "UV D09",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

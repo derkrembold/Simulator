@@ -898,6 +898,41 @@ async function main() {
     await mobile.close();
   });
 
+  // sim-3jr: Anlagenbezeichnung als Schild im Schaltkasten oben links, Raum
+  // des Verteilers (Standort) oben links auf der Steckdosen-Fläche, über der
+  // ersten Dosenreihe. testcase_05 hat keinen Standort: keine Beschriftung,
+  // Steckdosen-Fläche ohne zusätzlichen Streifen.
+  await pruefe('Schild mit Anlagenbezeichnung oben links, Standort über den Dosen (sim-3jr)', async () => {
+    const lage = async (testcase) => {
+      const page = await browser.newPage({ viewport: { width: 1400, height: 1400 } });
+      await page.goto(`http://localhost:${port}/index.html?anlage=tests/visuell/${testcase}/anlage.json`);
+      await page.waitForSelector('#steckdosen svg');
+      const ergebnis = await page.evaluate(() => {
+        const box = (el) => el?.getBoundingClientRect();
+        const schild = document.querySelector('#schaltkasten [data-anlagen-schild]');
+        const kasten = box(document.querySelector('#schaltkasten svg'));
+        const reihenklemme = box(document.querySelector('#schaltkasten circle[data-bauteil^="Reihenklemme_"]'));
+        const raum = document.querySelector('#steckdosen [data-standort]');
+        const dosen = [...document.querySelectorAll('#steckdosen [data-endstelle]')].map(box);
+        return {
+          schild: schild?.getAttribute('data-anlagen-schild') ?? null,
+          schildOk: !!schild && box(schild).left - kasten.left < 40 && box(schild).bottom < reihenklemme.top,
+          raum: raum?.textContent ?? null,
+          raumUeberDosen: !!raum && dosen.every((d) => box(raum).bottom <= d.top),
+          hoehe: box(document.querySelector('#steckdosen svg')).height
+        };
+      });
+      await page.close();
+      return ergebnis;
+    };
+    const tc11 = await lage('testcase_11');
+    const tc05 = await lage('testcase_05');
+    if (tc11.schild !== 'UV T11' || !tc11.schildOk) throw new Error(`testcase_11 Schild: ${JSON.stringify(tc11)}`);
+    if (tc11.raum !== 'Werkstatt' || !tc11.raumUeberDosen) throw new Error(`testcase_11 Standort: ${JSON.stringify(tc11)}`);
+    if (tc05.schild !== 'UV T05' || !tc05.schildOk) throw new Error(`testcase_05 Schild: ${JSON.stringify(tc05)}`);
+    if (tc05.raum !== null) throw new Error(`testcase_05 ohne Standort, gefunden "${tc05.raum}"`);
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

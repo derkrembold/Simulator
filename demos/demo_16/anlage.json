@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 16",
   "beschreibung": "Schreinerwerkstatt: 3-poliger Hauptschalter, RCD (4-polig) mit Drehstrom, Licht, Steckdosen und AFDD, RCD (2-polig) mit Lager und Büro",
+  "bezeichnung": "UV D16",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 10",
   "beschreibung": "Keller Demo",
+  "bezeichnung": "UV D10",
   "netzform": "TN-C-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

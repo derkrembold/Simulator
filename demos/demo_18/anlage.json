@@ -1,6 +1,7 @@
 {
   "name": "Werkstatt Drehstrom",
   "beschreibung": "Werkstatt: zwei Drehstromsteckdosen, eine davon mit vertauschten Außenleitern (Linksdrehfeld), Steckdosen und Licht",
+  "bezeichnung": "UV D18",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

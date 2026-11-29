@@ -62,6 +62,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 09 | – |
 | Beschreibung | Demo für Werkstatt | – |
+| Anlagenbezeichnung | UV D09 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

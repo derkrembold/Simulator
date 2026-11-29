@@ -51,6 +51,8 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Testcase 11 | – |
 | Beschreibung | RCBO 2-polig Typ A (Steckdose), RCBO 4-polig Typ B (Drehstromsteckdose), RCD 2-polig mit LS (Licht) | – |
+| Anlagenbezeichnung | UV T11 | – |
+| Standort | Werkstatt | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

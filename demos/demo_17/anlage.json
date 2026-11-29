@@ -1,6 +1,7 @@
 {
   "name": "Küche",
   "beschreibung": "Küche: Herdanschlussdose (3-polig), Steckdosen, Licht, Essplatz gemischt, Geschirrspüler mit AFDD",
+  "bezeichnung": "UV D17",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

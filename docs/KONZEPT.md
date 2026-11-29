@@ -1988,6 +1988,22 @@ haben identische 24px-Schalter-Bauform, zweizeiliges Label "B20"/"AFDD" bzw.
 RLOW über LS3s N-Ader inkl. vertauschter Sondenreihenfolge; FI/RCD und V~
 jeweils geräteübergreifend über Drehstromsteckdose + beide neuen Steckdosen).
 
+### Anlagenbezeichnung und Standort
+
+**Status: umgesetzt** (sim-3jr). Entscheidung des Menschen: Die Anlagenbezeichnung
+(`anlage.json` `bezeichnung`) steht auf einem Schild im Schaltkasten oben links. Sie ist kurz und
+verrät nicht, dass es ein Testcase ist: `generate_anlage.js` (`anlagenBezeichnung()`) leitet sie
+aus dem Ordnernamen ab, `testcase_05` -> "UV T05", `demo_21` -> "UV D21" (UV = Unterverteiler).
+`name` bleibt die Beschreibung für die Entwickler und erscheint nicht im Simulator. Das Schild: (`zeichneAnlagenSchild()` in `view/schaltkasten.js`, `data-anlagen-schild`). Der Raum des
+Verteilers (`anlage.json` `standort`, in der Anforderung `Standort (Raum)`, optional) steht oben
+links auf der Steckdosen-Fläche (`view/steckdosen.js`, `data-standort`, eigener Streifen über der
+ersten Dosenreihe). Nicht in die Legende, weil die optional ist (sim-mb5, sim-4su). Der Prüfling
+überträgt beides in die Kopfdaten Anlage und Standort; der Check (Regelart `ausAnlage` in
+`model/protokoll_soll.js`, `enthaeltBezeichnung()` in `controller/protokoll_check.js`) verlangt
+die Bezeichnung als ganze Wörter, zusammen- oder getrennt geschrieben, Zusatztext erlaubt ("UVT05
+Werkstatt" ja, "UV T050" nein). Ohne Standort, oder ohne Steckdosen-Fläche, auf der er stünde,
+genügt ein ausgefülltes Feld. Der Replay trägt die Kopfdaten nicht ein (eigenes Ticket).
+
 ### RCBO
 
 **Status: umgesetzt.** Modell, Schaltkasten, Messungen (sim-8as.1), Fahrplan und Prüfprotokoll

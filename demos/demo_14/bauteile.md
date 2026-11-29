@@ -67,6 +67,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 14 | – |
 | Beschreibung | 3-poliger Hauptschalter, 4-poliger RCD Typ B mit 2 Drehstrom-LS, 2-poliger RCD Typ A, 1 LS ohne RCD | – |
+| Anlagenbezeichnung | UV D14 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

@@ -529,6 +529,13 @@ function schutzorganHinter(netze, startPin) {
   return null;
 }
 
+// Anlagenbezeichnung aus dem Namen einer Anlage (sim-3jr): testcase_NN ->
+// "UV TNN", demo_NN -> "UV DNN"; andere Namen -> null.
+function anlagenBezeichnung(name) {
+  const treffer = String(name).match(/^(testcase|demo)_(\d+)$/);
+  return treffer ? `UV ${treffer[1] === 'testcase' ? 'T' : 'D'}${treffer[2]}` : null;
+}
+
 // RCD-Teil eines RCBO (sim-8as) in anlage.json: `ls.rcbo`.
 function rcdTeil(ls, typ) {
   return { typ, in_ma: ls.fehlerstrom, ...rcdMesswerte(ls, typ) };
@@ -553,6 +560,14 @@ function generiereAnlage(ordner) {
   const anlage = {
     name: kopfdaten['Name'],
     beschreibung: kopfdaten['Beschreibung'],
+    // Anlagenbezeichnung auf dem Schild im Schaltkasten (sim-3jr): aus den
+    // Kopfdaten (Demo-Werkzeug), sonst aus dem Ordnernamen. Der Prüfling soll
+    // nicht sehen, dass es ein Testcase ist.
+    ...((kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner)))
+      ? { bezeichnung: kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner)) } : {}),
+    // Raum des Verteilers (sim-3jr): Kopfdaten "Standort" im Prüfprotokoll,
+    // angezeigt auf der Steckdosen-Fläche. Optional.
+    ...(kopfdaten['Standort'] ? { standort: kopfdaten['Standort'] } : {}),
     netzform: kopfdaten['Netzform'],
     spannung_einspeisung: parseInt(kopfdaten['Spannung Einspeisung'], 10),
     spannung_stromkreise: parseInt(kopfdaten['Spannung Stromkreise'], 10),
@@ -833,7 +848,7 @@ function generiereAnlage(ordner) {
   return anlage;
 }
 
-module.exports = { RCD_GLEICHSTROM_TYPEN, rcdGleichstromStandard, generiereAnlage, generiereGraph, findePfad, berechneWiderstand, istSpannungFuehrend, parseBauteile };
+module.exports = { anlagenBezeichnung, RCD_GLEICHSTROM_TYPEN, rcdGleichstromStandard, generiereAnlage, generiereGraph, findePfad, berechneWiderstand, istSpannungFuehrend, parseBauteile };
 
 // --- Main (nur bei direktem Aufruf, nicht beim require() aus anderen Skripten) ---
 

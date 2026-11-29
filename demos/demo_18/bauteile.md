@@ -61,6 +61,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Werkstatt Drehstrom | – |
 | Beschreibung | Werkstatt: zwei Drehstromsteckdosen, eine davon mit vertauschten Außenleitern (Linksdrehfeld), Steckdosen und Licht | – |
+| Anlagenbezeichnung | UV D18 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

@@ -357,6 +357,7 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
 // Außenrahmen leichtes Grau, Innenrahmen liegt direkt an der weißen
 // Gerätefläche an (kein zusätzlicher grauer Rand dazwischen).
 const RAHMEN_INSET = 8;
+const STANDORT_STREIFEN = 26;
 
 export const SteckdosenView = {
   render(container, breitePx, anlage, onSchraubeKlick) {
@@ -380,7 +381,10 @@ export const SteckdosenView = {
     // Breite exakt wie der Schaltkasten (von controller/app.js durchgereicht,
     // wie schon bei Messgerät/Protokoll) - Höhe wächst mit dem Raster.
     const gesamtBreite = Number(breitePx);
-    const gesamtHoehe = inhaltHoehe + 2 * RAHMEN_INSET;
+    // Mit Standort (sim-3jr) ein eigener Streifen oben für die Raumbezeichnung,
+    // damit sie die Dosen der ersten Reihe nicht überdeckt.
+    const kopfHoehe = anlage.standort ? STANDORT_STREIFEN : 0;
+    const gesamtHoehe = inhaltHoehe + kopfHoehe + 2 * RAHMEN_INSET;
 
     const svg = svgEl('svg', {
       width: gesamtBreite, height: gesamtHoehe, viewBox: `0 0 ${gesamtBreite} ${gesamtHoehe}`
@@ -401,9 +405,20 @@ export const SteckdosenView = {
       rx: 4, fill: '#ffffff', stroke: '#bbbbbb', 'stroke-width': 1.5
     }));
 
+    // Raum des Verteilers oben links (sim-3jr); der Prüfling überträgt ihn in
+    // die Kopfdaten "Standort".
+    if (anlage.standort) {
+      const raum = svgEl('text', {
+        x: RAHMEN_INSET + 10, y: RAHMEN_INSET + 20, 'font-size': 14, 'font-weight': 'bold', fill: '#333333',
+        'data-standort': anlage.standort
+      });
+      raum.textContent = anlage.standort;
+      svg.appendChild(raum);
+    }
+
     // Raster horizontal mittig in der weißen Fläche platziert.
     const inhaltX = RAHMEN_INSET + (gesamtBreite - 2 * RAHMEN_INSET - inhaltBreite) / 2;
-    const g = svgEl('g', { transform: `translate(${inhaltX}, ${RAHMEN_INSET})` });
+    const g = svgEl('g', { transform: `translate(${inhaltX}, ${RAHMEN_INSET + kopfHoehe})` });
     svg.appendChild(g);
 
     for (const platz of platzierung) {

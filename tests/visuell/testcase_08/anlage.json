@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Demo 08",
   "beschreibung": "3-poliger Hauptschalter, 2 RCD (2-polig), 4 LS (Steckdosen, Licht, Herdanschlussdose)",
+  "bezeichnung": "UV T08",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

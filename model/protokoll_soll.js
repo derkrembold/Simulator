@@ -24,6 +24,10 @@
 //              `punkte` = Schlüssel der erwarteten Punkte ('maengel' oder
 //              'beurteilung', siehe erwartetePunkte()): jeder Punkt muss mit
 //              mindestens einem seiner Schlüsselwörter im Text stehen.
+//   ausAnlage - Text aus anlage.json (`feld`, z.B. bezeichnung = Anlagenbezeichnung,
+//              standort = Raum des Verteilers, sim-3jr) muss im Feld stehen,
+//              Zusatztext ist erlaubt (Vergleich wie bei fest). Ohne Wert in
+//              der Anlage wie pflicht.
 //   ortDatumUnterschrift - ein Feld mit Ort (`ort`), heutigem Datum und
 //              weiterem Text als Unterschrift (Seite 2, Prüfer). Eine
 //              Postleitzahl vor dem Ort ist erlaubt, aber nicht nötig.
@@ -60,8 +64,8 @@ export const PROTOKOLL_REGELN = [
   { abschnitt: K, label: 'Kunden-Nr.', art: 'zahl' },
   { abschnitt: K, label: 'Auftrag-Nr.', art: 'zahl' },
   { abschnitt: K, label: 'Auftragnehmer', art: 'pflicht' },
-  { abschnitt: K, label: 'Anlage', art: 'pflicht' },
-  { abschnitt: K, label: 'Standort', art: 'pflicht' },
+  { abschnitt: K, label: 'Anlage', art: 'ausAnlage', feld: 'bezeichnung' },
+  { abschnitt: K, label: 'Standort', art: 'ausAnlage', feld: 'standort' },
   { abschnitt: K, label: 'Prüfung nach', art: 'auswahl', wert: 'DIN VDE 0105-100' },
   { abschnitt: K, label: 'Art der Prüfung', art: 'auswahl', wert: 'Wiederholungsprüfung' },
   { abschnitt: K, label: 'Beginn Prüfung', art: 'datum' },
@@ -137,6 +141,14 @@ export function hatDrehstromEndstelle(anlage) {
 // Erwartete Punkte für Mängel und Beurteilung (sim-03t) aus anlage.json:
 // je Feld [{ punkt, schluesselwoerter: [...] }]. Ohne Eintrag in der Anlage
 // ist die Liste leer, dann genügt ein ausgefülltes Feld.
+// Texte aus anlage.json für die Regeln der Art ausAnlage (sim-3jr). Der
+// Standort steht auf der Steckdosen-Fläche; ohne Steckdosen-Raster wird sie
+// nicht angezeigt, dann verlangt der Check den Raum auch nicht.
+export function anlageWerte(anlage) {
+  const mitSteckdosen = (anlage?.steckdosen_platzierung ?? []).length > 0;
+  return { bezeichnung: anlage?.bezeichnung ?? null, standort: mitSteckdosen ? anlage?.standort ?? null : null };
+}
+
 export function erwartetePunkte(anlage) {
   return {
     maengel: anlage?.erwartete_maengel ?? [],

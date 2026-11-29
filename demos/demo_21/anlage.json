@@ -1,6 +1,8 @@
 {
   "name": "Unterverteiler Werkstatt",
   "beschreibung": "Werkstatt (sim-8as): vier RCBO Typ A, Drehstromsteckdose hinter 4-poligem RCD Typ B mit 3-poligem LS C16",
+  "bezeichnung": "UV D21",
+  "standort": "Werkstatt",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

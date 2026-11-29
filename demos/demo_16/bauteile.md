@@ -72,6 +72,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |---|---|---|
 | Name | Unterverteiler Demo 16 | – |
 | Beschreibung | Schreinerwerkstatt: 3-poliger Hauptschalter, RCD (4-polig) mit Drehstrom, Licht, Steckdosen und AFDD, RCD (2-polig) mit Lager und Büro | – |
+| Anlagenbezeichnung | UV D16 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |

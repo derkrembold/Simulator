@@ -1,6 +1,7 @@
 {
   "name": "Unterverteiler Testcase 05",
   "beschreibung": "3-poliger Hauptschalter, Gruppe G1 = 4-poliger RCD + EIN 3-poliger LS (dreiphasiger Stromkreis), Gruppe G2 = 2-poliger RCD + zwei \"LS mit AFDD\"-Kombigeräte (je 2-polig, baulich wie ein 2-poliger RCD) - beide Gruppen auf derselben Hutschiene",
+  "bezeichnung": "UV T05",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,

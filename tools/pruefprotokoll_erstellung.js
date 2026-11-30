@@ -21,6 +21,7 @@ const path = require('path');
 const { erstelleRekorder } = require('./fahrplan_rekorder.js');
 const basis = require('./messgeraet_steuerung.js');
 const { bewerteAbschaltung } = require('../model/abschaltbedingung.js');
+const { leitungsBefunde } = require('../model/leitungsregeln.js');
 const messgeraet = erstelleRekorder(basis);
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
@@ -676,6 +677,14 @@ function ungenannteDefektePruefTasten(anlage) {
   }).map((rcd) => rcd.name);
 }
 
+// Nennt ein erwarteter Mängel-Punkt Kabel und Leitungen (sim-frs.2)? Genannt
+// heißt: ein Schlüsselwort beginnt mit Kabel, Leitung, Ader, Querschnitt oder
+// Verdrahtung.
+function leitungsMangelGenannt(anlage) {
+  const woerter = (anlage.erwartete_maengel ?? []).flatMap((p) => p.schluesselwoerter.map((w) => String(w).toLowerCase()));
+  return woerter.some((w) => ['kabel', 'leitung', 'ader', 'querschnitt', 'verdrahtung'].some((s) => w.startsWith(s)));
+}
+
 // Alle Stromkreise mit ihrer Gruppe und ihrem RCD (`rcd`): dem Gruppen-RCD
 // oder dem RCD-Teil eines RCBO (sim-8as) unter dem Namen des LS, mit dem
 // Nennstrom des LS und `rcbo: true`; null ohne RCD.
@@ -753,7 +762,7 @@ async function fuelleKopfdaten(page, anlage) {
   }, baueKopfdatenWerte(anlage));
 }
 
-// Kreuzt i.O. bei den genannten Prüfpunkten in der Erproben-Tabelle an
+// Kreuzt die genannten Prüfpunkte in den Tabellen Besichtigen und Erproben an
 // (erste Ankreuz-Spalte, siehe pruefpunktTabelle() in view/protokoll.js -
 // Prüfpunkt-Label steht in der ersten Zelle jeder Zeile).
 // `punkte` = [{ punkt, ergebnis: 'i.O.' | 'n.i.O.' }] - erste bzw. zweite
@@ -885,6 +894,16 @@ async function trageEin(testcase, titel, begruendung, eintraege) {
   return eingetragen;
 }
 
+// Eigener Abschnitt, der Prüfpunkte ankreuzt (Besichtigen, Erproben).
+// `punkte` = [{ punkt, ergebnis: 'i.O.' | 'n.i.O.' }].
+async function kreuzeAn(testcase, titel, begruendung, punkte) {
+  const ctx = await basis.starteTestUmgebung(testcase);
+  messgeraet.abschnittBeginnen(titel, begruendung);
+  for (const { punkt, ergebnis } of punkte) await messgeraet.protokollAnkreuzen(ctx, punkt, ergebnis);
+  messgeraet.abschnittEnde();
+  await ctx.schliessen();
+}
+
 // Führt alle Messungen für eine Anlage durch und liefert sowohl die
 // PDF-Tabellenzeilen (`zeilen`, `erprobenPunkte` - für `fuelleProtokoll()`)
 // als auch eine kompakte, benannte Zusammenfassung (`ergebnisse` - für
@@ -954,8 +973,10 @@ async function berechneProtokoll(testcase) {
       ziel: stromkreisBezeichnung(anlage, sk, i + 1),
       kabelTyp: sk.leitung.typ,
       kabelAnzahl: String(sk.leitung.adern.length),
-      // Dezimalkomma wie bei allen anderen Protokollwerten ("2,5" statt "2.5").
-      kabelQuerschnitt: String(sk.leitung.adern[0].querschnitt_mm2).replace('.', ',')
+      // Kleinster Querschnitt der Adern (bei Einzeladern mit verschiedenem
+      // Querschnitt, sim-frs.2), Dezimalkomma wie bei allen anderen
+      // Protokollwerten ("2,5" statt "2.5").
+      kabelQuerschnitt: String(Math.min(...sk.leitung.adern.map((a) => a.querschnitt_mm2))).replace('.', ',')
     });
   });
   // Kabeltyp (NYM) wird nicht eingetragen: in der Anlage nicht ablesbar
@@ -1215,13 +1236,24 @@ async function berechneProtokoll(testcase) {
   if (phasenfolgen.length > 0) {
     erprobenPunkte.push({ punkt: 'Rechtsdrehfeld (Drehstromsteckdosen)', ergebnis: phasenfolgen.every((f) => f === '1.2.3.') ? 'i.O.' : 'n.i.O.' });
   }
+  // Besichtigen "Kabel, Leitungen, Stromschienen" (sim-frs.2): n.i.O., wenn
+  // eine Regel aus model/leitungsregeln.js verletzt ist, sonst i.O.
+  const befunde = leitungsBefunde(anlage);
+  const besichtigenPunkte = [{ punkt: 'Kabel, Leitungen, Stromschienen', ergebnis: befunde.length > 0 ? 'n.i.O.' : 'i.O.' }];
+  const lsVon = new Map(stromkreise.map(({ sk }) => [sk.bezeichnung, nummern.get(sk.ls.name)]));
+  const befundTexte = befunde.map((b) => `${lsVon.get(b.sk)} ${b.ort}: ${b.text}`);
+  for (const text of befundTexte) console.log('Kabel und Leitungen:', text);
+  if (befunde.length > 0 && !leitungsMangelGenannt(anlage)) {
+    console.log('Hinweis Kabel und Leitungen: n.i.O., aber kein Mängel-Punkt nennt Kabel, Leitung, Ader, Querschnitt oder Verdrahtung. Mängel-Punkt (z.B. Kabel und Leitungen) in anforderung.md eintragen?');
+  }
+  await kreuzeAn(testcase, 'Protokoll: Besichtigen ankreuzen',
+    `Unter Besichtigen "Kabel, Leitungen, Stromschienen" ankreuzen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²) und jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb); sonst n.i.O.${befundTexte.length > 0 ? ` Hier n.i.O.: ${befundTexte.join('; ')}.` : ''}`,
+    besichtigenPunkte);
+
   if (erprobenPunkte.length > 0) {
-    const ctx = await basis.starteTestUmgebung(testcase);
-    messgeraet.abschnittBeginnen('Protokoll: Erproben ankreuzen',
-      `Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über ${String(SPANNUNGSFALL_GRENZWERT_PROZENT).replace('.', ',')} % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O.`);
-    for (const { punkt, ergebnis } of erprobenPunkte) await messgeraet.protokollAnkreuzen(ctx, punkt, ergebnis);
-    messgeraet.abschnittEnde();
-    await ctx.schliessen();
+    await kreuzeAn(testcase, 'Protokoll: Erproben ankreuzen',
+      `Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über ${String(SPANNUNGSFALL_GRENZWERT_PROZENT).replace('.', ',')} % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O.`,
+      erprobenPunkte);
   }
 
   // Zeilen für die PDF (fuelleProtokoll()) aus denselben Werten wie die
@@ -1233,7 +1265,7 @@ async function berechneProtokoll(testcase) {
     }))
   ];
 
-  return { anlage, zeilen, erprobenPunkte, ergebnisse, einspeisung, zuordnung, protokollEintraege, zref, hauptleitungZs, hutschienenRpe, zweiDrittel, rcdZeilen, pruefTasten };
+  return { anlage, zeilen, besichtigenPunkte, befunde, erprobenPunkte, ergebnisse, einspeisung, zuordnung, protokollEintraege, zref, hauptleitungZs, hutschienenRpe, zweiDrittel, rcdZeilen, pruefTasten };
 }
 
 async function main() {
@@ -1244,14 +1276,14 @@ async function main() {
     process.exit(1);
   }
 
-  const { anlage, zeilen, erprobenPunkte } = await berechneProtokoll(testcase);
+  const { anlage, zeilen, besichtigenPunkte, erprobenPunkte } = await berechneProtokoll(testcase);
 
   fs.mkdirSync(ausgabeordner, { recursive: true });
   const fahrplanPfad = path.join(ausgabeordner, 'fahrplan.json');
   fs.writeFileSync(fahrplanPfad, JSON.stringify(messgeraet.alsJson(`tests/visuell/${testcase}/anlage.json`), null, 2));
   console.log('Fahrplan gespeichert:', fahrplanPfad);
 
-  const ctx = await fuelleProtokoll(testcase, anlage, zeilen, erprobenPunkte);
+  const ctx = await fuelleProtokoll(testcase, anlage, zeilen, [...besichtigenPunkte, ...erprobenPunkte]);
   if (process.env.PROTOKOLL_SCREENSHOT) {
     await ctx.page.locator('#protokoll .pf-blatt').first().screenshot({
       path: process.env.PROTOKOLL_SCREENSHOT.replace('.png', '_kopfdaten.png')

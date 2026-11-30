@@ -36,7 +36,10 @@
 //              diese Option angekreuzt sein, sonst genügt ein Kreuz. Mangel =
 //              Mängel-Punkte in der Anlage (sim-03t), ein Stromkreis im
 //              2/3-Band laut Fahrplan (zweiDrittelMangel(), sim-g0o) oder ein
-//              RCD, der über die Prüftaste nicht auslöst (sim-iw3).
+//              n.i.O., das der Fahrplan ankreuzt (z.B. Prüftaste, sim-iw3;
+//              Kabel und Leitungen, sim-frs.2) oder eine Regel der Art nio
+//              (immer n.i.O., z.B. Dokumentation). Solange es nio-Regeln gibt,
+//              hat damit jede Anlage einen Mangel (Entscheidung des Menschen).
 // `nurMitDrehstrom`: Regel gilt nur, wenn die Anlage eine Drehstrom-
 //              Endstelle hat (siehe hatDrehstromEndstelle()); sonst darf
 //              das Feld leer bleiben.

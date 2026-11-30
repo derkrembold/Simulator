@@ -4788,6 +4788,20 @@
       ]
     },
     {
+      "titel": "Protokoll: Besichtigen ankreuzen",
+      "begruendung": "Unter Besichtigen \"Kabel, Leitungen, Stromschienen\" ankreuzen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²) und jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb); sonst n.i.O.",
+      "schritte": [
+        {
+          "funktion": "protokollAnkreuzen",
+          "argumente": [
+            "Kabel, Leitungen, Stromschienen",
+            "i.O."
+          ],
+          "ergebnis": null
+        }
+      ]
+    },
+    {
       "titel": "Protokoll: Erproben ankreuzen",
       "begruendung": "Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über 3,5 % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O.",
       "schritte": [

@@ -6,6 +6,18 @@
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,
+  "erwartete_maengel": [
+    {
+      "punkt": "Kabel und Leitungen",
+      "schluesselwoerter": [
+        "Leitung",
+        "Kabel",
+        "Querschnitt",
+        "Verdrahtung",
+        "Ader"
+      ]
+    }
+  ],
   "steckdosen_platzierung": [
     {
       "row": 0,

@@ -1990,8 +1990,8 @@ jeweils geräteübergreifend über Drehstromsteckdose + beide neuen Steckdosen).
 
 ### Fehlverdrahtung und Kabelart je Ader
 
-**Status: Modell und Anforderung umgesetzt** (sim-frs.1, `demos/demo_22`). Check und Fahrplan
-folgen mit sim-frs.2, die Anzeige der Kabelart im Popup mit sim-frs.3.
+**Status: Modell, Anforderung, Check und Fahrplan umgesetzt** (sim-frs.1, sim-frs.2,
+`demos/demo_22`). Die Anzeige der Kabelart im Popup folgt mit sim-frs.3.
 
 Jede Ader in `anlage.json` trägt `kabeltyp` (aus der Netzplan-Zeile Kabeltyp). Das
 Demo-Werkzeug wählt im Schaltkasten H07V-K, von der Einspeisung und ab der Reihenklemme zur Dose
@@ -2019,6 +2019,13 @@ Anforderung ändert einzelne Adern (Farbe, Querschnitt, Kabeltyp), angegeben dur
   Demo-Werkzeug ab. Vertauschen gibt es nur an Schuko- und CEE-Steckdosen und im Schaltkasten.
 - Messwerte ändern sich nicht (Graph unverändert); Farbe, Querschnitt und Kabelart sind
   Merkmale für Besichtigen.
+- Bewertung (sim-frs.2, Entscheidungen des Menschen): `model/leitungsregeln.js` prüft je
+  Stromkreis Mindestquerschnitt je LS-Nennstrom (Praxistabelle), N/PE gleich Außenleiter bis
+  16 mm² und Farbe. Verletzt eine Regel, kreuzt der Fahrplan „Kabel, Leitungen, Stromschienen“
+  n.i.O. an, sonst i.O. Regel des Menschen: Jedes n.i.O. aus dem Fahrplan ist ein Mangel, der
+  Check verlangt „Mängel festgestellt“. Die Wörter im Mängel-Text kommen nicht automatisch, nur
+  aus der Tabelle Mängel der Anforderung. Die PE-Verdrahtung im Schaltkasten (Zubringer über die
+  Reihenklemmen-Hutschiene) gehört allen Stromkreisen und wird nicht bewertet.
 
 ### Anlagenbezeichnung und Standort
 

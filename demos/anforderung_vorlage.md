@@ -169,6 +169,12 @@ Anschlussdose 4 mm². Eine dickere Ader lehnt das Werkzeug ab. Den Querschnitt e
 wählt es höchstens bis zum Klemmbereich; reicht der für den LS nicht (z.B. C32 an einer 5-poligen
 Anschlussdose), hat die Anlage einen Mangel.
 
+Folge im Prüfprotokoll (sim-frs.2): Ist eine Ader zu dünn für den LS, N oder PE dünner als der
+Außenleiter oder hat eine Ader die falsche Farbe, kreuzt der Fahrplan unter Besichtigen „Kabel,
+Leitungen, Stromschienen“ n.i.O. an, sonst i.O. Wie bei jedem n.i.O. verlangt der Check dann
+„Mängel festgestellt“ und Plakette „Nein“. Welche Wörter im Mängel-Text stehen müssen, kommt nur
+aus der Tabelle `## Mängel` unten (z.B. Zeile „Kabel und Leitungen“ aktivieren).
+
 | Von | Nach | Farbe | Querschnitt (mm²) | Kabeltyp |
 | --- | ---- | ----- | ----------------- | -------- |
 

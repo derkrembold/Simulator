@@ -57,3 +57,9 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 400 | V |
+
+## Mängel
+
+| Punkt | Schlüsselwörter |
+|---|---|
+| Kabel und Leitungen | Leitung; Kabel; Querschnitt; Verdrahtung; Ader |

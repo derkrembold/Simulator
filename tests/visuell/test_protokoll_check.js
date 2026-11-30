@@ -69,7 +69,6 @@ async function fuelleRichtig(page) {
     const fahrplan = await (await fetch(new URLSearchParams(location.search).get('anlage').replace('anlage.json', 'fahrplan.json'))).json();
     const anlagePfad = new URLSearchParams(location.search).get('anlage');
     const anlageDaten = await (await fetch(anlagePfad)).json();
-    const mitMaengeln = (anlageDaten.erwartete_maengel ?? []).length > 0;
     const kreuzSoll = {};
     for (const a of fahrplan.abschnitte) for (const s of a.schritte) {
       if (s.funktion === 'protokollEintragen') fuehreSchrittAus(s);
@@ -100,7 +99,8 @@ async function fuelleRichtig(page) {
         [...z.querySelectorAll('.pf-cboption')].find((o) => o.textContent.replace(/[☐☒]/g, '').trim() === r.wert).querySelector('.pf-cb').click();
       } else if (r.art === 'einsAus') {
         const opts = [...z.querySelectorAll('.pf-cboption')].filter((o) => o.querySelector('.pf-cb'));
-        const wahl = mitMaengeln && r.beiMaengeln ? opts.find((o) => o.textContent.replace(/[☐☒]/g, '').trim() === r.beiMaengeln) : opts[0];
+        // Jede Anlage hat einen Mangel (Punkte der Art nio, z.B. Dokumentation).
+        const wahl = r.beiMaengeln ? opts.find((o) => o.textContent.replace(/[☐☒]/g, '').trim() === r.beiMaengeln) : opts[0];
         wahl.querySelector('.pf-cb').click();
       } else if (r.art === 'option') {
         z.querySelector('.pf-cboption .pf-cb').click();
@@ -351,9 +351,9 @@ async function main() {
   });
 
   // sim-iw3: Sagt der Fahrplan FI-Schutzschalter (RCD) n.i.O. (defekte
-  // Prüftaste), hat die Anlage einen Mangel: "Keine Mängel festgestellt" und
-  // Plakette "Ja" sind dann rot.
-  await pruefe('Fahrplan sagt FI-Schutzschalter (RCD) n.i.O.: Mangel, "Keine Mängel" und Plakette Ja rot (sim-iw3)', async () => {
+  // Prüftaste), ist n.i.O. mit "Mängel festgestellt" und Plakette "Nein"
+  // richtig.
+  await pruefe('Fahrplan sagt FI-Schutzschalter (RCD) n.i.O.: n.i.O. angekreuzt, Mängel festgestellt, Plakette Nein: nicht rot (sim-iw3)', async () => {
     const page = await neueSeite();
     await fuelleRichtig(page);
     const rot = await page.evaluate(async () => {
@@ -365,13 +365,11 @@ async function main() {
         if (s.funktion === 'protokollAnkreuzen' && s.argumente[0] === 'FI-Schutzschalter (RCD)') s.argumente[1] = 'n.i.O.';
       }
       const z = [...document.querySelectorAll('#protokoll .pf-tabelle tr')].find((x) => x.cells[0]?.textContent === 'FI-Schutzschalter (RCD)');
+      const mitIo = pruefeProtokoll(wurzel, { fahrplan }).anzahl;
       z.querySelectorAll('.pf-cb').forEach((cb) => cb.click());
-      pruefeProtokoll(wurzel, { fahrplan });
-      const zeile = (label) => [...wurzel.querySelectorAll('.pf-zeile')].find((x) => x.querySelector('.pf-label')?.textContent === label);
-      return [vorher, zeile('Ergebnis').querySelector('.pf-cbgroup').classList.contains('pf-fehler'),
-        zeile('Prüf-Plakette angebracht').querySelector('.pf-cbgroup').classList.contains('pf-fehler')].join();
+      return [vorher, mitIo, pruefeProtokoll(wurzel, { fahrplan }).anzahl].join();
     });
-    erwarteGleich(rot, '0,true,true', 'vorher rote Felder, Ergebnis rot, Plakette rot');
+    erwarteGleich(rot, '0,2,0', 'rote Felder: Fahrplan i.O., Fahrplan n.i.O. mit i.O., mit n.i.O.');
     await page.close();
   });
 
@@ -554,9 +552,11 @@ async function main() {
     async (e, page) => erwarteGleich(JSON.stringify(await rotInSeite2(page)), JSON.stringify({ 'Folgende Mängel wurden festgestellt': 11, 'Beurteilung zu den gemessenen Stromkreisen': 11 }), 'rote Linien'),
     'testcase_10');
 
-  // sim-g0o: Liegt ein Stromkreis im 2/3-Band, sind die Ergebnis-Kreuze auch
-  // ohne Mängel-Punkte vorgegeben. Check direkt mit punkte = {} aufgerufen.
-  await pruefe('2/3-Regel (sim-g0o): testcase_10 ohne Mängel-Punkte, "Keine Mängel" und Plakette Ja: 4 Gruppen rot; testcase_05 ohne 2/3-Fall: 0', async () => {
+  // Die Ergebnis-Kreuze sind auch ohne Mängel-Punkte vorgegeben: bei einem
+  // Stromkreis im 2/3-Band (sim-g0o) und, weil die Punkte der Art nio
+  // (Dokumentation u.a.) immer n.i.O. sind, bei jeder Anlage (sim-frs.2).
+  // Check direkt mit punkte = {} aufgerufen.
+  await pruefe('Ohne Mängel-Punkte, "Keine Mängel" und Plakette Ja: 4 Gruppen rot, mit 2/3-Fall (testcase_10) und ohne (testcase_05)', async () => {
     const ergebnis = [];
     for (const testcase of ['testcase_10', 'testcase_05']) {
       const page = await neueSeite(testcase);
@@ -575,7 +575,7 @@ async function main() {
       }, testcase));
       await page.close();
     }
-    erwarteGleich(ergebnis.join(' '), 'testcase_10:true:4 testcase_05:false:0', 'Mangel/rote Felder');
+    erwarteGleich(ergebnis.join(' '), 'testcase_10:true:4 testcase_05:false:4', 'Mangel/rote Felder');
   });
 
   await fall('Zustandsbericht auf Seite 1 nicht angekreuzt: rot', () => {

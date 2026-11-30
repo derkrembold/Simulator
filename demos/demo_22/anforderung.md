@@ -175,7 +175,7 @@ alles mit Ziffern müssen ganz passen („IP44“ passt zu „IP 44“, nicht zu
 | RCD                    |                 | RCD; FI; Fehlerstromschutzschalter; Auslösezeit; Auslösestrom      |
 | RCD Prüftaste          |                 | F3-1 defekt; Prüftaste; Testtaste                                  |
 | Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |
-| Kabel und Leitungen    |                 | Leitung; Kabel; Querschnitt; Verdrahtung                           |
+| Kabel und Leitungen    | Leitung; Kabel; Querschnitt; Verdrahtung; Ader | Leitung; Kabel; Querschnitt; Verdrahtung                           |
 | Schutzart              |                 | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
 | Dokumentation          |                 | Dokumentation; Stromlaufplan; Schaltplan; Kennzeichnung; Beschriftung |
 

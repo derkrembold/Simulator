@@ -430,10 +430,12 @@ export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), d
     anzahl += 1;
   };
   const kreuzSoll = erwarteteKreuze(fahrplan);
-  // Ein RCD, der über die Prüftaste nicht auslöst (Erproben n.i.O., sim-iw3),
-  // ist ebenfalls ein Mangel.
+  // Jedes vorgegebene n.i.O. ist ein Mangel (Regel des Menschen): aus dem
+  // Fahrplan (z.B. Prüftaste, sim-iw3; Kabel und Leitungen, sim-frs.2) und
+  // die Punkte, die immer n.i.O. sind (Art nio, z.B. Dokumentation).
   const mangel = (punkte.maengel ?? []).length > 0 || zweiDrittelMangel(fahrplan)
-    || kreuzSoll['FI-Schutzschalter (RCD)'] === 'n.i.O.';
+    || Object.values(kreuzSoll).includes('n.i.O.')
+    || PROTOKOLL_REGELN.some((regel) => regel.art === 'nio');
   for (const regel of PROTOKOLL_REGELN) pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll, punkte, mangel, anlage);
   if (fahrplan) pruefeMesstabelle(wurzel, fahrplan, markiere);
   return { anzahl };

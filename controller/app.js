@@ -357,7 +357,12 @@ async function start() {
       Popup.zeige({
         querschnitt: `${ader.querschnitt_mm2} mm²`,
         farbe: ader.farbe,
-        weitere: ader.weitere?.map((w) => ({ querschnitt: `${w.querschnitt_mm2} mm²`, farbe: w.farbe }))
+        kabeltyp: ader.kabeltyp,
+        weitere: ader.weitere?.map((w) => ({
+          querschnitt: `${w.querschnitt_mm2} mm²`,
+          farbe: w.farbe,
+          kabeltyp: w.kabeltyp
+        }))
       }, x, y);
     }
   }

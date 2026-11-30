@@ -30,7 +30,7 @@ function element_holen() {
   return element;
 }
 
-function erstelleAderZeile({ querschnitt, farbe }) {
+function erstelleAderZeile({ querschnitt, farbe, kabeltyp }) {
   const zeile = document.createElement('div');
   zeile.className = 'popup-zeile';
 
@@ -44,19 +44,19 @@ function erstelleAderZeile({ querschnitt, farbe }) {
   }
 
   const text = document.createElement('span');
-  text.textContent = `${querschnitt} · ${farbe}`;
+  text.textContent = [querschnitt, farbe, kabeltyp?.trim()].filter(Boolean).join(' · ');
 
   zeile.append(punkt, text);
   return zeile;
 }
 
 export const Popup = {
-  // `weitere`: zusätzliche { querschnitt, farbe }-Paare für Schrauben mit
-  // mehr als einer Ader (z.B. ein RCD-Ausgang, der zwei Stromkreise
-  // gleichzeitig speist, siehe generate_anlage.js baueLeitung()).
-  zeige({ querschnitt, farbe, weitere }, x, y) {
+  // `weitere`: zusätzliche { querschnitt, farbe, kabeltyp }-Einträge für
+  // Schrauben mit mehr als einer Ader (z.B. ein RCD-Ausgang, der zwei
+  // Stromkreise gleichzeitig speist, siehe generate_anlage.js baueLeitung()).
+  zeige({ querschnitt, farbe, kabeltyp, weitere }, x, y) {
     const el = element_holen();
-    const eintraege = [{ querschnitt, farbe }, ...(weitere ?? [])];
+    const eintraege = [{ querschnitt, farbe, kabeltyp }, ...(weitere ?? [])];
     el.replaceChildren(...eintraege.map(erstelleAderZeile));
 
     const vv = window.visualViewport;

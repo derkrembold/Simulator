@@ -390,7 +390,8 @@ async function main() {
     });
     if (info.grau !== 5) throw new Error(`erwarte 5 graue Kontaktkreise, gefunden ${info.grau}`);
     // Zeichenreihenfolge (HERD_KLEMMEN in view/steckdosen.js): N, PE, L1, L3, L2.
-    const erwarteteFarben = ['#0000ff', '#44aa00', '#806600', '#b3b3b3', '#000000'];
+    // Farben kommen aus ader.farbe (sim-frs.3): L1=schwarz, L2=braun, L3=grau.
+    const erwarteteFarben = ['#0000ff', '#44aa00', '#000000', '#b3b3b3', '#806600'];
     if (JSON.stringify(info.farbig) !== JSON.stringify(erwarteteFarben)) {
       throw new Error(`erwarte Kennzeichnungsfarben ${JSON.stringify(erwarteteFarben)}, gefunden ${JSON.stringify(info.farbig)}`);
     }
@@ -879,7 +880,7 @@ async function main() {
         const vv = window.visualViewport;
         const klickX = vv.offsetLeft + vv.width - 10;
         const klickY = vv.offsetTop + 12;
-        Popup.zeige({ querschnitt: '2.5 mm²', farbe: 'schwarz' }, klickX, klickY);
+        Popup.zeige({ querschnitt: '2.5 mm²', farbe: 'schwarz', kabeltyp: 'H07V-K' }, klickX, klickY);
         const r = document.querySelector('.popup').getBoundingClientRect();
         return {
           left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width,
@@ -931,6 +932,69 @@ async function main() {
     if (tc11.raum !== 'Werkstatt' || !tc11.raumUeberDosen) throw new Error(`testcase_11 Standort: ${JSON.stringify(tc11)}`);
     if (tc05.schild !== 'UV T05' || !tc05.schildOk) throw new Error(`testcase_05 Schild: ${JSON.stringify(tc05)}`);
     if (tc05.raum !== null) throw new Error(`testcase_05 ohne Standort, gefunden "${tc05.raum}"`);
+  });
+
+  // sim-frs.3: Popup zeigt Kabelart je Ader (Hauptader + weitere) und lässt sie
+  // sauber weg, wenn sie fehlt; Wago-Klemmen an Anschlussdosen zeigen die
+  // tatsächliche Aderfarbe aus anlage.json (z.B. L2 = braun bei Lichtauslass).
+  await pruefe('Popup zeigt Kabelart je Ader und Wago-Klemmen zeigen tatsächliche Aderfarbe (sim-frs.3)', async () => {
+    const page = await seiteMitTestcase('testcase_08');
+
+    // 1) Wago-Farbpunkte: SK2 (0-1) ist Lichtauslass auf L2=braun, SK1 (1-0) auf L1=schwarz.
+    const wagoFarben = await page.evaluate(() => {
+      const farbenVon = (pos) => {
+        const g = document.querySelector(`#steckdosen g[data-endstelle="${pos}"]`);
+        return [...g.querySelectorAll('circle')]
+          .map((c) => c.getAttribute('fill'))
+          .filter((f) => f && f !== '#666666' && f !== 'none' && !f.startsWith('url('));
+      };
+      return { sk2: farbenVon('0-1'), sk1: farbenVon('1-0') };
+    });
+    if (JSON.stringify(wagoFarben.sk2) !== JSON.stringify(['#0000ff', '#806600', '#44aa00'])) {
+      throw new Error(`SK2 (L2=braun) Wago-Farben erwartet [#0000ff,#806600,#44aa00], gefunden ${JSON.stringify(wagoFarben.sk2)}`);
+    }
+    if (JSON.stringify(wagoFarben.sk1) !== JSON.stringify(['#0000ff', '#000000', '#44aa00'])) {
+      throw new Error(`SK1 (L1=schwarz) Wago-Farben erwartet [#0000ff,#000000,#44aa00], gefunden ${JSON.stringify(wagoFarben.sk1)}`);
+    }
+
+    // 2) Einzelader im Schaltkasten (H07V-K)
+    const schraubeH07 = page.locator('#schaltkasten circle[data-netz="N6"]').first();
+    await schraubeH07.scrollIntoViewIfNeeded();
+    await klickeMitte(page, schraubeH07);
+    const textH07 = await page.evaluate(() => document.querySelector('.popup')?.textContent ?? '');
+    if (textH07 !== '10 mm² · schwarz · H07V-K') {
+      throw new Error(`erwarte "10 mm² · schwarz · H07V-K", gefunden "${textH07}"`);
+    }
+
+    // 3) Endstelle (NYM-J) an SK2 Lichtauslass L2
+    const klemmeSk2 = page.locator('#steckdosen g[data-endstelle="0-1"] circle[data-netz="N30"]');
+    await klemmeSk2.scrollIntoViewIfNeeded();
+    await klickeMitte(page, klemmeSk2);
+    const textNym = await page.evaluate(() => document.querySelector('.popup')?.textContent ?? '');
+    if (textNym !== '1.5 mm² · braun · NYM-J') {
+      throw new Error(`erwarte "1.5 mm² · braun · NYM-J", gefunden "${textNym}"`);
+    }
+
+    // 4) Geteilte Schraube mit `weitere` zeigt Kabelart in jeder Zeile
+    const geteilte = page.locator('#schaltkasten circle[data-netz="N19"][data-netz-weitere="N20"]').first();
+    await geteilte.scrollIntoViewIfNeeded();
+    await klickeMitte(page, geteilte);
+    const zeilen = await page.evaluate(() => [...document.querySelectorAll('.popup .popup-zeile')].map((z) => z.textContent));
+    if (JSON.stringify(zeilen) !== JSON.stringify(['1.5 mm² · braun · H07V-K', '1.5 mm² · braun · H07V-K'])) {
+      throw new Error(`erwarte zwei Zeilen mit H07V-K bei geteilter Schraube, gefunden ${JSON.stringify(zeilen)}`);
+    }
+
+    // 5) Ohne kabeltyp kein überflüssiger Trennpunkt
+    const ohneTyp = await page.evaluate(async () => {
+      const { Popup } = await import('./view/popup.js');
+      Popup.zeige({ querschnitt: '2.5 mm²', farbe: 'schwarz' }, 100, 100);
+      return document.querySelector('.popup')?.textContent ?? '';
+    });
+    if (ohneTyp !== '2.5 mm² · schwarz') {
+      throw new Error(`erwarte "2.5 mm² · schwarz" ohne Kabeltyp, gefunden "${ohneTyp}"`);
+    }
+
+    await page.close();
   });
 
   await browser.close();

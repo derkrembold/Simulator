@@ -137,9 +137,33 @@ const BLOCK_CAP_W = 5.666803, BLOCK_CAP_H = 1.500032;
 const BLOCK_CAP1_DX = -3.66705, BLOCK_CAP1_DY = -4.250347;
 const BLOCK_CAP2_DX = 3.30435, BLOCK_CAP2_DY = -4.250347;
 
-// Winkel/Farbe je Funktion, siehe die symmetrische 120°-Anordnung in der
-// Vorlage (oben=N/blau bei -90°, unten rechts=L/schwarz bei 30°, unten
-// links=PE/grün bei 150°).
+// Farbtabelle für den Ader-Kennzeichnungspunkt auf Wago-Klemmen (sim-frs.3).
+// Hex-Werte entsprechen den bisherigen Klemmenfarben (blau/grün/schwarz/braun/grau),
+// ergänzt um weitere Aderfarben wie in view/popup.js.
+const ADER_FARBEN = {
+  schwarz: '#000000',
+  blau: '#0000ff',
+  'gn-ge': '#44aa00',
+  'grün-gelb': '#44aa00',
+  'gruen-gelb': '#44aa00',
+  'grün': '#44aa00',
+  gruen: '#44aa00',
+  braun: '#806600',
+  grau: '#b3b3b3',
+  rot: '#dc2626',
+  gelb: '#facc15',
+  'weiß': '#f8fafc',
+  weiss: '#f8fafc'
+};
+
+function klemmenFarbe(ader, fallback) {
+  const norm = (ader?.farbe ?? '').trim().toLowerCase();
+  return ADER_FARBEN[norm] ?? fallback;
+}
+
+// Winkel und Fallback-Farbe je Funktion, siehe die symmetrische 120°-Anordnung
+// in der Vorlage (oben=N bei -90°, unten rechts=L bei 30°, unten links=PE bei
+// 150°). Die tatsächliche Punktfarbe kommt aus `ader.farbe` (sim-frs.3).
 const KLEMMEN = [
   { funktion: 'N', winkelGrad: -90, farbe: '#0000ff' },
   { funktion: 'L', winkelGrad: 30, farbe: '#000000' },
@@ -217,7 +241,8 @@ function zeichneAnschlussdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick)
     const rad = winkelGrad * Math.PI / 180;
     const bcx = cx + BLOCK_RADIUS_MM * MM * Math.cos(rad);
     const bcy = cy + BLOCK_RADIUS_MM * MM * Math.sin(rad);
-    zeichneWagoKlemme(g, bcx, bcy, farbe, findeAder(adern, funktion), onSchraubeKlick);
+    const ader = findeAder(adern, funktion);
+    zeichneWagoKlemme(g, bcx, bcy, klemmenFarbe(ader, farbe), ader, onSchraubeKlick);
   }
 
   svg.appendChild(g);
@@ -296,13 +321,14 @@ const HERD_CAP_W = 8.652956, HERD_CAP_H = 2.2904885;
 const HERD_CAP1_DX = -5.599, HERD_CAP2_DX = 5.046, HERD_CAP_DY = -6.644;
 
 // Klemmen-Mittelpunkte relativ zum Gehäuse-Zentrum (siehe Vorlage, exakt
-// vermessen und pro Reihe ausgerichtet).
+// vermessen und pro Reihe ausgerichtet); Fallback-Farben entsprechen dem Modell
+// (L1=schwarz, L2=braun, L3=grau), tatsächliche Punktfarbe kommt aus `ader.farbe`.
 const HERD_KLEMMEN = [
   { funktion: 'N', dx: -26.7, dy: -26.25, farbe: '#0000ff' },
   { funktion: 'PE', dx: 0, dy: -26.25, farbe: '#44aa00' },
-  { funktion: 'L1', dx: 26.7, dy: -26.25, farbe: '#806600' },
+  { funktion: 'L1', dx: 26.7, dy: -26.25, farbe: '#000000' },
   { funktion: 'L3', dx: -13.85, dy: 30.9, farbe: '#b3b3b3' },
-  { funktion: 'L2', dx: 13.85, dy: 30.9, farbe: '#000000' }
+  { funktion: 'L2', dx: 13.85, dy: 30.9, farbe: '#806600' }
 ];
 
 function zeichneHerdKlemme(g, bcx, bcy, farbe, ader, onSchraubeKlick) {
@@ -346,7 +372,8 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
   }));
 
   for (const { funktion, dx, dy, farbe } of HERD_KLEMMEN) {
-    zeichneHerdKlemme(g, cx + dx * MM, cy + dy * MM, farbe, findeAder(adern, funktion), onSchraubeKlick);
+    const ader = findeAder(adern, funktion);
+    zeichneHerdKlemme(g, cx + dx * MM, cy + dy * MM, klemmenFarbe(ader, farbe), ader, onSchraubeKlick);
   }
 
   svg.appendChild(g);

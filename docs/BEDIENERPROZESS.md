@@ -181,7 +181,12 @@ Die erste Reihe betrifft immer die Hauptleitung. Bei Hauptleitung sind Überstro
 Stromkreises, an dem er gemessen wird (LS-Teil, danach RCD-Teil). Ein RCD Typ B oder B+ wird zweimal
 geprüft, mit Wechselstrom (Einstellung AC am Messgerät) und mit glattem Gleichstrom (Einstellung B
 bzw. B+). Jede Prüfung bekommt eine eigene Zeile ohne LS-Teil: in Nr. das Kennzeichen des RCD
-(F3-n), in der Zielbezeichnung RCD und Prüfart, dazu In/Art, IΔN, Imess, tA und Umess. In der Zeile
+(F3-n), in der Zielbezeichnung RCD und Stromart (`RCD1 Typ B: Wechselstrom`), dazu In/Art, IΔN,
+Imess, tA und Umess. Der Check (sim-h3z) verlangt in der Zielbezeichnung neben den AC-Werten
+`Wechselstrom`, `AC` oder `~`, neben den DC-Werten `Gleichstrom`, `DC` oder `=`. Der übrige Text ist
+frei, auch Angaben wie `In=40A` oder `Typ = B`: `~` und `=` zählen nur als eigenes Zeichen. Zwischen zwei
+Wörtern heißt `=` „ist“, `RCD1 = AC` ist also Wechselstrom. Die Reihenfolge der beiden Zeilen ist egal. Rot
+ist das Feld, wenn die Stromart fehlt, die falsche dasteht oder beide. Dasselbe gilt für einen RCBO Typ B/B+ (F4-n). In der Zeile
 des Stromkreises bleibt der RCD-Teil dann leer, steht dort etwas, ist es im Check rot. Das Messgerät
 zeigt bei Einstellung B/B+ an einem RCD Typ B/B+ dessen Gleichstromwerte, sonst die Wechselstromwerte.
 Eine Prüfung mit Einstellung AC oder A an einem RCD Typ B ist zulässig, sie liefert die Werte für die

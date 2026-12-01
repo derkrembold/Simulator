@@ -204,6 +204,18 @@ async function main() {
         // sim-0ns: Varianten desselben Kennzeichens, dann falsche.
         kennzeichenGleich: ['F2-1', 'F2-01', '-F2-1', 'f2.1', 'F2 - 1', ' F2 1 '].map((ist) => m.gleichesKennzeichen(ist, 'F2-1')),
         kennzeichenAnders: ['F2-2', 'F3-1', 'F1-1', 'F21', '1', '', 'F2-1a'].map((ist) => m.gleichesKennzeichen(ist, 'F2-1')),
+        // sim-h3z: Stromart in der Zielbezeichnung.
+        stromart: ['RCD1 Typ B: Wechselstrom', 'RCD1 Typ B: Prüfung Wechselstrom', 'rcd1 ac', 'F3-1 ~', 'Wechselstromprüfung',
+          'RCD1 Typ B: Gleichstrom', 'RCD1 DC', 'glatter GLEICHSTROM', 'RCD1 =',
+          'RCD1 Typ B', '', 'AC/DC', 'Wechselstrom und Gleichstrom', 'Dach, LS1: 2 Steckdosen'].map((t) => String(m.stromart(t))),
+        // ~ und = in einer Angabe sind keine Stromart (Review Codex).
+        stromartAngabe: ['RCD1 Typ B: Wechselstrom, In=40A', 'AC, In = 40 A', 'Gleichstrom, Imess ~18 mA', 'RCD1 (=)', 'RCD1 ~, In=40A',
+          'PV=30 kW', 'In = 40 A', 'Imess ~ 18 mA', 'RCD1 ~ ='].map((t) => String(m.stromart(t))),
+        // Zweites Review Codex: Ziffern gehören zum Wort, "Typ = B" ist eine Angabe.
+        stromartWort: ['AC1', '1AC', 'RCD1 DC1', '1DC', 'RCD1 Typ = B',
+          'Wechselstrom, Typ = B', 'RCD1 ~ Typ B', '= RCD1', 'RCD1: = Typ B', 'Wechselstrom ='].map((t) => String(m.stromart(t))),
+        // Entscheidung Mensch: = zwischen zwei Wörtern heißt "ist".
+        stromartIst: ['RCD1 = AC', 'RCD1 = Wechselstrom', 'RCD1 = DC', 'RCD1 = Gleichstrom', 'RCD1=AC'].map((t) => String(m.stromart(t))),
         // sim-3jr (Review Codex): ganze Wörter, zusammen- oder getrennt geschrieben.
         bezeichnungGleich: ['UV T05', 'UVT05', 'uv-t05 Werkstatt', 'UV: UV T05, EG'].map((ist) => m.enthaeltBezeichnung(ist, 'UV T05')),
         bezeichnungAnders: ['UV T050', 'UV T5', 'XUV T05', 'UV', ''].map((ist) => m.enthaeltBezeichnung(ist, 'UV T05')),
@@ -242,6 +254,12 @@ async function main() {
     await pruefe('gleichesKennzeichen: F2-01, -F2-1, f2.1 wie F2-1; F2-2, F3-1, F21 nicht (sim-0ns)', async () => {
       erwarteGleich(ergebnis.kennzeichenGleich.join(), 'true,true,true,true,true,true', 'Varianten');
       erwarteGleich(ergebnis.kennzeichenAnders.join(), 'false,false,false,false,false,false,false', 'falsche');
+    });
+    await pruefe('stromart: Wechselstrom/AC/~, Gleichstrom/DC/=, übriger Text egal, keine oder beide: null (sim-h3z)', async () => {
+      erwarteGleich(ergebnis.stromart.join(), 'AC,AC,AC,AC,AC,DC,DC,DC,DC,null,null,null,null,null', 'Stromart');
+      erwarteGleich(ergebnis.stromartAngabe.join(), 'AC,AC,DC,DC,AC,null,null,null,null', 'Angaben mit = oder ~');
+      erwarteGleich(ergebnis.stromartWort.join(), 'null,null,null,null,null,AC,AC,DC,DC,null', 'AC1/1DC und Typ = B');
+      erwarteGleich(ergebnis.stromartIst.join(), 'AC,AC,DC,DC,AC', 'RCD1 = AC');
     });
     await pruefe('enthaeltBezeichnung: UV T05 auch zusammengeschrieben und mit Zusatztext; UV T050, UV T5 nicht (sim-3jr)', async () => {
       erwarteGleich(ergebnis.bezeichnungGleich.join(), 'true,true,true,true', 'Varianten');
@@ -413,6 +431,88 @@ async function main() {
   await fall('RCD Typ B: Imess der Wechsel- und Gleichstromzeile vertauscht, beide rot (sim-24l)', new Function(`
     const [ac, dc] = (${rcdZeilen.toString()})().map((z) => z.cells[${SPALTE_IMESS}].querySelector('input'));
     const t = ac.value; ac.value = dc.value; dc.value = t;`), async (e) => erwarteGleich(e.rot, 2, 'rote Felder'), 'testcase_04');
+
+  // sim-h3z: Stromart in der Zielbezeichnung der beiden Zeilen, für RCD
+  // (testcase_04, F3-1) und RCBO Typ B (testcase_11, F4-2).
+  const typB = (kz, code) => new Function(`
+    const zeilen = [...document.querySelector('#protokoll .pf-scroll table').rows]
+      .filter((z) => z.cells[0]?.querySelector('input')?.value === '${kz}' && /Wechselstrom|Gleichstrom/.test(z.cells[1].querySelector('input').value))
+      .map((z) => [...z.cells].map((c) => c.querySelector('input')));
+    if (zeilen.length !== 2) throw new Error('Typ-B-Zeilen: ' + zeilen.length);
+    const [ac, dc] = zeilen;
+    const tausche = (x, y) => { const t = x.value; x.value = y.value; y.value = t; };
+    ${code}`);
+  for (const [anlage, kz] of [['testcase_04', 'F3-1'], ['testcase_11', 'F4-2']]) {
+    const stromartFall = (name, code, rot) => fall(`Typ B ${kz}: ${name} (sim-h3z)`, typB(kz, code), async (e, page) => {
+      erwarteGleich(e.rot, rot, 'rote Felder');
+      const zielRot = await page.evaluate(() => [...document.querySelectorAll('#protokoll .pf-scroll table tr')]
+        .filter((z) => z.cells[1]?.querySelector('input')?.classList.contains('pf-fehler')).length);
+      erwarteGleich(zielRot, rot, 'rote Zielbezeichnungen');
+    }, anlage);
+    await stromartFall('Stromart vertauscht, beide Zielbezeichnungen rot', 'tausche(ac[1], dc[1]);', 2);
+    await stromartFall('AC und DC statt der Wörter, mit "Prüfung": nicht rot', "ac[1].value = 'Prüfung AC'; dc[1].value = 'prüfung dc';", 0);
+    await stromartFall('Zeilen in anderer Reihenfolge: nicht rot', 'ac.forEach((x, i) => { if (x) tausche(x, dc[i]); });', 0);
+    await stromartFall('Zusatzangabe mit "=": nicht rot', "ac[1].value = 'Wechselstrom, In=40A'; dc[1].value = 'DC, In = 40 A';", 0);
+    await stromartFall('Stromart fehlt in einer Zeile: rot', "dc[1].value = 'RCD1 Typ B';", 1);
+    await stromartFall('beide Stromarten in einer Zeile: rot', "ac[1].value = 'Wechselstrom/Gleichstrom';", 1);
+  }
+
+  // Protokoll richtig ausfüllen, dann gegen einen geänderten Fahrplan prüfen:
+  // `aendern(zeilen, feld)` im Browser, zeilen = Sollwerte { zeile: { spalte: Schritt } },
+  // feld(zeile, spalte) = Eingabefeld. Liefert die Anzahl roter Felder.
+  const mitGeaendertemFahrplan = async (testcase, aendern) => {
+    const page = await neueSeite(testcase);
+    await fuelleRichtig(page);
+    const rot = await page.evaluate(new Function('pfad', `return (async () => {
+      const { pruefeProtokoll } = await import('/controller/protokoll_check.js');
+      const anlage = await (await fetch(pfad + '/anlage.json')).json();
+      const { anlageWerte } = await import('/model/protokoll_soll.js');
+      const fahrplan = await (await fetch(pfad + '/fahrplan.json')).json();
+      const zeilen = {};
+      for (const a of fahrplan.abschnitte) for (const s of a.schritte) {
+        if (s.funktion !== 'protokollEintragen') continue;
+        const { zeile, spalte } = s.argumente[0];
+        (zeilen[zeile] ??= {})[spalte] = s;
+      }
+      const feld = (zeile, spalte) => document.querySelector('#protokoll .pf-scroll table').rows[zeile].cells[spalte].querySelector('input');
+      const wurzel = document.getElementById('protokoll');
+      const zaehle = () => { pruefeProtokoll(wurzel, { fahrplan, anlage: anlageWerte(anlage) }); return wurzel.querySelectorAll('.pf-scroll table .pf-fehler').length; };
+      return (${aendern.toString()})(zeilen, feld, zaehle);
+    })();`), `/tests/visuell/${testcase}`);
+    await page.close();
+    return rot;
+  };
+
+  await pruefe('Stromart nur bei Typ B: Zielbezeichnung mit "AC" oder "=" in anderen Zeilen bleibt frei (sim-h3z, Review Codex)', async () => {
+    const rot = await mitGeaendertemFahrplan('testcase_11', (zeilen, feld, zaehle) => {
+      // Zeile 3: RCBO Typ A, Zeile 5: LS hinter RCD.
+      zeilen[3][1].argumente[1] = 'AC-Ladepunkt';
+      zeilen[5][1].argumente[1] = 'LS3 =';
+      feld(3, 1).value = 'Garage';
+      feld(5, 1).value = 'Küche, Wechselstrom';
+      return zaehle();
+    });
+    erwarteGleich(rot, 0, 'rote Felder in der Messtabelle');
+  });
+
+  await pruefe('Typ B mit gleichen AC- und DC-Werten: Zeilen in anderer Reihenfolge nicht rot, doppelte Stromart rot (sim-h3z)', async () => {
+    const rot = await mitGeaendertemFahrplan('testcase_04', (zeilen, feld, zaehle) => {
+      const [ac, dc] = Object.keys(zeilen).filter((z) => /^RCD1 Typ B/.test(zeilen[z][1]?.argumente[1] ?? ''));
+      for (const spalte of [14, 15, 16, 17, 18]) {
+        zeilen[dc][spalte].argumente[1] = zeilen[ac][spalte].argumente[1];
+        feld(dc, spalte).value = feld(ac, spalte).value;
+      }
+      const ergebnis = [zaehle()];
+      const t = feld(ac, 1).value;
+      feld(ac, 1).value = feld(dc, 1).value;
+      feld(dc, 1).value = t;
+      ergebnis.push(zaehle());
+      feld(ac, 1).value = feld(dc, 1).value;
+      ergebnis.push(zaehle());
+      return ergebnis.join();
+    });
+    erwarteGleich(rot, '0,0,1', 'rote Felder: wie Fahrplan, Reihenfolge getauscht, beide Wechselstrom');
+  });
 
   await fall('RCD Typ B: RCD-Wert in der Zeile des Stromkreises ist rot (sim-24l)', () => {
     const tabelle = document.querySelector('#protokoll .pf-scroll table');

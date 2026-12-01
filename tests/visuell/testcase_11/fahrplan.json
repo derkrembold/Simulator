@@ -4273,7 +4273,7 @@
               "spalte": 1,
               "spaltenName": "Stromkreis / Zielbezeichnung"
             },
-            "RCBO2 Typ B: Prüfung Wechselstrom"
+            "RCBO2 Typ B: Wechselstrom"
           ],
           "ergebnis": null
         },
@@ -4357,7 +4357,7 @@
               "spalte": 1,
               "spaltenName": "Stromkreis / Zielbezeichnung"
             },
-            "RCBO2 Typ B: Prüfung Gleichstrom"
+            "RCBO2 Typ B: Gleichstrom"
           ],
           "ergebnis": null
         },

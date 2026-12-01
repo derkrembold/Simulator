@@ -1150,7 +1150,7 @@ async function berechneProtokoll(testcase) {
         rcdZeilen.push({
           rcdName: rcd.name, art, zeile: stromkreise.length + 3 + rcdZeilen.length, werte: {
             nr: kz,
-            ziel: `${rcd.rcbo ? 'RCBO' : 'RCD'}${kz.split('-')[1]} Typ ${rcd.typ}: Prüfung ${art === 'AC' ? 'Wechselstrom' : 'Gleichstrom'}`,
+            ziel: `${rcd.rcbo ? 'RCBO' : 'RCD'}${kz.split('-')[1]} Typ ${rcd.typ}: ${art === 'AC' ? 'Wechselstrom' : 'Gleichstrom'}`,
             rcdInArt: `${rcd.nennstrom_a}/${rcd.typ}`, rcdIdn: String(rcd.in_ma),
             rcdImess: imess, rcdAuslZeit: auslZeit, rcdUmess: umess
           }

@@ -308,6 +308,7 @@ const SPALTE_ZIEL = 1;
 const HAUPTLEITUNG_ZEILE = 2;
 const ERSTE_RCD_SPALTE = 14;
 const LETZTE_RCD_SPALTE = 18;
+const SPALTE_RCD_IN_ART = 14;
 
 // Sollzeilen aus den protokollEintragen-Schritten: [{ zeile, werte: { spalte: wert } }],
 // inklusive der Hauptleitung (Zeile HAUPTLEITUNG_ZEILE).
@@ -324,11 +325,40 @@ export function sollZeilenAusFahrplan(fahrplan) {
   return [...zeilen.entries()].sort(([a], [b]) => a - b).map(([zeile, werte]) => ({ zeile, werte }));
 }
 
-// Eine Zelle der Messtabelle: Zielbezeichnung muss nur ausgefüllt sein, Nr.
-// mit Kennzeichen-Soll (F2-1) muss dasselbe Kennzeichen tragen, sonst nur
-// ausgefüllt sein (Hauptleitung). Alle anderen Spalten wie gleicherWert().
-function richtigeZelle(spalte, ist, soll) {
-  if (Number(spalte) === SPALTE_ZIEL) return String(ist ?? '').trim() !== '';
+// Stromart in einer Zielbezeichnung (sim-h3z): 'AC' bei Wechselstrom, AC oder
+// ~, 'DC' bei Gleichstrom, DC oder =. AC und DC zählen nur als ganzes Wort,
+// ~ und = nur als eigenes Zeichen, nicht in einer Angabe wie "In=40A",
+// "In = 40 A", "Typ = B" oder "~18 mA". Groß-/Kleinschreibung und der übrige
+// Text sind egal. Fehlt die Stromart oder stehen beide da: null.
+// Zwischen zwei Wörtern heißt = "ist": "RCD1 = AC" ist Wechselstrom
+// (Entscheidung des Menschen an sim-h3z). Die zweite =-Variante steht hinter
+// einem Wort ("RCD1 ="), dann darf keines mehr folgen.
+const STROMARTEN = {
+  AC: /wechselstrom|(?<![\p{L}\p{N}])ac(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])~(?!\p{L}|\s*\p{N})/iu,
+  DC: /gleichstrom|(?<![\p{L}\p{N}])dc(?![\p{L}\p{N}])|(?<![\p{L}\p{N}]\s*|[<>=])=(?!\p{L}|=|\s*\p{N})|(?<=[\p{L}\p{N}]\s+)=(?!=|\s*[\p{L}\p{N}])/iu
+};
+export function stromart(text) {
+  const gefunden = Object.keys(STROMARTEN).filter((art) => STROMARTEN[art].test(String(text ?? '')));
+  return gefunden.length === 1 ? gefunden[0] : null;
+}
+
+// Stromart einer Sollzeile, nur für die eigenen Zeilen eines RCD/RCBO Typ B/B+
+// (In/Art "40/B"), sonst null: dort ist die Zielbezeichnung frei.
+function sollStromart(werte) {
+  return /\/\s*B\+?$/.test(String(werte[SPALTE_RCD_IN_ART] ?? '').trim()) ? stromart(werte[SPALTE_ZIEL]) : null;
+}
+
+// Eine Zelle der Messtabelle gegen ihre Sollzeile `werte`: Zielbezeichnung muss
+// nur ausgefüllt sein, außer die Sollzeile nennt eine Stromart (sollStromart()),
+// dann muss es dieselbe sein. Nr. mit Kennzeichen-Soll (F2-1) muss dasselbe
+// Kennzeichen tragen, sonst nur ausgefüllt sein (Hauptleitung). Alle anderen
+// Spalten wie gleicherWert().
+function richtigeZelle(spalte, ist, werte) {
+  const soll = werte[spalte];
+  if (Number(spalte) === SPALTE_ZIEL) {
+    const sollArt = sollStromart(werte);
+    return sollArt ? stromart(ist) === sollArt : String(ist ?? '').trim() !== '';
+  }
   if (Number(spalte) === SPALTE_NR) {
     return KENNZEICHEN.test(soll) ? gleichesKennzeichen(ist, soll) : String(ist ?? '').trim() !== '';
   }
@@ -345,10 +375,10 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
   const hauptleitung = alleSoll.find((s) => s.zeile === HAUPTLEITUNG_ZEILE);
   if (hauptleitung) {
     const zellen = [...tabelle.rows[HAUPTLEITUNG_ZEILE].cells].map((c) => c.querySelector('input'));
-    for (const [spalte, sollWert] of Object.entries(hauptleitung.werte)) {
+    for (const spalte of Object.keys(hauptleitung.werte)) {
       const input = zellen[Number(spalte)];
       if (!input) continue;
-      if (!richtigeZelle(spalte, input.value, sollWert)) markiere(input);
+      if (!richtigeZelle(spalte, input.value, hauptleitung.werte)) markiere(input);
     }
   }
   const soll = alleSoll.filter((s) => s.zeile !== HAUPTLEITUNG_ZEILE);
@@ -360,16 +390,20 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
     inputs: [...zeile.cells].map((c) => c.querySelector('input'))
   }));
   const wert = (b, spalte) => b.inputs[Number(spalte)]?.value ?? '';
-  // Verglichen werden die Messwerte und ein Kennzeichen in Nr.; die freie
-  // Zielbezeichnung zählt für die Zuordnung nicht.
+  // Verglichen werden die Messwerte und ein Kennzeichen in Nr.; die
+  // Zielbezeichnung zählt für die Zuordnung nur bei Gleichstand.
   const vergleichsSpalten = (s) => Object.keys(s.werte).filter((sp) => Number(sp) !== SPALTE_ZIEL
     && !(Number(sp) === SPALTE_NR && !KENNZEICHEN.test(s.werte[sp])));
 
-  // Punkte = Anzahl gleicher Messwerte; kleiner Bonus für dieselbe Zeile,
+  // Punkte = Anzahl gleicher Messwerte; kleiner Bonus für dieselbe Stromart
+  // (gleiche AC- und DC-Werte) und ein noch kleinerer für dieselbe Zeile,
   // damit bei Gleichstand (z.B. leere Zeilen) die naheliegende Zuordnung
   // gewinnt.
+  const gleicheStromart = (s, b) => sollStromart(s.werte) !== null
+    && richtigeZelle(SPALTE_ZIEL, wert(b, SPALTE_ZIEL), s.werte);
   const bewertung = soll.map((s) => benutzer.map((b) =>
-    vergleichsSpalten(s).filter((sp) => richtigeZelle(sp, wert(b, sp), s.werte[sp])).length
+    vergleichsSpalten(s).filter((sp) => richtigeZelle(sp, wert(b, sp), s.werte)).length
+    + (gleicheStromart(s, b) ? 0.01 : 0)
     + (b.zeile.rowIndex === s.zeile ? 0.001 : 0)));
   const zuordnung = ordneZu(bewertung);
 
@@ -380,7 +414,7 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
     zugeordnet.add(b);
     for (const spalte of Object.keys(s.werte)) {
       const input = b.inputs[Number(spalte)];
-      if (!richtigeZelle(spalte, wert(b, spalte), s.werte[spalte])) markiere(input);
+      if (!richtigeZelle(spalte, wert(b, spalte), s.werte)) markiere(input);
     }
     // Bei einem RCD Typ B/B+ stehen die RCD-Werte in eigenen Zeilen (sim-24l):
     // die Zeile des Stromkreises hat dann keinen Sollwert in den RCD-Spalten

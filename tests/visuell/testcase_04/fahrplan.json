@@ -3065,7 +3065,7 @@
               "spalte": 1,
               "spaltenName": "Stromkreis / Zielbezeichnung"
             },
-            "RCD1 Typ B: Prüfung Wechselstrom"
+            "RCD1 Typ B: Wechselstrom"
           ],
           "ergebnis": null
         },
@@ -3149,7 +3149,7 @@
               "spalte": 1,
               "spaltenName": "Stromkreis / Zielbezeichnung"
             },
-            "RCD1 Typ B: Prüfung Gleichstrom"
+            "RCD1 Typ B: Gleichstrom"
           ],
           "ergebnis": null
         },

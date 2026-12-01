@@ -82,7 +82,37 @@ sie also. So holt man sie:
 5. Anonyme Git-Identität im Simulator-Ordner, damit kein Name ins öffentliche Repo kommt:
    `git config user.name derkrembold` und
    `git config user.email 182214423+derkrembold@users.noreply.github.com`.
-6. Für den lesbaren Export trei nach `~/Documents/trei` klonen (nur beim Committen nötig).
+6. Für den lesbaren Export einen dauerhaften Klon von trei anlegen, neben dem Simulator-Ordner
+   als `../klon` (nur beim Committen nötig). Er ist das `<trei>` in den Befehlen hier.
+7. Nur auf einem Rechner im internen Netz: zweites Push-Ziel eintragen (siehe „GitHub und Forgejo“).
+
+### GitHub und Forgejo
+
+Seit dem 01.12.2026 liegt das Simulator-Repo an zwei Stellen:
+
+| Ziel    | Repo | Aufgabe |
+| ------- | --- | --- |
+| GitHub  | `derkrembold/Simulator`, öffentlich | Leitfassung: von hier wird geholt, hier laufen die Pages |
+| Forgejo | `rembold/Simulator`, privat | Zusätzliches Backup, nur im internen Netz erreichbar |
+
+- `origin` hat zwei Push-URLs, ein `git push` schreibt auf beide. Die Einstellung gilt nur
+  für den Rechner, auf dem sie gemacht wurde. Einmal einrichten, beide Zeilen (nur mit der zweiten
+  ginge der Push nicht mehr zu GitHub), Kontrolle mit `git remote -v`:
+  - `git remote set-url --add --push origin https://github.com/derkrembold/Simulator.git`
+  - `git remote set-url --add --push origin <forgejo>/rembold/Simulator.git`
+- `<forgejo>` steht nicht hier, weil dieses Repo öffentlich ist: siehe `CLAUDE.md` im Klon von
+  trei, Abschnitt „Forgejo, das zweite Push-Ziel“. Das trei-Repo ist dort genauso eingerichtet.
+- Ein Rechner ohne Zugang zu Forgejo (z.B. daheim) braucht das zweite Push-Ziel nicht, er arbeitet
+  nur mit GitHub. Auf dem Rechner mit Zugang bringt `git pull` und danach `git push` diesen Stand
+  auch zu Forgejo. Bis dahin ist Forgejo einen Stand zurück.
+- Ist Forgejo nicht erreichbar, meldet `git push` einen Fehler, obwohl GitHub den Stand hat. Weitere
+  Schritte (Ticket-Export, `bd dolt push`) trotzdem ausführen, wenn GitHub geklappt hat.
+- Schlägt nur der Push zu Forgejo fehl, liegt es meist am Netz. GitHub hat den Stand trotzdem, der
+  nächste Push im internen Netz holt alles nach. Dem Menschen melden, nicht reparieren.
+- Kein SSH und kein Portscan auf den Forgejo-Rechner, gearbeitet wird über HTTP mit dem
+  Token aus dem Windows Credential Manager. Andere Wege vorher mit dem Menschen absprechen.
+- Nicht auf Forgejo: die vollständige Ticket-Historie (`bd dolt push` schreibt nur zu GitHub, der
+  lesbare Export liegt über trei auf beiden) und alles, was nicht eingecheckt ist.
 
 ## Ablauf
 
@@ -131,7 +161,7 @@ Oberflächen-Tickets. Codex committet nicht. Vor jedem Commit:
    `derkrembold`, siehe „Beads auf einem neuen Rechner einrichten“, Punkt 5).
 5. Nur Dateien des eigenen Tickets committen; kein urheberrechtlich geschütztes Material aus
    `docs/referenz/` (siehe Projektregeln), keine `fahrplan.pdf`/`pruefprotokoll.pdf`.
-6. Nach dem Commit pushen, dann die Tickets exportieren und in trei committen und pushen:
+6. Nach dem Commit pushen (GitHub und Forgejo), dann die Tickets exportieren und in trei committen und pushen:
    `bd export -o "<trei>/TREI80 Teil B/beads/issues.jsonl"`, dann `bd dolt push`.
 7. Vor neuer Arbeit `git pull` und `bd dolt pull`, damit beide Rechner denselben Stand haben.
 

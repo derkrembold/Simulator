@@ -6,7 +6,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { generiereAnlage, generiereGraph, findePfad, berechneWiderstand, istSpannungFuehrend, parseBauteile } = require('./generate_anlage.js');
+const { generiereAnlage, generiereGraph, findePfad, berechneWiderstand, istSpannungFuehrend, parseBauteile, parseNetzplan } = require('./generate_anlage.js');
 
 let alleBestanden = true;
 
@@ -236,6 +236,22 @@ pruefe('Graph: Fehlertabelle wird geparst und berechneWiderstand() summiert sie 
   const widerstand = berechneWiderstand(graph, pfad);
   if (Math.abs(widerstand - 0.6) > 1e-9) {
     throw new Error(`erwarte 0.6Ω (0,1+0,2+0,3), bekommen: ${widerstand}`);
+  }
+});
+
+// Die Fehlertabelle steht hinter der letzten Tabelle (sim-3p2): ihre Zeilen
+// (Kopf "Netz", Trennstriche, Netz-IDs) dürfen dort keine Pins werden.
+pruefe('Netzplan: Fehlertabelle liefert keine Pins, in allen Testcases und Demos', () => {
+  const demos = path.resolve(__dirname, '..', '..', 'demos');
+  const ordner = [__dirname, demos].flatMap((basis) => fs.readdirSync(basis).map((name) => path.join(basis, name)))
+    .filter((o) => fs.existsSync(path.join(o, 'netzplan.md')));
+  const mitFehlertabelle = ordner.filter((o) => /^## Fehlertabelle/m.test(fs.readFileSync(path.join(o, 'netzplan.md'), 'utf8')));
+  if (mitFehlertabelle.length === 0) throw new Error('keine Anlage mit Fehlertabelle gefunden');
+  const istPseudo = (name) => name === 'Netz' || /^[-:]+$/.test(name) || /^N\d+$/.test(name);
+  for (const o of ordner) {
+    const { netze, bauteilTabelle } = parseNetzplan(o);
+    const namen = [...Object.values(netze).flatMap((n) => n.pins.map((p) => p.pin)), ...Object.keys(bauteilTabelle)];
+    gleich(namen.filter(istPseudo), [], path.basename(o));
   }
 });
 

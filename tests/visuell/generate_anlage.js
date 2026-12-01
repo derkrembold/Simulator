@@ -48,7 +48,9 @@ function bereinige(wert) {
 
 function parseNetzplan(ordner) {
   const text = fs.readFileSync(path.join(ordner, 'netzplan.md'), 'utf8');
-  const tabellenBloecke = text.split(/^## Tabelle/m).slice(1);
+  // Jeder Abschnitt endet an der nächsten Überschrift: die Fehlertabelle hinter
+  // der letzten Tabelle gehört nicht zu deren Pins.
+  const tabellenBloecke = text.split(/^## /m).filter((a) => a.startsWith('Tabelle'));
 
   // netId -> { farbe, querschnitt, kabeltyp, pins: [{pin, funktion}] }
   const netze = {};
@@ -58,7 +60,7 @@ function parseNetzplan(ordner) {
   const bauteilTabelle = {};
 
   for (const block of tabellenBloecke) {
-    const tabellenMatch = block.match(/^\s*\d+:\s*(H\d+)/);
+    const tabellenMatch = block.match(/^Tabelle\s*\d+:\s*(H\d+)/);
     const tableId = tabellenMatch ? tabellenMatch[1] : null;
 
     const zeilen = leseMarkdownTabelle(block);
@@ -850,7 +852,7 @@ function generiereAnlage(ordner) {
   return anlage;
 }
 
-module.exports = { anlagenBezeichnung, RCD_GLEICHSTROM_TYPEN, rcdGleichstromStandard, generiereAnlage, generiereGraph, findePfad, berechneWiderstand, istSpannungFuehrend, parseBauteile };
+module.exports = { anlagenBezeichnung, RCD_GLEICHSTROM_TYPEN, rcdGleichstromStandard, generiereAnlage, generiereGraph, findePfad, berechneWiderstand, istSpannungFuehrend, parseBauteile, parseNetzplan };
 
 // --- Main (nur bei direktem Aufruf, nicht beim require() aus anderen Skripten) ---
 

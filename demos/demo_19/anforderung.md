@@ -38,7 +38,7 @@ in einer Gruppe mit RCD.
 | Beschreibung         | PE-Klemme unten ohne Kontakt zur Hutschiene, mittlere Hutschiene mit eigener PE-Klemme, PE-Kontaktfehler |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 40                                                                      |
 | Vorimpedanz (Ω)      |                                                                         |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |

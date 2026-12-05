@@ -93,7 +93,7 @@
     "name": "Hauptschalter",
     "polig": 3,
     "te": 3,
-    "in": 35,
+    "in": 40,
     "eingang": {
       "leitung": {
         "typ": "H07V-K",
@@ -808,7 +808,7 @@
               "ls": {
                 "name": "LS6",
                 "char": "B",
-                "in": 16,
+                "in": 20,
                 "polig": 3,
                 "te": 3,
                 "afdd": false,
@@ -847,21 +847,21 @@
                       {
                         "funktion": "L1",
                         "farbe": "schwarz",
-                        "querschnitt_mm2": 2.5,
+                        "querschnitt_mm2": 4,
                         "kabeltyp": "H07V-K",
                         "netz": "N27"
                       },
                       {
                         "funktion": "L2",
                         "farbe": "braun",
-                        "querschnitt_mm2": 2.5,
+                        "querschnitt_mm2": 4,
                         "kabeltyp": "H07V-K",
                         "netz": "N28"
                       },
                       {
                         "funktion": "L3",
                         "farbe": "grau",
-                        "querschnitt_mm2": 2.5,
+                        "querschnitt_mm2": 4,
                         "kabeltyp": "H07V-K",
                         "netz": "N29"
                       }
@@ -876,35 +876,35 @@
                   {
                     "funktion": "L1",
                     "farbe": "schwarz",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "NYM-J",
                     "netz": "N46"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "NYM-J",
                     "netz": "N47"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "NYM-J",
                     "netz": "N48"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "NYM-J",
                     "netz": "N49"
                   },
                   {
                     "funktion": "PE",
                     "farbe": "gn-ge",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "NYM-J",
                     "netz": "N50"
                   }
@@ -915,21 +915,21 @@
                   {
                     "funktion": "L1",
                     "farbe": "schwarz",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "H07V-K",
                     "netz": "N27"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "H07V-K",
                     "netz": "N28"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
-                    "querschnitt_mm2": 2.5,
+                    "querschnitt_mm2": 4,
                     "kabeltyp": "H07V-K",
                     "netz": "N29"
                   }

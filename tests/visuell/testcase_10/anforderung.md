@@ -38,7 +38,7 @@ in einer Gruppe mit RCD.
 | Beschreibung         | Vorimpedanz 1 Ω (C16 im 2/3-Band), Linksdrehfeld, gemischte Endstellen, AFDD, Riso-Elektronik Typ B/AFDD, Hutschiene ohne PE, PE-Klemme auf Gruppen-Hutschiene, PE-Fehler am Zubringer, RCD2 mit defekter Prüftaste |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 63                                                                      |
 | Vorimpedanz (Ω)      | 1,0                                                                     |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |
@@ -53,7 +53,7 @@ Hauptschalter.
 
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) | PE-Klemme (ja/nein) | Riso Elektronik (MΩ) | Prüftaste defekt (ja/nein) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ | ------------------- | -------------------- | -------------------------- |
-| G1     | 4        | B       | 30               | 40                | nein     | nein      |              |              | ja                  | 0,15                 |                            |
+| G1     | 4        | B       | 30               | 63                | nein     | nein      |              |              | ja                  | 0,15                 |                            |
 | G2     | 2        | A       | 30               | 40                | nein     | nein      |              |              |                     |                      | ja                         |
 
 ## Stromkreise

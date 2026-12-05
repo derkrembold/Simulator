@@ -35,7 +35,7 @@ RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE.
 | Beschreibung         | 3-poliger Hauptschalter, 2 RCD (2-polig, Typ A und B), 4 LS (Steckdosen und Licht) |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 40                                                                      |
 | Vorimpedanz (Ω)      |                                                                         |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |

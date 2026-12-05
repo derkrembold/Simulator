@@ -37,7 +37,7 @@ in einer Gruppe mit RCD.
 | Beschreibung         | Werkstatt: zwei Drehstromsteckdosen, eine davon mit vertauschten Außenleitern (Linksdrehfeld), Steckdosen und Licht |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 63                                                                      |
 | Vorimpedanz (Ω)      |                                                                         |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |
@@ -49,7 +49,7 @@ Hauptschalter.
 
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |
-| G1     | 4        | A       | 30               | 40                | nein     | nein      |              |              |
+| G1     | 4        | A       | 30               | 63                | nein     | nein      |              |              |
 
 ## Stromkreise
 

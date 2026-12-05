@@ -10,6 +10,14 @@
 //                 (gilt bis 16 mm² Außenleiter).
 //   farbe       - Außenleiter blau oder grün-gelb, N nicht blau, PE nicht
 //                 grün-gelb.
+//   endstelle   - Leitung zu Herdanschlussdose oder Drehstromsteckdose unter
+//                 2,5 mm² (sim-18i).
+//   zuleitung   - Zuleitung von der Einspeisung unter 16 mm², Ader von der
+//                 Einspeiseklemme zum Hauptschalter unter 10 mm² (sim-18i);
+//                 Befunde mit sk 'Hauptleitung'.
+//   rcd         - Zuleitung zum RCD dünner als der Mindestquerschnitt für den
+//                 RCD-Bemessungsstrom (sim-18i); Befund mit sk = RCD-Name. Die
+//                 Adern vom RCD zu den LS messen sich am größten LS (sim-frs.2).
 //
 // Zum Stromkreis gehören die Adern zum LS-Eingang, die Adern vom LS-Ausgang
 // und der N-Zweig zur Reihenklemme sowie die Leitung zur Endstelle. Eine Ader,
@@ -19,10 +27,17 @@
 // und wird nicht bewertet, PE nur in der Leitung zur Endstelle.
 
 // [bis Nennstrom (A), Mindestquerschnitt (mm²)]
-export const MINDESTQUERSCHNITT = [[16, 1.5], [20, 2.5], [25, 4], [32, 6], [50, 10], [63, 16]];
+// 80 A und 100 A aus sim-18i; über 100 A (RCD bis 125 A) 50 mm²
+// (Entscheidung des Menschen, sim-18i).
+export const MINDESTQUERSCHNITT = [[16, 1.5], [20, 2.5], [25, 4], [32, 6], [50, 10], [63, 16], [80, 25], [100, 35], [125, 50]];
 
 // Bis zu diesem Außenleiter-Querschnitt müssen N und PE gleich groß sein.
 export const N_GLEICH_L_BIS_MM2 = 16;
+
+// Mindestquerschnitte unabhängig vom LS (sim-18i).
+export const ENDSTELLE_MINDEST_MM2 = { '5-polige Anschlussdose': 2.5, Drehstromsteckdose: 2.5 };
+export const ZULEITUNG_MINDEST_MM2 = 16;
+export const ZUM_HAUPTSCHALTER_MINDEST_MM2 = 10;
 
 const AUSSENLEITER_FARBEN = ['schwarz', 'braun', 'grau'];
 const SOLL_FARBE = { N: 'blau', PE: 'gn-ge' };
@@ -88,8 +103,14 @@ export function leitungsBefunde(anlage) {
       if (!befunde.has(schluessel)) befunde.set(schluessel, { sk: sk.bezeichnung, ort, art, adern: [], beschreibung });
       befunde.get(schluessel).adern.push(ader.funktion);
     };
+    const typen = new Set([sk.endstelle, ...(anlage.steckdosen_platzierung ?? [])
+      .filter((p) => p.sk === sk.bezeichnung && p.endstelle).map((p) => p.endstelle)]);
+    const endstelleMindest = Math.max(0, ...[...typen].map((t) => ENDSTELLE_MINDEST_MM2[t] ?? 0));
     for (const { ort, adern } of abschnitte(sk)) {
       for (const ader of adern) {
+        if (ort === 'Leitung zur Endstelle' && ader.querschnitt_mm2 < endstelleMindest) {
+          melde(ort, 'endstelle', ader, `${mm2(ader.querschnitt_mm2)}, an dieser Endstelle mindestens ${mm2(endstelleMindest)}`);
+        }
         if (ader.funktion !== 'PE') {
           const nennstrom = nennstromJeNetz.get(ader.netz) ?? sk.ls.in;
           const mindest = mindestquerschnitt(nennstrom);
@@ -110,5 +131,39 @@ export function leitungsBefunde(anlage) {
       }
     }
   }
+  const melde = (ort, art, ader, beschreibung) => {
+    const schluessel = ['Hauptleitung', ort, art, beschreibung].join('|');
+    if (!befunde.has(schluessel)) befunde.set(schluessel, { sk: 'Hauptleitung', ort, art, adern: [], beschreibung });
+    befunde.get(schluessel).adern.push(ader.funktion);
+  };
+  for (const g of (anlage.hutschienen ?? []).flatMap((h) => h.gruppen ?? []).filter((x) => x.rcd)) {
+    const mindest = mindestquerschnitt(g.rcd.nennstrom_a);
+    for (const ader of einmalJeNetz(mitZweigen(g.rcd.eingang?.leitung?.adern))) {
+      if (ader.querschnitt_mm2 >= mindest) continue;
+      const schluessel = [g.rcd.name, 'Zuleitung zum RCD', 'rcd', ader.querschnitt_mm2].join('|');
+      if (!befunde.has(schluessel)) befunde.set(schluessel, { sk: g.rcd.name, ort: 'Zuleitung zum RCD', art: 'rcd', adern: [], beschreibung: `${mm2(ader.querschnitt_mm2)}, bei ${g.rcd.nennstrom_a} A mindestens ${mm2(mindest)}` });
+      befunde.get(schluessel).adern.push(ader.funktion);
+    }
+  }
+  for (const { ort, adern, mindest } of hauptleitungsAbschnitte(anlage)) {
+    for (const ader of adern) {
+      if (ader.querschnitt_mm2 < mindest) melde(ort, 'zuleitung', ader, `${mm2(ader.querschnitt_mm2)}, mindestens ${mm2(mindest)}`);
+    }
+  }
   return [...befunde.values()].map(({ adern, beschreibung, ...rest }) => ({ ...rest, text: `${adern.join(', ')} ${beschreibung}` }));
+}
+
+// Zuleitung von der Einspeisung (an den Einspeiseklemmen, sonst direkt am
+// Hauptschalter) und die Adern von den Einspeiseklemmen zum Hauptschalter.
+function hauptleitungsAbschnitte(anlage) {
+  const klemmen = ['l_klemme', 'l1_klemme', 'l2_klemme', 'l3_klemme', 'n_klemme', 'pe_klemme'].map((k) => anlage[k]).filter(Boolean);
+  const anKlemmen = klemmen.flatMap((k) => k.eingang?.leitung?.adern ?? []);
+  const hauptschalter = anlage.hauptsicherung?.eingang?.leitung?.adern ?? [];
+  const klemmenNetze = new Set(klemmen.flatMap((k) => (k.ausgang?.leitung?.adern ?? []).map((a) => a.netz)));
+  const vonKlemme = hauptschalter.filter((a) => klemmenNetze.has(a.netz));
+  const direkt = hauptschalter.filter((a) => !klemmenNetze.has(a.netz));
+  return [
+    { ort: 'Zuleitung von der Einspeisung', adern: einmalJeNetz([...anKlemmen, ...direkt]), mindest: ZULEITUNG_MINDEST_MM2 },
+    { ort: 'Einspeiseklemme zum Hauptschalter', adern: einmalJeNetz(vonKlemme), mindest: ZUM_HAUPTSCHALTER_MINDEST_MM2 }
+  ];
 }

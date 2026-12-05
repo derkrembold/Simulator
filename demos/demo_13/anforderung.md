@@ -35,7 +35,7 @@ RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE.
 | Beschreibung             | 2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 LS ohne RCD, 5 LS (Steckdosen, Licht) |
 | Netzform                 | TN-S |
 | Hauptschalter Pole       | 2 |
-| Hauptschalter (A)        | 32 |
+| Hauptschalter (A)        | 40 |
 | Vorimpedanz (Ω)          | 0,3 |
 | Fehler Einspeisung L (Ω) | 0,1 |
 | Fehler Einspeisung N (Ω) |  |
@@ -47,9 +47,9 @@ Hauptschalter.
 
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |
-| G1 | 2 | F | 30 | 25 | nein | nein | 0,05 |  |
-| G2 | ohne | - | - | - | - | - |  |  |
-| G3 | 2 | A | 30 | 25 | nein | nein |  |  |
+| G1 | 2 | F | 30 | 40 | nein | nein | 0,05 |  |
+| G2 | RCBO | A | 30 |   |   |   |  |  |
+| G3 | 2 | A | 30 | 40 | nein | nein |  |  |
 
 ## Stromkreise
 

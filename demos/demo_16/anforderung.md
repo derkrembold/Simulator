@@ -47,7 +47,7 @@ Hauptschalter.
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |
 | G1     | 4        | A       | 30               | 40                | nein     | nein      | 0,05 / 0,1 / 0,08 | 0,04    |
-| G2     | 2        | A       | 30               | 25                | nein     | nein      | 0,12         | 0,06         |
+| G2     | 2        | A       | 30               | 40                | nein     | nein      | 0,12         | 0,06         |
 
 ## Stromkreise
 

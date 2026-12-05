@@ -37,7 +37,7 @@ in einer Gruppe mit RCD.
 | Beschreibung         | Küche: Herdanschlussdose (3-polig), Steckdosen, Licht, Essplatz gemischt, Geschirrspüler mit AFDD |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 40                                                                      |
 | Vorimpedanz (Ω)      | 0,25 |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |
@@ -61,7 +61,7 @@ angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann
 
 | Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) |
 | ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- |
-| SK1        | G1     | Herd                | 5-polige Anschlussdose | 1  | 3       | B        | 16     |       | ja   | 0,1 / 0,2 / 0,15 |              | nein           |
+| SK1        | G1     | Herd                | 5-polige Anschlussdose | 1  | 3       | B        | 20     |       | ja   | 0,1 / 0,2 / 0,15 |              | nein           |
 | SK2        | G1     | Steckdosen Arbeitsplatte | Steckdose | 3          | 1       | B        | 16     | L1    | ja   | 0,2 | 0,1 | nein           |
 | SK3        | G1     | Licht Küche         | Lichtauslass | 2            | 1       | B        | 10     | L2    | ja   |              | 0,1 | nein           |
 | SK4        | G1     | Essplatz            | Steckdose + Lichtauslass | 2 + 1 | 1    | B        | 16     | L3    | ja   | 0,15 |              | nein           |

@@ -58,7 +58,7 @@ Phase bleibt dann leer.
 | SK1        | G1     | Werkstatt | Steckdose + Lichtauslass | 2 + 1           | 1       | B        | 10     | L1    | ja  | 0,1                  |              |
 | SK2        | G1     | Werkstatt | Steckdose + Lichtauslass | 1 + 1           | 1       | B        | 16     | L1    | ja  | 0,2                  |              |
 | SK3        | G2     | Werkstatt | Drehstromsteckdose       | 1            | 3       | C        | 16     |       | ja  | 0,3                  |              |
-| SK4        | G3     | Werkstatt | 5-polige Anschlussdose   | 1            | 3       | C        | 16     |       | ja  | 0,4                  |              |
+| SK4        | G3     | Werkstatt | 5-polige Anschlussdose   | 1            | 3       | C        | 20     |       | ja  | 0,4                  |              |
 
 Fehler L (Ω) / Fehler N (Ω): optionale Fehlerwiderstände, leer = kein Fehler. Weitere Fehlerorte
 (Gruppe, Einspeisung, Vorimpedanz) siehe demos/anforderung_vorlage.md, Abschnitt Fehlerwiderstände.

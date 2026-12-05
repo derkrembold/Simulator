@@ -455,7 +455,9 @@ export function zweiDrittelMangel(fahrplan) {
 // (hatDrehstromEndstelle()); ohne gilt das Rechtsdrehfeld als nicht nötig.
 // `punkte` = erwartete Punkte für Mängel und Beurteilung (erwartetePunkte()).
 // `anlage` = Texte für Anlage und Standort (anlageWerte(), sim-3jr).
-export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), drehstrom = true, punkte = {}, anlage = {} } = {}) {
+// `besichtigung` = aus der Anlage berechnete Soll-Kreuze für Besichtigen
+// (besichtigungSoll(), sim-18i); ein Fahrplan, der den Punkt vorgibt, hat Vorrang.
+export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), drehstrom = true, punkte = {}, anlage = {}, besichtigung = {} } = {}) {
   wurzel.querySelectorAll('.pf-fehler').forEach((el) => el.classList.remove('pf-fehler'));
   let anzahl = 0;
   const markiere = (el) => {
@@ -463,7 +465,7 @@ export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), d
     el.classList.add('pf-fehler');
     anzahl += 1;
   };
-  const kreuzSoll = erwarteteKreuze(fahrplan);
+  const kreuzSoll = { ...besichtigung, ...erwarteteKreuze(fahrplan) };
   // Jedes vorgegebene n.i.O. ist ein Mangel (Regel des Menschen): aus dem
   // Fahrplan (z.B. Prüftaste, sim-iw3; Kabel und Leitungen, sim-frs.2) und
   // die Punkte, die immer n.i.O. sind (Art nio, z.B. Dokumentation).

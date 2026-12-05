@@ -100,7 +100,7 @@
     "name": "Hauptschalter",
     "polig": 3,
     "te": 3,
-    "in": 35,
+    "in": 40,
     "eingang": {
       "leitung": {
         "typ": "H07V-K",

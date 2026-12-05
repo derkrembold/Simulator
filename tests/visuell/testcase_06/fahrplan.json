@@ -3145,7 +3145,7 @@
     },
     {
       "titel": "SK1 L1: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/20A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3166,7 +3166,7 @@
           "funktion": "stelleEin",
           "argumente": [
             "bemessungsstrom",
-            "16A"
+            "20A"
           ],
           "ergebnis": null
         },
@@ -3230,7 +3230,7 @@
           "argumente": [
             "deltaU"
           ],
-          "ergebnis": "ΔU: 2,57%"
+          "ergebnis": "ΔU: 3,22%"
         },
         {
           "funktion": "wechsleAnsicht",
@@ -3241,7 +3241,7 @@
     },
     {
       "titel": "SK1 L1: Überstromschutz (Zs)",
-      "begruendung": "Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (B/16A) am Messgerät einstellen, dann Schleifenimpedanz an der Endstelle 0-0 (L, N und PE der Dose) messen.",
+      "begruendung": "Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (B/20A) am Messgerät einstellen, dann Schleifenimpedanz an der Endstelle 0-0 (L, N und PE der Dose) messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3262,7 +3262,7 @@
           "funktion": "stelleEin",
           "argumente": [
             "bemessungsstrom",
-            "16A"
+            "20A"
           ],
           "ergebnis": null
         },
@@ -3319,7 +3319,7 @@
     },
     {
       "titel": "SK1 L2: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/20A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3340,7 +3340,7 @@
           "funktion": "stelleEin",
           "argumente": [
             "bemessungsstrom",
-            "16A"
+            "20A"
           ],
           "ergebnis": null
         },
@@ -3404,7 +3404,7 @@
           "argumente": [
             "deltaU"
           ],
-          "ergebnis": "ΔU: 3,13%"
+          "ergebnis": "ΔU: 3,91%"
         },
         {
           "funktion": "wechsleAnsicht",
@@ -3415,7 +3415,7 @@
     },
     {
       "titel": "SK1 L2: Überstromschutz (Zs)",
-      "begruendung": "Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (B/16A) am Messgerät einstellen, dann Schleifenimpedanz an der Endstelle 0-0 (L, N und PE der Dose) messen.",
+      "begruendung": "Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (B/20A) am Messgerät einstellen, dann Schleifenimpedanz an der Endstelle 0-0 (L, N und PE der Dose) messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3436,7 +3436,7 @@
           "funktion": "stelleEin",
           "argumente": [
             "bemessungsstrom",
-            "16A"
+            "20A"
           ],
           "ergebnis": null
         },
@@ -3493,7 +3493,7 @@
     },
     {
       "titel": "SK1 L3: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/20A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3514,7 +3514,7 @@
           "funktion": "stelleEin",
           "argumente": [
             "bemessungsstrom",
-            "16A"
+            "20A"
           ],
           "ergebnis": null
         },
@@ -3578,7 +3578,7 @@
           "argumente": [
             "deltaU"
           ],
-          "ergebnis": "ΔU: 2,23%"
+          "ergebnis": "ΔU: 2,78%"
         },
         {
           "funktion": "wechsleAnsicht",
@@ -3589,7 +3589,7 @@
     },
     {
       "titel": "SK1 L3: Überstromschutz (Zs)",
-      "begruendung": "Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (B/16A) am Messgerät einstellen, dann Schleifenimpedanz an der Endstelle 0-0 (L, N und PE der Dose) messen.",
+      "begruendung": "Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (B/20A) am Messgerät einstellen, dann Schleifenimpedanz an der Endstelle 0-0 (L, N und PE der Dose) messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3610,7 +3610,7 @@
           "funktion": "stelleEin",
           "argumente": [
             "bemessungsstrom",
-            "16A"
+            "20A"
           ],
           "ergebnis": null
         },
@@ -3881,7 +3881,7 @@
               "spalte": 9,
               "spaltenName": "Überstromschutz In (A)"
             },
-            "16"
+            "20"
           ],
           "ergebnis": null
         },
@@ -4383,12 +4383,28 @@
     },
     {
       "titel": "Protokoll: Besichtigen ankreuzen",
-      "begruendung": "Unter Besichtigen \"Kabel, Leitungen, Stromschienen\" ankreuzen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²) und jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb); sonst n.i.O.",
+      "begruendung": "Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O. Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O. Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.",
       "schritte": [
         {
           "funktion": "protokollAnkreuzen",
           "argumente": [
+            "Auswahl der Betriebsmittel",
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollAnkreuzen",
+          "argumente": [
             "Kabel, Leitungen, Stromschienen",
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollAnkreuzen",
+          "argumente": [
+            "Schutz- und Überwachungseinrichtungen",
             "i.O."
           ],
           "ergebnis": null
@@ -4411,7 +4427,7 @@
           "funktion": "protokollAnkreuzen",
           "argumente": [
             "Überprüfung Spannungsfall",
-            "i.O."
+            "n.i.O."
           ],
           "ergebnis": null
         },

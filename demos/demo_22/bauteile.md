@@ -13,7 +13,7 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 | L3-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – |
 | N-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – |
 | PE-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – |
-| RCD1 | G1 | A | 30 | 40 | 16 | 2 | nein | nein | 2 | 22 | 18 | 1 |
+| RCD1 | G1 | A | 30 | 63 | 16 | 2 | nein | nein | 2 | 22 | 18 | 1 |
 | LS1 | G1 | B | – | 25 | 16 | 1 | – | – | – | – | – | – |
 | LS2 | G1 | B | – | 16 | 16 | 1 | – | – | – | – | – | – |
 | RCD2 | G2 | A | 30 | 63 | 16 | 4 | nein | nein | 1 | 22 | 18 | 1 |

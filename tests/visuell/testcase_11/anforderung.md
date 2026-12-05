@@ -14,7 +14,7 @@ RCD und LS. Erzeugt mit `node tools/demo_erstellung.js testcase_11`, Regeln sieh
 | Standort (Raum)      | Werkstatt                                                               |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 40                                                                      |
 | Vorimpedanz (Ω)      |                                                                         |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |

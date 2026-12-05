@@ -68,7 +68,7 @@
     "name": "Hauptschalter",
     "polig": 3,
     "te": 3,
-    "in": 35,
+    "in": 40,
     "eingang": {
       "leitung": {
         "typ": "NYM-J",
@@ -149,7 +149,7 @@
               "ls": {
                 "name": "LS1",
                 "char": "B",
-                "in": 16,
+                "in": 20,
                 "polig": 3,
                 "te": 3,
                 "afdd": false,

@@ -51,7 +51,7 @@ const anlageMit = (...stromkreise) => ({ hutschienen: [{ gruppen: [{ stromkreise
 const arten = (befunde) => befunde.map((b) => `${b.sk}:${b.art}`).join(',');
 
 pruefe('Mindestquerschnitt je LS-Nennstrom (Praxistabelle)', () => {
-  erwarteGleich([6, 16, 20, 25, 32, 35, 40, 50, 63].map(mindestquerschnitt).join(), '1.5,1.5,2.5,4,6,10,10,10,16', 'mm²');
+  erwarteGleich([6, 16, 20, 25, 32, 35, 40, 50, 63, 80, 100, 125].map(mindestquerschnitt).join(), '1.5,1.5,2.5,4,6,10,10,10,16,25,35,50', 'mm²');
 });
 
 pruefe('Richtig verdrahteter Stromkreis B16 mit 2,5 mm²: keine Befunde', () => {
@@ -98,6 +98,36 @@ pruefe('Gemeinsames Netz (Gruppen-N, 2,5 mm²) misst sich am größten LS: B16 +
   erwarteGleich(befunde.filter((b) => b.sk === 'SK1').map((b) => b.text).join(), 'N 2,5 mm², bei 25 A mindestens 4 mm²', 'SK1');
 });
 
+// sim-18i: Mindestquerschnitt je Endstelle und Zuleitung.
+pruefe('Leitung zur Herdanschlussdose oder Drehstromsteckdose unter 2,5 mm² (sim-18i)', () => {
+  const sk = stromkreis(1, 16, (k) => { k.endstelle = '5-polige Anschlussdose'; k.leitung.adern.forEach((a) => { a.querschnitt_mm2 = 1.5; }); k.ls.eingang.leitung.adern[0].querschnitt_mm2 = 1.5; k.ls.ausgang.leitung.adern[0].querschnitt_mm2 = 1.5; k.reihenklemmen_eingang.l[0].querschnitt_mm2 = 1.5; k.reihenklemmen_eingang.n.querschnitt_mm2 = 1.5; });
+  erwarteGleich(leitungsBefunde(anlageMit(sk)).map((b) => `${b.ort}: ${b.text}`).join(' / '), 'Leitung zur Endstelle: L1, N, PE 1,5 mm², an dieser Endstelle mindestens 2,5 mm²', 'Befunde');
+  erwarteGleich(leitungsBefunde(anlageMit(stromkreis(1, 16, (k) => { k.endstelle = 'Steckdose'; k.leitung.adern.forEach((a) => { a.querschnitt_mm2 = 1.5; }); }))).length, 0, 'Steckdose 1,5 mm² an B16');
+});
+
+pruefe('Zuleitung unter 16 mm², Ader Einspeiseklemme -> Hauptschalter unter 10 mm² (sim-18i)', () => {
+  const anlage = anlageMit(stromkreis(1, 16));
+  anlage.l_klemme = { eingang: leitung(ader('L1', 'schwarz', 10, 'Z1')), ausgang: leitung(ader('L1', 'schwarz', 6, 'H1')) };
+  anlage.hauptsicherung = { eingang: leitung(ader('L1', 'schwarz', 6, 'H1'), ader('N', 'blau', 10, 'Z2')) };
+  erwarteGleich(leitungsBefunde(anlage).map((b) => `${b.sk} ${b.ort}: ${b.text}`).join(' / '),
+    'Hauptleitung Zuleitung von der Einspeisung: L1, N 10 mm², mindestens 16 mm² / Hauptleitung Einspeiseklemme zum Hauptschalter: L1 6 mm², mindestens 10 mm²', 'Befunde');
+});
+
+pruefe('Zuleitung zum RCD dünner als der Mindestquerschnitt für den RCD-Bemessungsstrom (sim-18i, Review Codex)', () => {
+  const anlage = anlageMit(stromkreis(1, 16));
+  anlage.hutschienen[0].gruppen[0].rcd = { name: 'RCD1', nennstrom_a: 40, eingang: leitung(ader('L1', 'schwarz', 4, 'R1'), ader('N', 'blau', 10, 'R2')) };
+  erwarteGleich(leitungsBefunde(anlage).map((b) => `${b.sk} ${b.ort}: ${b.text}`).join(' / '), 'RCD1 Zuleitung zum RCD: L1 4 mm², bei 40 A mindestens 10 mm²', 'Befunde');
+  anlage.hutschienen[0].gruppen[0].rcd.eingang.leitung.adern[0].querschnitt_mm2 = 10;
+  erwarteGleich(leitungsBefunde(anlage).length, 0, '10 mm² an 40 A');
+  // Zweitreview Codex: verschiedene Querschnitte getrennt gemeldet, 80/100 A aus der Tabelle des Tickets.
+  anlage.hutschienen[0].gruppen[0].rcd.eingang = leitung(ader('L1', 'schwarz', 4, 'R1'), ader('N', 'blau', 6, 'R2'));
+  erwarteGleich(leitungsBefunde(anlage).map((b) => b.text).join(' / '), 'L1 4 mm², bei 40 A mindestens 10 mm² / N 6 mm², bei 40 A mindestens 10 mm²', 'getrennt');
+  for (const [nennstrom, soll] of [[80, '25'], [100, '35']]) {
+    anlage.hutschienen[0].gruppen[0].rcd = { name: 'RCD1', nennstrom_a: nennstrom, eingang: leitung(ader('L1', 'schwarz', 16, 'R1')) };
+    erwarteGleich(leitungsBefunde(anlage).map((b) => b.text).join(), `L1 16 mm², bei ${nennstrom} A mindestens ${soll} mm²`, `${nennstrom} A`);
+  }
+});
+
 pruefe('Bestehende Anlagen außer demo_22 haben keine Befunde', () => {
   const mitBefund = anlagen.filter((p) => path.basename(p) !== 'demo_22' && leitungsBefunde(lies(path.join(p, 'anlage.json'))).length > 0);
   erwarteGleich(mitBefund.map((p) => path.basename(p)).join(), '', 'Anlagen');
@@ -105,8 +135,8 @@ pruefe('Bestehende Anlagen außer demo_22 haben keine Befunde', () => {
 
 pruefe('demo_22: SK1 Querschnitt und N dünner, SK2 Farbe, SK3 Querschnitt', () => {
   const befunde = leitungsBefunde(lies(path.join(ROOT, 'demos', 'demo_22', 'anlage.json')));
-  erwarteGleich([...new Set(befunde.map((b) => `${b.sk}:${b.art}`))].join(), 'SK1:querschnitt,SK1:nDuenner,SK2:farbe,SK3:querschnitt', 'Arten');
-  erwarteGleich(arten(befunde.filter((b) => b.text.startsWith('L1 1,5'))), 'SK3:querschnitt', 'SK3 L1 1,5 mm²');
+  erwarteGleich([...new Set(befunde.map((b) => `${b.sk}:${b.art}`))].join(), 'SK1:querschnitt,SK1:nDuenner,SK2:farbe,SK3:querschnitt,SK3:endstelle', 'Arten');
+  erwarteGleich(arten(befunde.filter((b) => b.text.startsWith('L1 1,5'))), 'SK3:endstelle,SK3:querschnitt', 'SK3 L1 1,5 mm²');
 });
 
 pruefe('Fahrpläne kreuzen Kabel, Leitungen an: n.i.O. genau bei Befunden, sonst i.O.', () => {

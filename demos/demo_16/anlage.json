@@ -809,7 +809,7 @@
             "polig": 2,
             "te": 2,
             "in_ma": 30,
-            "nennstrom_a": 25,
+            "nennstrom_a": 40,
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 2,

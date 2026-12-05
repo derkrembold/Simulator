@@ -38,7 +38,7 @@ in einer Gruppe mit RCD.
 | Beschreibung         | RCD Typ B mit Riso-Elektronik 0,15 MΩ und LS mit AFDD 0,3 MΩ: ohne Abklemmen n.i.O. |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 40                                                                      |
 | Vorimpedanz (Ω)      |                                                                         |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |

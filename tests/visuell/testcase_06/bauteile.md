@@ -10,13 +10,13 @@ Verdrahtung nicht ableitbar sind (Nennstrom, Typ, Charakteristik, ...).
 | Bauteil             | Gruppe | Typ/Charakteristik | Fehlerstrom | Nennstrom | Max. Querschnitt | Pole | Selektiv | Abklemmen | Anzahl LS | tA  | IA  | UB  |
 | -------------------- | ------ | ------------------ | ----------- | --------- | ---------------- | ---- | -------- | --------- | --------- | --- | --- | --- |
 | **Einheit**          |        |                    | mA          | A         | mm²              |      |          |           |           | ms  | mA  | V   |
-| Hauptschalter        | –      | –                  | –           | 35        | 16               | 3    | –        | –         | –         | –   | –   | –   |
+| Hauptschalter        | –      | –                  | –           | 40        | 16               | 3    | –        | –         | –         | –   | –   | –   |
 | L1-Klemme            | –      | –                  | –           | 63        | 16               | –    | –        | –         | –         | –   | –   | –   |
 | L2-Klemme            | –      | –                  | –           | 63        | 16               | –    | –        | –         | –         | –   | –   | –   |
 | L3-Klemme            | –      | –                  | –           | 63        | 16               | –    | –        | –         | –         | –   | –   | –   |
 | N-Klemme             | –      | –                  | –           | 63        | 16               | –    | –        | –         | –         | –   | –   | –   |
 | PE-Klemme            | –      | –                  | –           | 63        | 16               | –    | –        | –         | –         | –   | –   | –   |
-| LS1                  | G1     | B                  | –           | 16        | 16               | 3    | –        | –         | –         | –   | –   | –   |
+| LS1                  | G1     | B                  | –           | 20        | 16               | 3    | –        | –         | –         | –   | –   | –   |
 | Reihenklemme_L1_SK1  | –      | –                  | –           | 16        | 4                | 1    | –        | –         | –         | –   | –   | –   |
 | Reihenklemme_L2_SK1  | –      | –                  | –           | 16        | 4                | 1    | –        | –         | –         | –   | –   | –   |
 | Reihenklemme_L3_SK1  | –      | –                  | –           | 16        | 4                | 1    | –        | –         | –         | –   | –   | –   |

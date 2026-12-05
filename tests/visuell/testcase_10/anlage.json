@@ -149,7 +149,7 @@
     "name": "Hauptschalter",
     "polig": 3,
     "te": 3,
-    "in": 35,
+    "in": 63,
     "eingang": {
       "leitung": {
         "typ": "H07V-K",
@@ -157,21 +157,21 @@
           {
             "funktion": "L1",
             "farbe": "schwarz",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N6"
           },
           {
             "funktion": "L2",
             "farbe": "braun",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N7"
           },
           {
             "funktion": "L3",
             "farbe": "grau",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N8"
           }
@@ -185,21 +185,21 @@
           {
             "funktion": "L1",
             "farbe": "schwarz",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N9"
           },
           {
             "funktion": "L2",
             "farbe": "braun",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N10"
           },
           {
             "funktion": "L3",
             "farbe": "grau",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N11"
           }
@@ -237,14 +237,14 @@
                   {
                     "funktion": "L2",
                     "farbe": "braun",
-                    "querschnitt_mm2": 10,
+                    "querschnitt_mm2": 16,
                     "kabeltyp": "H07V-K",
                     "netz": "N10"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
-                    "querschnitt_mm2": 10,
+                    "querschnitt_mm2": 16,
                     "kabeltyp": "H07V-K",
                     "netz": "N12"
                   }
@@ -537,7 +537,7 @@
             "polig": 4,
             "te": 4,
             "in_ma": 30,
-            "nennstrom_a": 40,
+            "nennstrom_a": 63,
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 3,
@@ -554,28 +554,28 @@
                   {
                     "funktion": "L1",
                     "farbe": "schwarz",
-                    "querschnitt_mm2": 10,
+                    "querschnitt_mm2": 16,
                     "kabeltyp": "H07V-K",
                     "netz": "N9"
                   },
                   {
                     "funktion": "L2",
                     "farbe": "braun",
-                    "querschnitt_mm2": 10,
+                    "querschnitt_mm2": 16,
                     "kabeltyp": "H07V-K",
                     "netz": "N10"
                   },
                   {
                     "funktion": "L3",
                     "farbe": "grau",
-                    "querschnitt_mm2": 10,
+                    "querschnitt_mm2": 16,
                     "kabeltyp": "H07V-K",
                     "netz": "N11"
                   },
                   {
                     "funktion": "N",
                     "farbe": "blau",
-                    "querschnitt_mm2": 10,
+                    "querschnitt_mm2": 16,
                     "kabeltyp": "H07V-K",
                     "netz": "N12"
                   }
@@ -1086,7 +1086,7 @@
           {
             "funktion": "N",
             "farbe": "blau",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N12"
           }
@@ -1119,7 +1119,7 @@
           {
             "funktion": "L1",
             "farbe": "schwarz",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N6"
           }
@@ -1152,7 +1152,7 @@
           {
             "funktion": "L2",
             "farbe": "braun",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N7"
           }
@@ -1185,7 +1185,7 @@
           {
             "funktion": "L3",
             "farbe": "grau",
-            "querschnitt_mm2": 10,
+            "querschnitt_mm2": 16,
             "kabeltyp": "H07V-K",
             "netz": "N8"
           }

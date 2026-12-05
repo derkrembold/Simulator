@@ -10,7 +10,7 @@ Verdrahtung nicht ableitbar sind.
 | Bauteil             | Gruppe | Typ/Charakteristik | Fehlerstrom | Nennstrom | Max. Querschnitt | Pole | Selektiv | Abklemmen | Anzahl LS | tA  | IA  | UB  |
 | -------------------- | ------ | ------------------- | ----------- | --------- | ----------------- | ---- | -------- | --------- | --------- | --- | --- | --- |
 | **Einheit**          |        |                     | mA          | A         | mm²               |      |          |           |           | ms  | mA  | V   |
-| Hauptschalter        | –      | –                   | –           | 25        | 16                | 2    | –        | –         | –         | –   | –   | –   |
+| Hauptschalter        | –      | –                   | –           | 40        | 16                | 2    | –        | –         | –         | –   | –   | –   |
 | L-Klemme             | –      | –                   | –           | 63        | 16                | –    | –        | –         | –         | –   | –   | –   |
 | N-Klemme             | –      | –                   | –           | 63        | 16                | –    | –        | –         | –         | –   | –   | –   |
 | PE-Klemme            | –      | –                   | –           | 63        | 16                | –    | –        | –         | –         | –   | –   | –   |

@@ -8,6 +8,7 @@ import { HandyView } from '../view/handy.js';
 import { fuehreSchrittAus } from './fahrplan_ausfuehrung.js';
 import { pruefeProtokoll } from './protokoll_check.js';
 import { hatDrehstromEndstelle, erwartetePunkte, anlageWerte } from '../model/protokoll_soll.js';
+import { besichtigungSoll } from '../model/besichtigungsregeln.js';
 import { berechneSpannungsfall } from '../model/spannungsfall.js';
 import { Popup } from '../view/popup.js';
 import { findePfad, findeErreichbareKanten, berechneWiderstand, istSpannungFuehrend, berechneErsatzwiderstand, peKnoten } from '../model/pfad.js';
@@ -1786,7 +1787,7 @@ async function start() {
         renderHandy(handyHoehe);
       },
       onCheckPruefenKlick: () => {
-        checkErgebnis = pruefeProtokoll(protokollContainer, { fahrplan, drehstrom: hatDrehstromEndstelle(anlage), punkte: erwartetePunkte(anlage), anlage: anlageWerte(anlage) });
+        checkErgebnis = pruefeProtokoll(protokollContainer, { fahrplan, drehstrom: hatDrehstromEndstelle(anlage), punkte: erwartetePunkte(anlage), anlage: anlageWerte(anlage), besichtigung: besichtigungSoll(anlage) });
         renderHandy(handyHoehe);
       },
       onTimerIconKlick: () => {

@@ -78,7 +78,7 @@ Anlage hat einen Mangel. Die Messung mit dem Messgerät bleibt normal. Passend d
 
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |
-| G1     | 2        | A       | 30               | 40                | nein     | nein      |              |              |
+| G1     | 2        | A       | 30               | 63                | nein     | nein      |              |              |
 | G2     | 4        | A       | 30               | 63                | nein     | nein      |              |              |
 
 ## Stromkreise

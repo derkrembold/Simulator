@@ -368,6 +368,28 @@ async function main() {
     await page.close();
   });
 
+  // sim-18i (Review Codex): Ohne Fahrplan-Vorgabe kommt das Soll für die drei
+  // berechneten Besichtigen-Punkte aus der Anlage (besichtigungSoll()). Ein
+  // n.i.O. aus der Anlage macht ein i.O.-Kreuz rot.
+  await pruefe('Check ohne Fahrplan-Vorgabe: Soll für Auswahl der Betriebsmittel aus der Anlage, i.O. statt n.i.O. rot (sim-18i)', async () => {
+    const page = await neueSeite();
+    await fuelleRichtig(page);
+    const rot = await page.evaluate(async () => {
+      const { pruefeProtokoll } = await import('/controller/protokoll_check.js');
+      const fahrplan = await (await fetch('/tests/visuell/testcase_05/fahrplan.json')).json();
+      for (const a of fahrplan.abschnitte) a.schritte = a.schritte.filter((s) => !(s.funktion === 'protokollAnkreuzen' && s.argumente[0] === 'Auswahl der Betriebsmittel'));
+      const zeile = [...document.querySelectorAll('#protokoll .pf-tabelle tr')].find((x) => x.cells[0]?.textContent === 'Auswahl der Betriebsmittel');
+      const ergebnis = [];
+      ergebnis.push(pruefeProtokoll(document.getElementById('protokoll'), { fahrplan }).anzahl);
+      ergebnis.push(pruefeProtokoll(document.getElementById('protokoll'), { fahrplan, besichtigung: { 'Auswahl der Betriebsmittel': 'n.i.O.' } }).anzahl);
+      zeile.querySelectorAll('.pf-cb').forEach((cb) => cb.click());
+      ergebnis.push(pruefeProtokoll(document.getElementById('protokoll'), { fahrplan, besichtigung: { 'Auswahl der Betriebsmittel': 'n.i.O.' } }).anzahl);
+      return ergebnis.join();
+    });
+    erwarteGleich(rot, '0,2,0', 'ohne Soll, Soll n.i.O. mit i.O.-Kreuz, Soll n.i.O. mit n.i.O.-Kreuz');
+    await page.close();
+  });
+
   // sim-iw3: Sagt der Fahrplan FI-Schutzschalter (RCD) n.i.O. (defekte
   // Prüftaste), ist n.i.O. mit "Mängel festgestellt" und Plakette "Nein"
   // richtig.

@@ -20,13 +20,13 @@
 * Betreiber - Stuttgart Netze GmbH (zuständiger Verteilnetzbetreiber für die Krefelder Straße 12); Stadtwerke Stuttgart ist auch richtig
 
 ## Besichtigen
-* Auswahl der Betriebsmittel - kreuz muss stehen
+* Auswahl der Betriebsmittel - i.O. oder n.i.O. wie im Fahrplan (aus der Anlage berechnet, sim-frs.2/sim-18i)
 * Trenn- und Schaltgeräte - kreuz muss stehen
-* Kabel, Leitungen, Stromschienen - kreuz muss stehen
+* Kabel, Leitungen, Stromschienen - i.O. oder n.i.O. wie im Fahrplan (aus der Anlage berechnet, sim-frs.2/sim-18i)
 * Kennzeichnung Stromkreis / Betriebsmittel - n.i.o
 * Kennzeichnung N- und PE-Leiter -n.i.o
 * Leiterverbindungen - kreuz muss stehen
-* Schutz- und Überwachungseinrichtungen - kreuz muss stehen
+* Schutz- und Überwachungseinrichtungen - i.O. oder n.i.O. wie im Fahrplan (aus der Anlage berechnet, sim-frs.2/sim-18i)
 * Basisschutz (Schutz gegen direktes Berühren) - kreuz muss stehen
 * Zugänglichkeit - kreuz muss stehen
 * Schutzpotentialausgleich - kreuz muss stehen

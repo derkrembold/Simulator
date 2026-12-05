@@ -33,7 +33,7 @@ RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE.
 | Beschreibung       | 3-poliger Hauptschalter, 2 RCD (2-polig), 4 LS (Steckdosen, Licht, Herdanschlussdose) |
 | Netzform           | TN-S                                                                                  |
 | Hauptschalter Pole | 3                                                                                     |
-| Hauptschalter (A)  | 35                                                                                    |
+| Hauptschalter (A)  | 40                                                                                    |
 
 ## Gruppen
 
@@ -58,7 +58,7 @@ Phase bleibt dann leer.
 | SK1        | G1     | Kueche | Steckdose + Lichtauslass | 1 + 1        | 1       | B        | 16     | L1    | ja   | 0,1                  |              |
 | SK2        | G2     | Kueche | Lichtauslass + Steckdose | 1 + 1        | 1       | B        | 10     | L2    | ja   | 0,2                  |              |
 | SK3        | G2     | Kueche | Steckdose                | 2            | 1       | B        | 10     | L2    | ja   | 0,15                 |              |
-| SK4        | G3     | Kueche | 5-polige Anschlussdose   | 1            | 3       | B        | 16     |       | nein | 0,3                  |              |
+| SK4        | G3     | Kueche | 5-polige Anschlussdose   | 1            | 3       | B        | 20     |       | nein | 0,3                  |              |
 
 
 Fehler L (Ω) / Fehler N (Ω): optionale Fehlerwiderstände, leer = kein Fehler. Weitere Fehlerorte

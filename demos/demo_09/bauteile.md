@@ -18,7 +18,7 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 | LS2 | G1 | B | – | 16 | 16 | 1 | – | – | – | – | – | – | – | – |
 | RCD2 | G2 | B | 30 | 40 | 16 | 4 | nein | nein | 1 | 22 | 18 | 1 | 25 | 58 |
 | LS3 | G2 | C | – | 16 | 16 | 3 | – | – | – | – | – | – | – | – |
-| LS4 | G3 | C | – | 16 | 16 | 3 | – | – | – | – | – | – | – | – |
+| LS4 | G3 | C | – | 20 | 16 | 3 | – | – | – | – | – | – | – | – |
 | Reihenklemme_L_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – | – |
 | Reihenklemme_N_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – | – |
 | Reihenklemme_PE_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – | – |

@@ -56,7 +56,7 @@ Hutschiene dieses Netz stammt.
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Quelle** | H1 | H1 | H1 | H1 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 |
 | **Farbe** | schwarz | braun | grau | blau | blau | schwarz | braun | grau | schwarz | braun | grau | schwarz | braun | grau | schwarz | braun | grau | blau | braun | braun | blau |
-| **Querschnitt (mm²)** | 10 | 10 | 10 | 10 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
+| **Querschnitt (mm²)** | 10 | 10 | 10 | 10 | 4 | 4 | 4 | 4 | 2.5 | 1.5 | 2.5 | 4 | 4 | 4 | 2.5 | 1.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
 | **Kabeltyp** | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K |
 | RCD1.i1 | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | RCD1.i2 |  | L2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -96,7 +96,7 @@ Hutschiene dieses Netz stammt.
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Quelle** | H1 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H2 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 | H3 |
 | **Farbe** | gn-ge | blau | schwarz | braun | grau | schwarz | braun | grau | braun | blau | blank | schwarz | braun | grau | blau | gn-ge | schwarz | blau | gn-ge | braun | blau | gn-ge | grau | blau | gn-ge | braun | blau | gn-ge |
-| **Querschnitt (mm²)** | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 2.5 | 2.5 | 2.5 | 16 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 1.5 | 1.5 | 1.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
+| **Querschnitt (mm²)** | 2.5 | 4 | 4 | 4 | 4 | 2.5 | 1.5 | 2.5 | 2.5 | 2.5 | 16 | 4 | 4 | 4 | 4 | 4 | 2.5 | 2.5 | 2.5 | 1.5 | 1.5 | 1.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 | 2.5 |
 | **Kabeltyp** | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | H07V-K | – | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J | NYM-J |
 | Reihenklemme_L1_SK1.i1 |  |  | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Reihenklemme_L1_SK1.o1 |  |  |  |  |  |  |  |  |  |  |  | L1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |

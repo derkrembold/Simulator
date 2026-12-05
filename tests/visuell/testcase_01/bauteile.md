@@ -10,7 +10,7 @@ Verdrahtung nicht ableitbar sind (Nennstrom, Typ, Charakteristik, ...).
 | Bauteil             | Gruppe | Typ/Charakteristik | Fehlerstrom | Nennstrom | Max. Querschnitt | Pole | Selektiv | Abklemmen | Anzahl LS | tA   | IA   | UB  |
 | ------------------- | ------ | ------------------ | ----------- | --------- | ---------------- | ---- | -------- | --------- | --------- | ---- | ---- | --- |
 | **Einheit**         |        |                    | mA          | A         | mm²              |      |          |           |           | ms   | mA   | V   |
-| Leistungsschalter   | –      | –                  | –           | 25        | 35               | 2    | –        | –         | –         | –    | –    | –   |
+| Leistungsschalter   | –      | –                  | –           | 40        | 35               | 2    | –        | –         | –         | –    | –    | –   |
 | PE-Klemme           | –      | –                  | –           | 63        | 16               | –    | –        | –         | –         | –    | –    | –   |
 | RCD1                | G1     | A                  | 30          | 40        | 16               | 2    | nein     | nein      | 2         | 22   | 18   | 1   |
 | LS1                 | G1     | B                  | –           | 16        | 16               | 1    | –        | –         | –         | –    | –    | –   |

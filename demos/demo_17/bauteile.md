@@ -7,14 +7,14 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 | Bauteil | Gruppe | Typ/Charakteristik | Fehlerstrom | Nennstrom | Max. Querschnitt | Pole | Selektiv | Abklemmen | Anzahl LS | tA | IA | UB | AFDD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | **Einheit** |  |  | mA | A | mm² |  |  |  |  | ms | mA | V | – |
-| Hauptschalter | – | – | – | 35 | 16 | 3 | – | – | – | – | – | – | – |
+| Hauptschalter | – | – | – | 40 | 16 | 3 | – | – | – | – | – | – | – |
 | L1-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – | – |
 | L2-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – | – |
 | L3-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – | – |
 | N-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – | – |
 | PE-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – | – |
 | RCD1 | G1 | A | 30 | 40 | 16 | 4 | nein | nein | 4 | 22 | 18 | 1 | – |
-| LS1 | G1 | B | – | 16 | 16 | 3 | – | – | – | – | – | – | – |
+| LS1 | G1 | B | – | 20 | 16 | 3 | – | – | – | – | – | – | – |
 | LS2 | G1 | B | – | 16 | 16 | 1 | – | – | – | – | – | – | – |
 | LS3 | G1 | B | – | 10 | 16 | 1 | – | – | – | – | – | – | – |
 | LS4 | G1 | B | – | 16 | 16 | 1 | – | – | – | – | – | – | – |

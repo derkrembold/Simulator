@@ -37,7 +37,7 @@ in einer Gruppe mit RCD.
 | Beschreibung         | AFDD: RCD (2-polig) mit LS mit AFDD und normalem LS, RCD (4-polig) mit zwei AFDD-LS und einem LS |
 | Netzform             | TN-S                                                                    |
 | Hauptschalter Pole   | 3                                                                       |
-| Hauptschalter (A)    | 35                                                                      |
+| Hauptschalter (A)    | 40                                                                      |
 | Vorimpedanz (Ω)      |                                                                         |
 | Fehler Einspeisung L (Ω) |                                                                     |
 | Fehler Einspeisung N (Ω) |                                                                     |

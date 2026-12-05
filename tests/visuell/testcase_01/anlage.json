@@ -68,7 +68,7 @@
     "name": "Leistungsschalter",
     "polig": 2,
     "te": 2,
-    "in": 25,
+    "in": 40,
     "eingang": {
       "leitung": {
         "typ": "NYM-J",

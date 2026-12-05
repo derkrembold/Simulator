@@ -22,6 +22,7 @@ const { erstelleRekorder } = require('./fahrplan_rekorder.js');
 const basis = require('./messgeraet_steuerung.js');
 const { bewerteAbschaltung } = require('../model/abschaltbedingung.js');
 const { leitungsBefunde } = require('../model/leitungsregeln.js');
+const { betriebsmittelBefunde, schutzBefunde } = require('../model/besichtigungsregeln.js');
 const messgeraet = erstelleRekorder(basis);
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
@@ -1236,18 +1237,33 @@ async function berechneProtokoll(testcase) {
   if (phasenfolgen.length > 0) {
     erprobenPunkte.push({ punkt: 'Rechtsdrehfeld (Drehstromsteckdosen)', ergebnis: phasenfolgen.every((f) => f === '1.2.3.') ? 'i.O.' : 'n.i.O.' });
   }
-  // Besichtigen "Kabel, Leitungen, Stromschienen" (sim-frs.2): n.i.O., wenn
-  // eine Regel aus model/leitungsregeln.js verletzt ist, sonst i.O.
+  // Besichtigen "Kabel, Leitungen, Stromschienen" (sim-frs.2, sim-18i),
+  // "Auswahl der Betriebsmittel" und "Schutz- und Überwachungseinrichtungen"
+  // (sim-18i): n.i.O., wenn eine Regel aus model/leitungsregeln.js bzw.
+  // model/besichtigungsregeln.js verletzt ist, sonst i.O.
   const befunde = leitungsBefunde(anlage);
-  const besichtigenPunkte = [{ punkt: 'Kabel, Leitungen, Stromschienen', ergebnis: befunde.length > 0 ? 'n.i.O.' : 'i.O.' }];
+  const auswahl = betriebsmittelBefunde(anlage);
+  const schutz = schutzBefunde(anlage);
+  const besichtigt = (liste) => (liste.length > 0 ? 'n.i.O.' : 'i.O.');
+  const besichtigenPunkte = [
+    { punkt: 'Auswahl der Betriebsmittel', ergebnis: besichtigt(auswahl) },
+    { punkt: 'Kabel, Leitungen, Stromschienen', ergebnis: besichtigt(befunde) },
+    { punkt: 'Schutz- und Überwachungseinrichtungen', ergebnis: besichtigt(schutz) }
+  ];
   const lsVon = new Map(stromkreise.map(({ sk }) => [sk.bezeichnung, nummern.get(sk.ls.name)]));
-  const befundTexte = befunde.map((b) => `${lsVon.get(b.sk)} ${b.ort}: ${b.text}`);
+  const befundTexte = befunde.map((b) => `${lsVon.get(b.sk) ?? nummern.get(b.sk) ?? b.sk} ${b.ort}: ${b.text}`);
+  const geraetTexte = (liste) => liste.map((b) => `${nummern.get(b.geraet) ?? b.geraet} ${b.text}`);
+  for (const text of geraetTexte(auswahl)) console.log('Auswahl der Betriebsmittel:', text);
+  for (const text of geraetTexte(schutz)) console.log('Schutz- und Überwachungseinrichtungen:', text);
   for (const text of befundTexte) console.log('Kabel und Leitungen:', text);
   if (befunde.length > 0 && !leitungsMangelGenannt(anlage)) {
     console.log('Hinweis Kabel und Leitungen: n.i.O., aber kein Mängel-Punkt nennt Kabel, Leitung, Ader, Querschnitt oder Verdrahtung. Mängel-Punkt (z.B. Kabel und Leitungen) in anforderung.md eintragen?');
   }
+  const hier = (texte) => (texte.length > 0 ? ` Hier n.i.O.: ${texte.join('; ')}.` : '');
   await kreuzeAn(testcase, 'Protokoll: Besichtigen ankreuzen',
-    `Unter Besichtigen "Kabel, Leitungen, Stromschienen" ankreuzen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²) und jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb); sonst n.i.O.${befundTexte.length > 0 ? ` Hier n.i.O.: ${befundTexte.join('; ')}.` : ''}`,
+    `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O.${hier(geraetTexte(auswahl))} `
+    + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O.${hier(befundTexte)} `
+    + `Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.${hier(geraetTexte(schutz))}`,
     besichtigenPunkte);
 
   if (erprobenPunkte.length > 0) {
@@ -1265,7 +1281,7 @@ async function berechneProtokoll(testcase) {
     }))
   ];
 
-  return { anlage, zeilen, besichtigenPunkte, befunde, erprobenPunkte, ergebnisse, einspeisung, zuordnung, protokollEintraege, zref, hauptleitungZs, hutschienenRpe, zweiDrittel, rcdZeilen, pruefTasten };
+  return { anlage, zeilen, besichtigenPunkte, befunde, auswahl, schutz, erprobenPunkte, ergebnisse, einspeisung, zuordnung, protokollEintraege, zref, hauptleitungZs, hutschienenRpe, zweiDrittel, rcdZeilen, pruefTasten };
 }
 
 async function main() {

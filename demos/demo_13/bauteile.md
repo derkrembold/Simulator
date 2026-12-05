@@ -4,33 +4,33 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Bauteile
 
-| Bauteil | Gruppe | Typ/Charakteristik | Fehlerstrom | Nennstrom | Max. Querschnitt | Pole | Selektiv | Abklemmen | Anzahl LS | tA | IA | UB |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Einheit** |  |  | mA | A | mm² |  |  |  |  | ms | mA | V |
-| Hauptschalter | – | – | – | 32 | 16 | 2 | – | – | – | – | – | – |
-| PE-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – |
-| RCD1 | G1 | F | 30 | 25 | 16 | 2 | nein | nein | 2 | 22 | 18 | 1 |
-| LS1 | G1 | B | – | 16 | 16 | 1 | – | – | – | – | – | – |
-| LS2 | G1 | B | – | 10 | 16 | 1 | – | – | – | – | – | – |
-| LS3 | G2 | C | – | 16 | 16 | 1 | – | – | – | – | – | – |
-| RCD2 | G3 | A | 30 | 25 | 16 | 2 | nein | nein | 2 | 22 | 18 | 1 |
-| LS4 | G3 | B | – | 10 | 16 | 1 | – | – | – | – | – | – |
-| LS5 | G3 | B | – | 16 | 16 | 1 | – | – | – | – | – | – |
-| Reihenklemme_L_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_N_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_PE_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_L_SK2 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_N_SK2 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_PE_SK2 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_L_SK3 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_N_SK3 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_PE_SK3 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_L_SK4 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_N_SK4 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_PE_SK4 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_L_SK5 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_N_SK5 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
-| Reihenklemme_PE_SK5 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – |
+| Bauteil | Gruppe | Typ/Charakteristik | Fehlerstrom | Nennstrom | Max. Querschnitt | Pole | Selektiv | Abklemmen | Anzahl LS | tA | IA | UB | RCBO |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Einheit** |  |  | mA | A | mm² |  |  |  |  | ms | mA | V | – |
+| Hauptschalter | – | – | – | 40 | 16 | 2 | – | – | – | – | – | – | – |
+| PE-Klemme | – | – | – | 63 | 16 | – | – | – | – | – | – | – | – |
+| RCD1 | G1 | F | 30 | 40 | 16 | 2 | nein | nein | 2 | 22 | 18 | 1 | – |
+| LS1 | G1 | B | – | 16 | 16 | 1 | – | – | – | – | – | – | – |
+| LS2 | G1 | B | – | 10 | 16 | 1 | – | – | – | – | – | – | – |
+| LS3 | G2 | C | 30 | 16 | 16 | 2 | – | – | – | 22 | 18 | 1 | A |
+| RCD2 | G3 | A | 30 | 40 | 16 | 2 | nein | nein | 2 | 22 | 18 | 1 | – |
+| LS4 | G3 | B | – | 10 | 16 | 1 | – | – | – | – | – | – | – |
+| LS5 | G3 | B | – | 16 | 16 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_L_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_N_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_PE_SK1 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_L_SK2 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_N_SK2 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_PE_SK2 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_L_SK3 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_N_SK3 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_PE_SK3 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_L_SK4 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_N_SK4 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_PE_SK4 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_L_SK5 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_N_SK5 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
+| Reihenklemme_PE_SK5 | – | – | – | 16 | 4 | 1 | – | – | – | – | – | – | – |
 
 ## Stromkreise
 

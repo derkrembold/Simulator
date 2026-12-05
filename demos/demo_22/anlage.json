@@ -154,7 +154,7 @@
             "polig": 2,
             "te": 2,
             "in_ma": 30,
-            "nennstrom_a": 40,
+            "nennstrom_a": 63,
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 2,

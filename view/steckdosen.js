@@ -230,6 +230,8 @@ const ADERPUNKT_RAND = { stroke: '#555555', 'stroke-width': 0.7 };
 // <defs> angelegt (siehe SteckdosenView.render()).
 const TIEFE_VERLAUF_ID = 'dose-tiefe';
 const TIEFE_SCHATTEN = { fill: 'none', stroke: '#b0b0b0', 'stroke-width': 2 };
+const CEE_KRAGEN_ID = 'cee-kragen';
+const CEE_INNEN_ID = 'cee-innen';
 function legeTiefenVerlaufAn(svg) {
   const defs = svgEl('defs', {});
   const verlauf = svgEl('radialGradient', { id: TIEFE_VERLAUF_ID, cx: '50%', cy: '50%', r: '50%' });
@@ -243,6 +245,17 @@ function legeTiefenVerlaufAn(svg) {
   mulde.appendChild(svgEl('stop', { offset: '68%', 'stop-color': '#f1f4f8' }));
   mulde.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#dce2ea' }));
   defs.appendChild(mulde);
+
+  const ceeKragen = svgEl('radialGradient', { id: CEE_KRAGEN_ID, cx: '50%', cy: '50%', r: '50%' });
+  ceeKragen.appendChild(svgEl('stop', { offset: '72%', 'stop-color': '#e04242' }));
+  ceeKragen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#bf2c2c' }));
+  defs.appendChild(ceeKragen);
+
+  const ceeInnen = svgEl('radialGradient', { id: CEE_INNEN_ID, cx: '50%', cy: '50%', r: '50%' });
+  ceeInnen.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#ef6b67' }));
+  ceeInnen.appendChild(svgEl('stop', { offset: '75%', 'stop-color': '#e3524e' }));
+  ceeInnen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#c93b37' }));
+  defs.appendChild(ceeInnen);
 
   svg.appendChild(defs);
 }
@@ -330,26 +343,44 @@ const DREHSTROM_KONTAKTE = [
 function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
-  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_AUSSEN * MM, fill: '#ff0000', stroke: '#000000', 'stroke-width': 1.05648 }));
-  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_SCHWARZ * MM, fill: '#1a1a1a' }));
-  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_INNEN * MM, fill: '#ff5555' }));
+  const aussenR = DREHSTROM_R_AUSSEN * MM;
+  const innenR = DREHSTROM_R_INNEN * MM;
+  // Zarter Gehäuseschatten hinter dem CEE-Kragen.
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx + 1.5, cy + 2, aussenR),
+    fill: 'rgba(15, 23, 42, 0.14)', 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('circle', { cx, cy, r: aussenR, fill: `url(#${CEE_KRAGEN_ID})`, stroke: '#451212', 'stroke-width': 1.2 }));
+  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_SCHWARZ * MM, fill: '#27272a', stroke: '#18181b', 'stroke-width': 1 }));
+  g.appendChild(svgEl('circle', { cx, cy, r: innenR, fill: `url(#${CEE_INNEN_ID})`, stroke: '#18181b', 'stroke-width': 1 }));
+  // Dezenter Innenschatten im Kontaktfeld für Mulden-Tiefe.
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx, cy, innenR - 1.5),
+    fill: 'none', stroke: 'rgba(0, 0, 0, 0.2)', 'stroke-width': 2.5, 'pointer-events': 'none'
+  }));
 
-  // Führungsnase unten (Keying): schwarzer Halbkreis.
+  // Führungsnase unten (Keying): dunkler Halbkreis.
   const naseStartX = cx + DREHSTROM_NASE_START_DX * MM, naseStartY = cy + DREHSTROM_NASE_START_DY * MM;
   g.appendChild(svgEl('path', {
     d: `M ${naseStartX} ${naseStartY} a ${DREHSTROM_NASE_R * MM} ${DREHSTROM_NASE_R * MM} 0 0 1 ${-DREHSTROM_NASE_BREITE * MM} 0 z`,
-    fill: '#000000', stroke: '#000000', 'stroke-width': 1.05648
+    fill: '#18181b', stroke: '#09090b', 'stroke-width': 1
   }));
 
-  // Mittlerer Punkt: rein dekorativ, keine Funktion.
-  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_MITTE * MM, fill: '#800000', stroke: '#000000', 'stroke-width': 1.05648 }));
+  // Mittlerer Punkt: rein dekorativ, keine Funktion (fill="#800000" für Test-Selector beibehalten).
+  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_MITTE * MM, fill: '#800000', stroke: '#3f0d0d', 'stroke-width': 1.1 }));
 
-  // 5 funktionale Kontakte: dunkelroter Ring + grauer Klickpunkt (r=2mm,
-  // derselbe reale Radius wie die Reihenklemmen-Schraube).
+  // 5 funktionale Kontakte: dunkelroter Buchsenring (#800000), heller
+  // metallischer Kontaktring für klare Sichtbarkeit, plus grauer Klickpunkt
+  // (r=2mm, derselbe reale Radius wie die Reihenklemmen-Schraube).
   for (const { funktion, dx, dy } of DREHSTROM_KONTAKTE) {
     const kx = cx + dx * MM, ky = cy + dy * MM;
-    g.appendChild(svgEl('circle', { cx: kx, cy: ky, r: DREHSTROM_R_KONTAKTRING * MM, fill: '#800000', stroke: '#000000', 'stroke-width': 1.05648 }));
+    g.appendChild(svgEl('circle', { cx: kx, cy: ky, r: DREHSTROM_R_KONTAKTRING * MM, fill: '#800000', stroke: '#3f0d0d', 'stroke-width': 1.1 }));
+    g.appendChild(svgEl('path', {
+      d: kreisPfad(kx, ky, 2.75 * MM),
+      fill: 'none', stroke: '#e2e8f0', 'stroke-width': 1.5, 'pointer-events': 'none'
+    }));
     g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: 2 * MM, fill: '#666666' }), findeAder(adern, funktion), onSchraubeKlick));
+    zeichnePruefbuchsenRand(g, kx, ky, 2 * MM);
   }
 
   svg.appendChild(g);

@@ -172,27 +172,32 @@ function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
 // --- Anschlussdose mit drei Steckklemmen (Vorlage:
 // docs/referenz/anschlussdose_vorlage.svg) - für Lichtauslass-Endstellen. ---
 
+// Lichtanschlussdose: Klemmen gegenüber der Vorlage skaliert (sim-ulo), damit sie
+// deutlich größer als bisher bleiben, aber kompakter als in der Herdanschlussdose.
+const BLOCK_SKALIERUNG = 1.28;
 const BLOCK_RADIUS_MM = 15.369092; // Abstand jeder Steckklemme vom Dosen-Zentrum
-const BLOCK_BOX_W = 14.333682, BLOCK_BOX_H = 7.000174;
-const BLOCK_GREY_DX = -3.147765, BLOCK_GREY_DY = 0.044551; // Messspitzen-Kontakt (grau)
-const BLOCK_COLOR_DX = 3.09518, BLOCK_COLOR_DY = 0.182761; // Funktions-Kennzeichnung
-const BLOCK_CAP_W = 5.666803, BLOCK_CAP_H = 1.500032;
-const BLOCK_CAP1_DX = -3.66705, BLOCK_CAP1_DY = -4.250347;
-const BLOCK_CAP2_DX = 3.30435, BLOCK_CAP2_DY = -4.250347;
+const BLOCK_BOX_W = 14.333682 * BLOCK_SKALIERUNG, BLOCK_BOX_H = 7.000174 * BLOCK_SKALIERUNG;
+const BLOCK_GREY_DX = -3.147765 * BLOCK_SKALIERUNG, BLOCK_GREY_DY = 0.044551 * BLOCK_SKALIERUNG; // Messspitzen-Kontakt (grau)
+const BLOCK_COLOR_DX = 3.09518 * BLOCK_SKALIERUNG, BLOCK_COLOR_DY = 0.182761 * BLOCK_SKALIERUNG; // Funktions-Kennzeichnung
+const BLOCK_CAP_W = 5.666803 * BLOCK_SKALIERUNG, BLOCK_CAP_H = 1.500032 * BLOCK_SKALIERUNG;
+const BLOCK_CAP1_DX = -3.66705 * BLOCK_SKALIERUNG, BLOCK_CAP1_DY = -4.250347 * BLOCK_SKALIERUNG;
+const BLOCK_CAP2_DX = 3.30435 * BLOCK_SKALIERUNG, BLOCK_CAP2_DY = -4.250347 * BLOCK_SKALIERUNG;
 
-// Farbtabelle für den Ader-Kennzeichnungspunkt auf Wago-Klemmen (sim-frs.3).
-// Hex-Werte entsprechen den bisherigen Klemmenfarben (blau/grün/schwarz/braun/grau),
-// ergänzt um weitere Aderfarben wie in view/popup.js.
+const WAGO_GNGE_ID = 'wago-gnge';
+
+// Farbtabelle für den Ader-Kennzeichnungspunkt auf Wago-Klemmen (sim-frs.3, sim-ulo).
+// Kräftige, an view/popup.js angelehnte Aderfarben; Grau (#7c8594) hebt sich klar
+// vom #d2d2d2-Gehäuse ab und unterscheidet sich von #666666 der Messkontakte.
 const ADER_FARBEN = {
-  schwarz: '#000000',
-  blau: '#0000ff',
-  'gn-ge': '#44aa00',
-  'grün-gelb': '#44aa00',
-  'gruen-gelb': '#44aa00',
-  'grün': '#44aa00',
-  gruen: '#44aa00',
-  braun: '#806600',
-  grau: '#b3b3b3',
+  schwarz: '#111111',
+  blau: '#2563eb',
+  'gn-ge': `url(#${WAGO_GNGE_ID})`,
+  'grün-gelb': `url(#${WAGO_GNGE_ID})`,
+  'gruen-gelb': `url(#${WAGO_GNGE_ID})`,
+  'grün': '#16a34a',
+  gruen: '#16a34a',
+  braun: '#8b4513',
+  grau: '#7c8594',
   rot: '#dc2626',
   gelb: '#facc15',
   'weiß': '#f8fafc',
@@ -208,28 +213,27 @@ function klemmenFarbe(ader, fallback) {
 // in der Vorlage (oben=N bei -90°, unten rechts=L bei 30°, unten links=PE bei
 // 150°). Die tatsächliche Punktfarbe kommt aus `ader.farbe` (sim-frs.3).
 const KLEMMEN = [
-  { funktion: 'N', winkelGrad: -90, farbe: '#0000ff' },
-  { funktion: 'L', winkelGrad: 30, farbe: '#000000' },
-  { funktion: 'PE', winkelGrad: 150, farbe: '#44aa00' }
+  { funktion: 'N', winkelGrad: -90, farbe: '#2563eb' },
+  { funktion: 'L', winkelGrad: 30, farbe: '#111111' },
+  { funktion: 'PE', winkelGrad: 150, farbe: `url(#${WAGO_GNGE_ID})` }
 ];
 
-// Darstellung der Wago-Klemmen (sim-s30, Durchsicht Gemini): Gehäuse grau mit
-// Rand, damit es sich vom weißen Dosengrund abhebt. Der Messkontakt behält
-// seine Füllung #666666 (Tests und Werkzeuge finden Kontakte darüber) und
-// bekommt einen kräftigen dunklen Rand wie eine Prüfbuchse; der farbige
-// Aderpunkt ist gleich groß (Farbe gut erkennbar) mit dünnem dunklem Rand, so
-// ist links = Messpunkt, rechts = Aderfarbe auch bei hellgrauem L3 erkennbar.
-const WAGO_GEHAEUSE = { fill: '#d2d2d2', stroke: '#666666', 'stroke-width': 1 };
+// Darstellung der Wago-Klemmen (sim-s30, sim-ulo): Gehäuse grau mit Rand,
+// Messkontakt behält #666666 mit dunklem Prüfbuchsen-Ring; der farbige
+// Aderpunkt ist größer als der Messkontakt und mit kräftigem Rand versehen,
+// damit auch Grau/Gelb/Grün-Gelb sofort erkennbar sind.
+const WAGO_GEHAEUSE = { fill: '#d2d2d2', stroke: '#475569', 'stroke-width': 1 };
 const MESSKONTAKT_RAND = { stroke: '#1a1a1a', 'stroke-width': 1.4 };
-const ADERPUNKT_R_MM = 2;
-const ADERPUNKT_RAND = { stroke: '#555555', 'stroke-width': 0.7 };
+const ADERPUNKT_R_MM = 2.4;
+const HERD_ADERPUNKT_R_MM = 3.0;
+const ADERPUNKT_RAND = { stroke: '#334155', 'stroke-width': 1 };
 
-// Dezenter Tiefeneffekt (sim-s30): kreisförmiger Verlauf, hell in der Mitte,
-// dunkler zum Rand, dazu ein schmaler Schattenring am Innenrand. Der Verlauf
-// ist ungerichtet, gedrehte Dosen sehen deshalb gleich aus. Einmal je SVG in
-// <defs> angelegt (siehe SteckdosenView.render()).
+// Dezenter Tiefeneffekt (sim-s30, sim-ulo): kreisförmiger Verlauf, hell in der
+// Mitte, dunkler zum Rand, dazu ein schmaler Schattenring am Innenrand. Einmal
+// je SVG in <defs> angelegt (siehe SteckdosenView.render()).
 const TIEFE_VERLAUF_ID = 'dose-tiefe';
-const TIEFE_SCHATTEN = { fill: 'none', stroke: '#b0b0b0', 'stroke-width': 2 };
+const HERD_TIEFE_ID = 'herd-tiefe';
+const TIEFE_SCHATTEN = { fill: 'none', stroke: '#94a3b8', 'stroke-width': 2.2 };
 const CEE_KRAGEN_ID = 'cee-kragen';
 const CEE_INNEN_ID = 'cee-innen';
 function legeTiefenVerlaufAn(svg) {
@@ -256,6 +260,24 @@ function legeTiefenVerlaufAn(svg) {
   ceeInnen.appendChild(svgEl('stop', { offset: '75%', 'stop-color': '#e3524e' }));
   ceeInnen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#c93b37' }));
   defs.appendChild(ceeInnen);
+
+  // Herdanschlussdose: deutlich heller und flacher als die tiefe Schuko-Mulde
+  // (fast weiß in der Mitte, nur sanft zum Rand hin abgetönt, sim-ulo).
+  const herdTiefe = svgEl('radialGradient', { id: HERD_TIEFE_ID, cx: '50%', cy: '50%', r: '65%' });
+  herdTiefe.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#fdfdfe' }));
+  herdTiefe.appendChild(svgEl('stop', { offset: '72%', 'stop-color': '#f7f9fc' }));
+  herdTiefe.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#e4e9f0' }));
+  defs.appendChild(herdTiefe);
+
+  // Grün-Gelb-Muster für PE-Klemmen (wie .popup-punkt-gnge in index.html).
+  const gnge = svgEl('linearGradient', { id: WAGO_GNGE_ID, x1: '0%', y1: '100%', x2: '100%', y2: '0%' });
+  gnge.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#16a34a' }));
+  gnge.appendChild(svgEl('stop', { offset: '34%', 'stop-color': '#16a34a' }));
+  gnge.appendChild(svgEl('stop', { offset: '34%', 'stop-color': '#facc15' }));
+  gnge.appendChild(svgEl('stop', { offset: '66%', 'stop-color': '#facc15' }));
+  gnge.appendChild(svgEl('stop', { offset: '66%', 'stop-color': '#16a34a' }));
+  gnge.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#16a34a' }));
+  defs.appendChild(gnge);
 
   svg.appendChild(defs);
 }
@@ -405,11 +427,11 @@ const HERD_CAP1_DX = -5.599, HERD_CAP2_DX = 5.046, HERD_CAP_DY = -6.644;
 // vermessen und pro Reihe ausgerichtet); Fallback-Farben entsprechen dem Modell
 // (L1=schwarz, L2=braun, L3=grau), tatsächliche Punktfarbe kommt aus `ader.farbe`.
 const HERD_KLEMMEN = [
-  { funktion: 'N', dx: -26.7, dy: -26.25, farbe: '#0000ff' },
-  { funktion: 'PE', dx: 0, dy: -26.25, farbe: '#44aa00' },
-  { funktion: 'L1', dx: 26.7, dy: -26.25, farbe: '#000000' },
-  { funktion: 'L3', dx: -13.85, dy: 30.9, farbe: '#b3b3b3' },
-  { funktion: 'L2', dx: 13.85, dy: 30.9, farbe: '#806600' }
+  { funktion: 'N', dx: -26.7, dy: -26.25, farbe: '#2563eb' },
+  { funktion: 'PE', dx: 0, dy: -26.25, farbe: `url(#${WAGO_GNGE_ID})` },
+  { funktion: 'L1', dx: 26.7, dy: -26.25, farbe: '#111111' },
+  { funktion: 'L3', dx: -13.85, dy: 30.9, farbe: '#7c8594' },
+  { funktion: 'L2', dx: 13.85, dy: 30.9, farbe: '#8b4513' }
 ];
 
 function zeichneHerdKlemme(g, bcx, bcy, farbe, ader, onSchraubeKlick) {
@@ -434,7 +456,7 @@ function zeichneHerdKlemme(g, bcx, bcy, farbe, ader, onSchraubeKlick) {
   const kx = bcx + HERD_GREY_DX * MM, ky = bcy + HERD_GREY_DY * MM;
   g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: 2 * MM, fill: '#666666' }), ader, onSchraubeKlick));
   zeichnePruefbuchsenRand(g, kx, ky, 2 * MM);
-  g.appendChild(svgEl('circle', { cx: bcx + HERD_COLOR_DX * MM, cy: bcy + HERD_COLOR_DY * MM, r: ADERPUNKT_R_MM * MM, fill: farbe, ...ADERPUNKT_RAND }));
+  g.appendChild(svgEl('circle', { cx: bcx + HERD_COLOR_DX * MM, cy: bcy + HERD_COLOR_DY * MM, r: HERD_ADERPUNKT_R_MM * MM, fill: farbe, ...ADERPUNKT_RAND }));
 }
 
 function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
@@ -443,13 +465,13 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
   g.appendChild(svgEl('rect', {
     x: cx - HERD_GEHAEUSE_MM * MM / 2, y: cy - HERD_GEHAEUSE_MM * MM / 2,
     width: HERD_GEHAEUSE_MM * MM, height: HERD_GEHAEUSE_MM * MM, rx: HERD_GEHAEUSE_RX * MM,
-    fill: 'none', stroke: '#000000', 'stroke-width': 1.05648
+    fill: `url(#${HERD_TIEFE_ID})`, stroke: '#000000', 'stroke-width': 1.05648
   }));
-  // Innenschatten am Gehäuserand wie bei der Lichtanschlussdose (sim-s30).
+  // Dezenter, flacherer Innenschatten am Gehäuserand als bei der runden Dose.
   g.appendChild(svgEl('rect', {
     x: cx - HERD_GEHAEUSE_MM * MM / 2 + 1.5, y: cy - HERD_GEHAEUSE_MM * MM / 2 + 1.5,
     width: HERD_GEHAEUSE_MM * MM - 3, height: HERD_GEHAEUSE_MM * MM - 3, rx: HERD_GEHAEUSE_RX * MM,
-    ...TIEFE_SCHATTEN
+    fill: 'none', stroke: '#cbd5e1', 'stroke-width': 1.6
   }));
 
   for (const { funktion, dx, dy, farbe } of HERD_KLEMMEN) {

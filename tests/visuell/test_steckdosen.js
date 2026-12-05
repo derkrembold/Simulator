@@ -151,7 +151,7 @@ async function main() {
       const svg = document.querySelector('#steckdosen svg');
       const alleKreise = [...svg.querySelectorAll('circle')];
       const grau = alleKreise.filter((c) => c.getAttribute('fill') === '#666666');
-      const farbig = alleKreise.filter((c) => ['#0000ff', '#44aa00', '#000000'].includes(c.getAttribute('fill')));
+      const farbig = alleKreise.filter((c) => ['#2563eb', 'url(#wago-gnge)', '#111111'].includes(c.getAttribute('fill')));
       const deckel = [...svg.querySelectorAll('rect')].filter((r) => r.getAttribute('fill') === '#ff7f2a');
 
       // Nur graue Kreise einer Wago-Klemme (= mit farbigem Nachbarkreis in der
@@ -216,7 +216,7 @@ async function main() {
       const svg = document.querySelector('#steckdosen svg');
       return [...svg.querySelectorAll('circle')]
         .map((c) => c.getAttribute('fill'))
-        .filter((f) => f === '#0000ff' || f === '#44aa00' || f === '#000000');
+        .filter((f) => f === '#2563eb' || f === 'url(#wago-gnge)' || f === '#111111');
     });
     if (farben.length !== 3) throw new Error(`erwarte je einen blauen/grünen/schwarzen Kontaktkreis, gefunden ${JSON.stringify(farben)}`);
     await page.close();
@@ -275,7 +275,7 @@ async function main() {
     const page = await seiteMitTestcase('testcase_01');
     const cursors = await page.evaluate(() => {
       const grau = [...document.querySelectorAll('#steckdosen circle[fill="#666666"]')].map((c) => getComputedStyle(c).cursor);
-      const blau = getComputedStyle(document.querySelector('#steckdosen circle[fill="#0000ff"]')).cursor;
+      const blau = getComputedStyle(document.querySelector('#steckdosen circle[fill="#2563eb"]')).cursor;
       return { grau, blau };
     });
     if (!cursors.grau.every((c) => c === 'pointer')) {
@@ -379,9 +379,9 @@ async function main() {
     // view/steckdosen.js) statt auf die ganze SVG.
     const info = await page.evaluate(() => {
       // rx="4" matcht auch die äußere Steckdosen-Rahmenfläche (fill="#ffffff")
-      // - fill="none" grenzt gezielt auf das Herdanschlussdose-Gehäuse ein
-      // (reines Umriss-Rechteck, siehe zeichneFuenfpoligeAnschlussdose()).
-      const gehaeuse = document.querySelector('#steckdosen svg rect[rx="4"][fill="none"]');
+      // - fill="url(#herd-tiefe)" grenzt gezielt auf das Herdanschlussdose-Gehäuse ein
+      // (siehe zeichneFuenfpoligeAnschlussdose()).
+      const gehaeuse = document.querySelector('#steckdosen svg rect[rx="4"][fill="url(#herd-tiefe)"]');
       const gruppe = gehaeuse.closest('g');
       return {
         grau: gruppe.querySelectorAll('circle[fill="#666666"]').length,
@@ -390,8 +390,8 @@ async function main() {
     });
     if (info.grau !== 5) throw new Error(`erwarte 5 graue Kontaktkreise, gefunden ${info.grau}`);
     // Zeichenreihenfolge (HERD_KLEMMEN in view/steckdosen.js): N, PE, L1, L3, L2.
-    // Farben kommen aus ader.farbe (sim-frs.3): L1=schwarz, L2=braun, L3=grau.
-    const erwarteteFarben = ['#0000ff', '#44aa00', '#000000', '#b3b3b3', '#806600'];
+    // Farben kommen aus ader.farbe (sim-frs.3, sim-ulo): L1=schwarz, L2=braun, L3=grau.
+    const erwarteteFarben = ['#2563eb', 'url(#wago-gnge)', '#111111', '#7c8594', '#8b4513'];
     if (JSON.stringify(info.farbig) !== JSON.stringify(erwarteteFarben)) {
       throw new Error(`erwarte Kennzeichnungsfarben ${JSON.stringify(erwarteteFarben)}, gefunden ${JSON.stringify(info.farbig)}`);
     }
@@ -946,15 +946,15 @@ async function main() {
         const g = document.querySelector(`#steckdosen g[data-endstelle="${pos}"]`);
         return [...g.querySelectorAll('circle')]
           .map((c) => c.getAttribute('fill'))
-          .filter((f) => f && f !== '#666666' && f !== 'none' && !f.startsWith('url('));
+          .filter((f) => f && f !== '#666666' && f !== 'none' && f !== 'url(#dose-tiefe)');
       };
       return { sk2: farbenVon('0-1'), sk1: farbenVon('1-0') };
     });
-    if (JSON.stringify(wagoFarben.sk2) !== JSON.stringify(['#0000ff', '#806600', '#44aa00'])) {
-      throw new Error(`SK2 (L2=braun) Wago-Farben erwartet [#0000ff,#806600,#44aa00], gefunden ${JSON.stringify(wagoFarben.sk2)}`);
+    if (JSON.stringify(wagoFarben.sk2) !== JSON.stringify(['#2563eb', '#8b4513', 'url(#wago-gnge)'])) {
+      throw new Error(`SK2 (L2=braun) Wago-Farben erwartet [#2563eb,#8b4513,url(#wago-gnge)], gefunden ${JSON.stringify(wagoFarben.sk2)}`);
     }
-    if (JSON.stringify(wagoFarben.sk1) !== JSON.stringify(['#0000ff', '#000000', '#44aa00'])) {
-      throw new Error(`SK1 (L1=schwarz) Wago-Farben erwartet [#0000ff,#000000,#44aa00], gefunden ${JSON.stringify(wagoFarben.sk1)}`);
+    if (JSON.stringify(wagoFarben.sk1) !== JSON.stringify(['#2563eb', '#111111', 'url(#wago-gnge)'])) {
+      throw new Error(`SK1 (L1=schwarz) Wago-Farben erwartet [#2563eb,#111111,url(#wago-gnge)], gefunden ${JSON.stringify(wagoFarben.sk1)}`);
     }
 
     // 2) Einzelader im Schaltkasten (H07V-K)

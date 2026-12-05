@@ -28,7 +28,42 @@
     /* Messgerät nie größer als seine gerenderte Breite (460 px), auf
        schmalen Bildschirmen volle Spaltenbreite. */
     #messgeraet { max-width: 460px; margin: 0 auto; }
-    #messgeraet svg { display: block; width: 100%; height: auto; }
+    #messgeraet svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.16));
+    }
+    /* Schlichte Tasten-Haptik am Messgerät (sim-nwe.4): feste Geometrie ohne
+       Verschiebung bei :active, damit auch Klicks am äußersten Rand sicher treffen.
+       @media (hover: hover) steht vor :active, damit :active beim Drücken gewinnt. */
+    @media (hover: hover) {
+      .mg-taste:hover .mg-taste-flaeche {
+        fill: #27272a;
+        stroke: #71717a;
+      }
+      .mg-test:hover .mg-test-innen {
+        fill: #f8fafc;
+      }
+      .mg-drehknopf:hover .mg-drehknopf-basis {
+        stroke: #a1a1aa;
+      }
+    }
+    .mg-taste:active .mg-taste-flaeche {
+      fill: #09090b;
+      stroke: #e2e8f0;
+      stroke-width: 1.5;
+    }
+    .mg-test:active .mg-test-innen {
+      fill: #d4d4d8;
+      stroke: #52525b;
+    }
+    .mg-drehknopf:active .mg-drehknopf-basis {
+      stroke: #ffffff;
+    }
+    .mg-drehknopf:active .mg-drehknopf-griff {
+      fill: #71717a;
+    }
     /* Werkzeugzeile: Handy, Schraubendreher und weitere kleine Objekte
        nebeneinander. */
     #werkzeugzeile {

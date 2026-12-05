@@ -236,10 +236,19 @@ function zeichneTitelFeld(svg, wert, x, y, { invers = false, textAnchor = 'start
 }
 
 function taste(svg, { x, y, breite, hoehe, label, fontSize = 14, onKlick }) {
-  const g = svgEl('g', { style: onKlick ? 'cursor:pointer' : '' });
+  const g = svgEl('g', {
+    class: onKlick ? 'mg-taste' : '',
+    style: onKlick ? 'cursor:pointer' : ''
+  });
+  // Zarter Schatten unter der Taste für minimale Haptik.
+  g.appendChild(svgEl('rect', {
+    x, y: y + 1.5, width: breite, height: hoehe, rx: 3, ry: 3,
+    fill: 'rgba(0, 0, 0, 0.35)', 'pointer-events': 'none'
+  }));
   g.appendChild(svgEl('rect', {
     x, y, width: breite, height: hoehe, rx: 3, ry: 3,
-    fill: '#111111', stroke: '#333333', 'stroke-width': 1
+    class: 'mg-taste-flaeche',
+    fill: '#141416', stroke: '#3f3f46', 'stroke-width': 1
   }));
   g.appendChild(text(label, {
     x: x + breite / 2, y: y + hoehe / 2 + fontSize / 3,
@@ -363,7 +372,7 @@ function zeichneDisplay(svg, zustand) {
   }));
   svg.appendChild(svgEl('rect', {
     x, y, width: breite, height: hoehe, rx: 4,
-    fill: zustand.an ? '#dddddd' : DISPLAY_AUS_FARBE, stroke: '#444444', 'stroke-width': 1
+    fill: zustand.an ? '#e9eee6' : DISPLAY_AUS_FARBE, stroke: '#222222', 'stroke-width': 1
   }));
 
   if (!zustand.an) return;
@@ -400,8 +409,8 @@ function zeichneDisplay(svg, zustand) {
     });
   }
 
-  svg.appendChild(svgEl('line', { x1: x + 4, y1: linieObenY, x2: x + breite - 4, y2: linieObenY, stroke: '#999999', 'stroke-width': 0.5 }));
-  svg.appendChild(svgEl('line', { x1: x + 4, y1: linieUntenY, x2: x + breite - 4, y2: linieUntenY, stroke: '#999999', 'stroke-width': 0.5 }));
+  svg.appendChild(svgEl('line', { x1: x + 4, y1: linieObenY, x2: x + breite - 4, y2: linieObenY, stroke: '#8c9689', 'stroke-width': 0.75 }));
+  svg.appendChild(svgEl('line', { x1: x + 4, y1: linieUntenY, x2: x + breite - 4, y2: linieUntenY, stroke: '#8c9689', 'stroke-width': 0.75 }));
 
   // Zone 2 (Mitte): normalerweise EIN Hauptmesswert (mittig bei RLOW/RISO/ZI/ZS,
   // links ausgerichtet bei FI/RCD - Platz für Uci/t unten). Bei V~ stattdessen
@@ -518,9 +527,12 @@ function zeichneDrehknopf(svg, zustand, onFunktionKlick) {
     }));
   }
 
-  const g = svgEl('g', { style: onFunktionKlick ? 'cursor:pointer' : '' });
+  const g = svgEl('g', {
+    class: onFunktionKlick ? 'mg-drehknopf' : '',
+    style: onFunktionKlick ? 'cursor:pointer' : ''
+  });
   // Teil 1+2: Ring (mittelgrauer Rand) + dunkler Kreis (Fläche) - ein Element mit Stroke.
-  g.appendChild(svgEl('circle', { cx, cy, r, fill: '#1a1a1a', stroke: '#666666', 'stroke-width': 3 }));
+  g.appendChild(svgEl('circle', { cx, cy, r, class: 'mg-drehknopf-basis', fill: '#1a1a1a', stroke: '#666666', 'stroke-width': 3 }));
 
   // Teil 3+4: Griff-Schlitz (Quadrat/Rechteck, mittelgrau) + weißer Strich, als EIN
   // starres Bauteil gemeinsam gedreht (echter Drehknopf - beides sitzt fest zueinander,
@@ -532,7 +544,8 @@ function zeichneDrehknopf(svg, zustand, onFunktionKlick) {
   const griff = svgEl('g', { transform: `rotate(${aktuellerWinkelGrad}, ${cx}, ${cy})` });
   const griffHalbbreite = r - 8;
   griff.appendChild(svgEl('rect', {
-    x: cx - griffHalbbreite, y: cy - 8, width: griffHalbbreite * 2, height: 16, rx: 2, ry: 2, fill: '#555555'
+    x: cx - griffHalbbreite, y: cy - 8, width: griffHalbbreite * 2, height: 16, rx: 2, ry: 2,
+    class: 'mg-drehknopf-griff', fill: '#555555'
   }));
   griff.appendChild(svgEl('line', {
     x1: cx + 5, y1: cy, x2: cx + griffHalbbreite - 2, y2: cy,
@@ -568,9 +581,13 @@ export const MessgeraetView = {
     zeichneDisplay(svg, zustand);
 
     // TEST-Taste: rund, silber (Verlauf via zwei konzentrische Kreise simuliert)
-    const testGruppe = svgEl('g', { style: onKlick.test ? 'cursor:pointer' : '' });
+    const testGruppe = svgEl('g', {
+      class: onKlick.test ? 'mg-test' : '',
+      style: onKlick.test ? 'cursor:pointer' : ''
+    });
+    testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy + 1.5, r: 24, fill: 'rgba(0, 0, 0, 0.35)', 'pointer-events': 'none' }));
     testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 24, fill: '#cccccc', stroke: '#888888', 'stroke-width': 2 }));
-    testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 18, fill: '#eeeeee', stroke: '#aaaaaa', 'stroke-width': 1.5 }));
+    testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 18, class: 'mg-test-innen', fill: '#eeeeee', stroke: '#aaaaaa', 'stroke-width': 1.5 }));
     testGruppe.appendChild(text('TEST', {
       x: TEST_TASTE.cx, y: TEST_TASTE.cy + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 'bold',
       fill: '#333333', stroke: '#333333', 'stroke-width': 0.6

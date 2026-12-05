@@ -3673,6 +3673,32 @@ async function main() {
     await page.close();
   });
 
+  await pruefe('Tasten-Haptik (sim-nwe.4): Klick 0,5px unter oberem Rand von ON/OFF schaltet zuverlässig; Drehknopf zeigt :active-Feedback', async () => {
+    const page = await neueSeiteMitTestcase('testcase_01');
+    const onOff = page.locator('#messgeraet svg g.mg-taste').filter({ hasText: 'ON/OFF' });
+    await onOff.scrollIntoViewIfNeeded();
+    const onOffBox = await onOff.boundingBox();
+    // 0,5 CSS-px unter dem oberen Rand darf die Klickfläche nicht unter dem Cursor wegrutschen.
+    await page.mouse.click(onOffBox.x + onOffBox.width / 2, onOffBox.y + 0.5);
+    if ((await displayTexte(page)).includes('Durchgang')) {
+      throw new Error('ON/OFF-Klick 0,5px unter oberem Rand hat Gerät nicht ausgeschaltet');
+    }
+
+    const dreh = page.locator('#messgeraet svg g.mg-drehknopf');
+    await dreh.scrollIntoViewIfNeeded();
+    const drehBox = await dreh.boundingBox();
+    await page.mouse.move(drehBox.x + drehBox.width / 2, drehBox.y + drehBox.height / 2);
+    await page.mouse.down();
+    const activeStroke = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('#messgeraet svg .mg-drehknopf-basis')).stroke
+    );
+    await page.mouse.up();
+    if (activeStroke !== 'rgb(255, 255, 255)') {
+      throw new Error(`erwarte weißes :active-Feedback am Drehknopf, gefunden ${activeStroke}`);
+    }
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

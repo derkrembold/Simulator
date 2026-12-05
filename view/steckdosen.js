@@ -422,14 +422,13 @@ export const SteckdosenView = {
     // Äußere Rahmenlinie, leichtes Grau.
     svg.appendChild(svgEl('rect', {
       x: 0, y: 0, width: gesamtBreite, height: gesamtHoehe,
-      rx: 6, fill: '#eeeeee', stroke: '#888888', 'stroke-width': 2
+      rx: 6, fill: '#d6dbe3', stroke: '#888888', 'stroke-width': 2
     }));
-    // Innere Rahmenlinie liegt DIREKT an der weißen Gerätefläche an - kein
-    // grauer Rand mehr dazwischen, Füllung ist deshalb bereits weiß statt
-    // grau (anders als noch in der vorherigen Fassung).
+    // Innere Rahmenlinie liegt DIREKT an der leicht abgetönten Gerätefläche
+    // an (sim-nwe.1), damit sich weiße Schuko-Dosen sauber vom Panel abheben.
     svg.appendChild(svgEl('rect', {
       x: RAHMEN_INSET, y: RAHMEN_INSET, width: gesamtBreite - 2 * RAHMEN_INSET, height: gesamtHoehe - 2 * RAHMEN_INSET,
-      rx: 4, fill: '#ffffff', stroke: '#bbbbbb', 'stroke-width': 1.5
+      rx: 4, fill: '#e8ecf2', stroke: '#b4bcc8', 'stroke-width': 1.5
     }));
 
     // Raum des Verteilers oben links (sim-3jr); der Prüfling überträgt ihn in

@@ -80,22 +80,52 @@ function klickbar(el, ader, onKlick) {
 // Vorzeichen-Spiegelung für die anderen drei Ecken - siehe die <use>-Spiegelung
 // in der Vorlage.
 const NOTCH_DX = -20.668766, NOTCH_DY = -3.038159, NOTCH_H = 3.154004, NOTCH_V = -8.163306;
+const SCHUKO_MULDE_ID = 'schuko-mulde';
+
+function kreisPfad(cx, cy, r) {
+  return `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0`;
+}
+
+function abgerundetesRechteckPfad(x, y, w, h, r) {
+  return `M ${x + r} ${y} H ${x + w - r} a ${r} ${r} 0 0 1 ${r} ${r} `
+    + `V ${y + h - r} a ${r} ${r} 0 0 1 ${-r} ${r} `
+    + `H ${x + r} a ${r} ${r} 0 0 1 ${-r} ${-r} `
+    + `V ${y + r} a ${r} ${r} 0 0 1 ${r} ${-r} Z`;
+}
 
 function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
+  const aussenW = 79.406654 * MM, aussenH = 76.067119 * MM, aussenRx = 3.6 * MM;
+  const aussenX = cx - aussenW / 2, aussenY = cy - aussenH / 2;
+  // Zarter Gehäuseschatten als <path> statt <rect rx>, damit g rect[rx]-Zähler
+  // in tests/visuell/test_steckdosen.js unverändert bleiben.
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(aussenX + 1.5, aussenY + 2, aussenW, aussenH, aussenRx),
+    fill: 'rgba(15, 23, 42, 0.12)', 'pointer-events': 'none'
+  }));
   g.appendChild(svgEl('rect', {
-    x: cx - 79.406654 * MM / 2, y: cy - 76.067119 * MM / 2,
-    width: 79.406654 * MM, height: 76.067119 * MM, rx: 3.6 * MM,
-    fill: 'none', stroke: '#000000', 'stroke-width': 1.05648
+    x: aussenX, y: aussenY, width: aussenW, height: aussenH, rx: aussenRx,
+    fill: '#ffffff', stroke: '#334155', 'stroke-width': 1.2
   }));
   g.appendChild(svgEl('rect', {
     x: cx - 55.102277 * MM / 2, y: cy - 53.223653 * MM / 2,
     width: 55.102277 * MM, height: 53.223653 * MM, rx: 2.7 * MM,
-    fill: 'none', stroke: '#000000', 'stroke-width': 1.05648
+    fill: '#f8fafc', stroke: '#475569', 'stroke-width': 1.05648
+  }));
+  // Mulden-Tiefe als <path> hinter dem fill="none"-Kreis (so bleibt der
+  // circle[fill="none"]-Zähler in den visuellen Tests unberührt).
+  const muldeR = 21.057603 * MM;
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx, cy, muldeR),
+    fill: `url(#${SCHUKO_MULDE_ID})`, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx, cy, muldeR - 1.5),
+    fill: 'none', stroke: 'rgba(148, 163, 184, 0.45)', 'stroke-width': 2, 'pointer-events': 'none'
   }));
   g.appendChild(svgEl('circle', {
-    cx, cy, r: 21.057603 * MM, fill: 'none', stroke: '#000000', 'stroke-width': 1.05648
+    cx, cy, r: muldeR, fill: 'none', stroke: '#334155', 'stroke-width': 1.2
   }));
 
   for (const mx of [1, -1]) {
@@ -103,7 +133,7 @@ function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
       g.appendChild(svgEl('path', {
         d: `M ${cx + mx * NOTCH_DX * MM} ${cy + my * NOTCH_DY * MM} `
           + `h ${mx * NOTCH_H * MM} v ${my * NOTCH_V * MM}`,
-        fill: 'none', stroke: '#000000', 'stroke-width': 1.05648
+        fill: 'none', stroke: '#475569', 'stroke-width': 1.05648
       }));
     }
   }
@@ -113,15 +143,28 @@ function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
   const lAder = findeAder(adern, 'L');
   const nAder = findeAder(adern, 'N');
   const peAder = findeAder(adern, 'PE');
-  g.appendChild(klickbar(svgEl('circle', { cx: cx - 8.909838 * MM, cy, r: 2 * MM, fill: '#666666' }), lAder, onSchraubeKlick));
-  g.appendChild(klickbar(svgEl('circle', { cx: cx + 8.909838 * MM, cy, r: 2 * MM, fill: '#666666' }), nAder, onSchraubeKlick));
+  const lX = cx - 8.909838 * MM, nX = cx + 8.909838 * MM;
+  g.appendChild(klickbar(svgEl('circle', { cx: lX, cy, r: 2 * MM, fill: '#666666' }), lAder, onSchraubeKlick));
+  zeichnePruefbuchsenRand(g, lX, cy, 2 * MM);
+  g.appendChild(klickbar(svgEl('circle', { cx: nX, cy, r: 2 * MM, fill: '#666666' }), nAder, onSchraubeKlick));
+  zeichnePruefbuchsenRand(g, nX, cy, 2 * MM);
 
   // PE-Kontakte (zwei Vierecke oben/unten) - dieselbe Ader/Netz-ID an beiden,
-  // physisch derselbe PE-Punkt.
-  const peY = 17.5995185 * MM;
-  const peW = 2.267583 * MM, peH = 7.833471 * MM;
-  g.appendChild(klickbar(svgEl('rect', { x: cx - peW / 2, y: cy - peY - peH / 2, width: peW, height: peH, fill: '#666666' }), peAder, onSchraubeKlick));
-  g.appendChild(klickbar(svgEl('rect', { x: cx - peW / 2, y: cy + peY - peH / 2, width: peW, height: peH, fill: '#666666' }), peAder, onSchraubeKlick));
+  // physisch derselbe PE-Punkt; bleiben inklusive metallischem Bügel-Rand
+  // vollständig innerhalb des Muldenkreises (muldeR).
+  const peW = 2.267583 * MM, peH = 6.2 * MM;
+  const buegelPad = 1.2;
+  const peAussen = muldeR - 0.6 - buegelPad;
+  const peY = peAussen - peH / 2;
+  for (const sy of [-1, 1]) {
+    const bx = cx - peW / 2;
+    const by = cy + sy * peY - peH / 2;
+    g.appendChild(svgEl('path', {
+      d: abgerundetesRechteckPfad(bx - buegelPad, by - buegelPad, peW + 2 * buegelPad, peH + 2 * buegelPad, 1.4),
+      fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 0.9, 'pointer-events': 'none'
+    }));
+    g.appendChild(klickbar(svgEl('rect', { x: bx, y: by, width: peW, height: peH, fill: '#666666' }), peAder, onSchraubeKlick));
+  }
 
   svg.appendChild(g);
 }
@@ -194,6 +237,13 @@ function legeTiefenVerlaufAn(svg) {
   verlauf.appendChild(svgEl('stop', { offset: '70%', 'stop-color': '#f8f8f8' }));
   verlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#d4d4d4' }));
   defs.appendChild(verlauf);
+
+  const mulde = svgEl('radialGradient', { id: SCHUKO_MULDE_ID, cx: '50%', cy: '50%', r: '50%' });
+  mulde.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#fbfcfd' }));
+  mulde.appendChild(svgEl('stop', { offset: '68%', 'stop-color': '#f1f4f8' }));
+  mulde.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#dce2ea' }));
+  defs.appendChild(mulde);
+
   svg.appendChild(defs);
 }
 
@@ -203,7 +253,7 @@ function legeTiefenVerlaufAn(svg) {
 // und Kreis-/Rechteck-Zähler in den Tests bleiben unberührt.
 function zeichnePruefbuchsenRand(g, cx, cy, r) {
   g.appendChild(svgEl('path', {
-    d: `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0`,
+    d: kreisPfad(cx, cy, r),
     fill: 'none', ...MESSKONTAKT_RAND, 'pointer-events': 'none'
   }));
 }

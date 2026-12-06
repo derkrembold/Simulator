@@ -49,15 +49,15 @@ const PRUEFTASTE_TASTE = 12;
 const PRUEFTASTE_GEDRUECKT_MS = 150;
 
 const FARBEN = {
-  ls: { gehaeuse: '#e0e0e0', header: '#aaaaaa' },
-  rcd: { gehaeuse: '#e0e0e0', header: '#aaaaaa' },
-  hauptschalter: { gehaeuse: '#444444', header: '#222222', text: '#ffffff' },
-  reihenklemme_l: '#aaaaaa',
-  reihenklemme_n: '#4466cc',
-  reihenklemme_pe: '#44aa44',
-  l_klemme: { gehaeuse: '#aaaaaa', header: '#666666' },
-  n_klemme: { gehaeuse: '#4466cc', header: '#224499' },
-  pe_klemme: { gehaeuse: '#44aa44', header: '#227722' },
+  ls: { gehaeuse: '#eceff3', header: '#cbd2dc', text: '#1e293b', klemmeRand: 'rgba(15, 23, 42, 0.28)', glanz: 'rgba(255, 255, 255, 0.65)' },
+  rcd: { gehaeuse: '#eceff3', header: '#cbd2dc', text: '#1e293b', klemmeRand: 'rgba(15, 23, 42, 0.28)', glanz: 'rgba(255, 255, 255, 0.65)' },
+  hauptschalter: { gehaeuse: '#383e47', header: '#232830', text: '#f8fafc', klemmeRand: 'rgba(0, 0, 0, 0.45)', glanz: 'rgba(255, 255, 255, 0.14)' },
+  reihenklemme_l: '#b4bac4',
+  reihenklemme_n: '#3b66c4',
+  reihenklemme_pe: '#3a9b4e',
+  l_klemme: { gehaeuse: '#b4bac4', header: '#7c8594' },
+  n_klemme: { gehaeuse: '#3b66c4', header: '#264796' },
+  pe_klemme: { gehaeuse: '#3a9b4e', header: '#236e33' },
   hutschiene: {
     kanal: '#b8bcc1',
     flanschOben: '#d2d6da',
@@ -172,8 +172,21 @@ function zeichneHutschienenMesspunkt(svg, reihenIndex, hutschiene, onSchraubeKli
   schraube(svg, x, reihenMitteY(reihenIndex), ader, onSchraubeKlick, hutschiene.name);
 }
 
+function kreisPfad(cx, cy, r) {
+  return `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0`;
+}
+
 function schraube(svg, x, y, ader, onKlick, bauteilName) {
-  const attrs = { cx: x, cy: y, r: 4, fill: '#888888' };
+  // Tieferer Klemmen-Schacht als <path> (nicht <circle>), damit Selektoren wie
+  // circle[cx][cy] eindeutig auf die klickbare Schraube zeigen.
+  svg.appendChild(svgEl('path', {
+    d: kreisPfad(x, y, 5.2), fill: '#2b3440', 'pointer-events': 'none'
+  }));
+  svg.appendChild(svgEl('path', {
+    d: `M ${x - 4.7} ${y} a 4.7 4.7 0 0 1 9.4 0`,
+    fill: 'none', stroke: 'rgba(0, 0, 0, 0.45)', 'stroke-width': 1.3, 'pointer-events': 'none'
+  }));
+  const attrs = { cx: x, cy: y, r: 4, fill: 'url(#schraube-metall)' };
   if (ader) {
     attrs['data-querschnitt'] = ader.querschnitt_mm2;
     attrs['data-farbe'] = ader.farbe;
@@ -211,6 +224,11 @@ function schraube(svg, x, y, ader, onKlick, bauteilName) {
     });
   }
   svg.appendChild(kreis);
+  // Dezente Schlitz-Andeutung auf dem Schraubenkopf (pointer-events: none).
+  svg.appendChild(svgEl('path', {
+    d: `M ${x - 2.1} ${y - 1.4} L ${x + 2.1} ${y + 1.4}`,
+    stroke: '#334155', 'stroke-width': 1.15, 'stroke-linecap': 'round', 'pointer-events': 'none'
+  }));
 }
 
 // Schalter-Symbol (siehe KONZEPT.md "Schalter", Vorlage
@@ -254,10 +272,10 @@ function zeichneSchalter(svg, mitteX, mitteY, breite, onKlick, initialGeschlosse
   const hebel = svgEl('g', {});
   hebel.appendChild(svgEl('rect', {
     x: hebelX, y: hebelY, width: hebelBreite, height: hebelHoehe,
-    fill: '#dddddd', stroke: '#222222', 'stroke-width': 1
+    fill: '#e2e8f0', stroke: '#1e293b', 'stroke-width': 1
   }));
   hebel.appendChild(svgEl('rect', {
-    x: hebelX, y: hebelY, width: hebelBreite, height: SCHALTER_HEBEL_BALKEN_HOEHE, fill: '#222222'
+    x: hebelX, y: hebelY, width: hebelBreite, height: SCHALTER_HEBEL_BALKEN_HOEHE, fill: '#1e293b'
   }));
   const linienBereichHoehe = hebelHoehe - SCHALTER_HEBEL_BALKEN_HOEHE;
   for (let i = 0; i < 3; i++) {
@@ -265,7 +283,7 @@ function zeichneSchalter(svg, mitteX, mitteY, breite, onKlick, initialGeschlosse
       + i * ((linienBereichHoehe - 2 * SCHALTER_HEBEL_LINIEN_PADDING) / 2);
     hebel.appendChild(svgEl('line', {
       x1: hebelX + SCHALTER_HEBEL_LINIEN_PADDING, x2: hebelX + hebelBreite - SCHALTER_HEBEL_LINIEN_PADDING,
-      y1: ly, y2: ly, stroke: '#222222', 'stroke-width': 1
+      y1: ly, y2: ly, stroke: '#334155', 'stroke-width': 1
     }));
   }
   g.appendChild(hebel);
@@ -325,39 +343,49 @@ function zeichnePruefTaste(svg, mitteX, mitteY, bauteilName, onKlick) {
   const g = svgEl('g', { 'data-prueftaste': bauteilName });
   const rahmen = svgEl('rect', {
     x: mitteX - PRUEFTASTE_RAHMEN / 2, y: mitteY - PRUEFTASTE_RAHMEN / 2, width: PRUEFTASTE_RAHMEN, height: PRUEFTASTE_RAHMEN,
-    fill: '#ffffff', stroke: '#555555', 'stroke-width': 1
+    rx: 2, fill: '#e2e8f0', stroke: '#475569', 'stroke-width': 1
+  });
+  const tasteX = mitteX - PRUEFTASTE_TASTE / 2;
+  const tasteY = mitteY - PRUEFTASTE_TASTE / 2;
+  // Zarter Schatten als <path> (nicht <rect>), damit g rect:last-of-type in
+  // tools/messgeraet_steuerung.js weiterhin die innere Taste trifft.
+  const schatten = svgEl('path', {
+    d: `M ${tasteX + 1} ${tasteY + PRUEFTASTE_TASTE + 1} h ${PRUEFTASTE_TASTE - 1}`,
+    stroke: 'rgba(15, 23, 42, 0.25)', 'stroke-width': 1.5, 'pointer-events': 'none'
   });
   const taste = svgEl('rect', {
-    x: mitteX - PRUEFTASTE_TASTE / 2, y: mitteY - PRUEFTASTE_TASTE / 2, width: PRUEFTASTE_TASTE, height: PRUEFTASTE_TASTE,
-    fill: '#ffffff', stroke: '#999999', 'stroke-width': 0.8
+    x: tasteX, y: tasteY, width: PRUEFTASTE_TASTE, height: PRUEFTASTE_TASTE,
+    rx: 1.5, fill: '#f8fafc', stroke: '#64748b', 'stroke-width': 0.9
   });
   const t = svgEl('text', {
-    x: mitteX, y: mitteY + 2.5, 'text-anchor': 'middle', 'font-size': 7, fill: '#c8c8c8', 'pointer-events': 'none'
+    x: mitteX, y: mitteY + 2.6, 'text-anchor': 'middle', 'font-size': 7.5, 'font-weight': '700', fill: '#475569', 'pointer-events': 'none'
   });
   t.textContent = 'T';
   for (const el of [rahmen, taste]) el.style.cursor = 'pointer';
-  g.append(rahmen, taste, t);
+  g.append(rahmen, schatten, taste, t);
   g.addEventListener('click', (ev) => {
     ev.stopPropagation();
-    taste.setAttribute('fill', '#bbbbbb');
-    setTimeout(() => taste.setAttribute('fill', '#ffffff'), PRUEFTASTE_GEDRUECKT_MS);
+    taste.setAttribute('fill', '#cbd5e1');
+    setTimeout(() => taste.setAttribute('fill', '#f8fafc'), PRUEFTASTE_GEDRUECKT_MS);
     onKlick();
   });
   svg.appendChild(g);
 }
 
 // Beschriftungsschild: helles Feld mit dunklem Text, Breite nach Textlänge
-// (geschätzt, ohne Messung im DOM, damit das Referenzbild stabil bleibt).
+// Schätzt die Schildbreite großzügig für sans-serif (ohne DOM-Messung,
+// damit das Referenzbild stabil bleibt) und zentriert den Text (sim-3jr / sim-w2v.1).
 function zeichneAnlagenSchild(svg, text) {
   const hoehe = 22;
-  const breite = Math.round(text.length * 5.6 + 16);
+  const breite = Math.round(text.length * 7.2 + 16);
   const g = svgEl('g', { 'data-anlagen-schild': text });
   g.appendChild(svgEl('rect', {
     x: KASTEN_PADDING, y: 16, width: breite, height: hoehe, rx: 2,
-    fill: '#fafafa', stroke: '#777777', 'stroke-width': 1
+    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1
   }));
   const t = svgEl('text', {
-    x: KASTEN_PADDING + 8, y: 16 + hoehe / 2 + 4, 'font-size': 11, fill: '#222222'
+    x: KASTEN_PADDING + breite / 2, y: 16 + hoehe / 2 + 4,
+    'text-anchor': 'middle', 'font-size': 11, 'font-weight': '600', fill: '#1e293b'
   });
   t.textContent = text;
   g.appendChild(t);
@@ -366,8 +394,40 @@ function zeichneAnlagenSchild(svg, text) {
 
 function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang, onSchraubeKlick, schalterTyp, bauteilName, onSchalterKlick, schalterHandles, onPruefTaste }) {
   const breite = teAnzahl * TE_PX;
-  svg.appendChild(svgEl('rect', { x, y, width: breite, height: GERAET_H, fill: farben.gehaeuse, stroke: '#555555', 'stroke-width': 1 }));
+  // Äußeres Modulgehäuse + abgesetzte Klemmenbereiche oben und unten.
+  svg.appendChild(svgEl('rect', { x, y, width: breite, height: GERAET_H, fill: farben.gehaeuse, stroke: '#334155', 'stroke-width': 1 }));
   svg.appendChild(svgEl('rect', { x, y, width: breite, height: HEADER_H, fill: farben.header }));
+  svg.appendChild(svgEl('rect', { x, y: y + GERAET_H - HEADER_H, width: breite, height: HEADER_H, fill: farben.header }));
+
+  // Kanten zwischen Klemmenbereichen und erhabenem Mittelteil.
+  svg.appendChild(svgEl('line', {
+    x1: x, y1: y + HEADER_H, x2: x + breite, y2: y + HEADER_H,
+    stroke: farben.klemmeRand ?? '#64748b', 'stroke-width': 0.9
+  }));
+  svg.appendChild(svgEl('line', {
+    x1: x + 1, y1: y + HEADER_H + 1, x2: x + breite - 1, y2: y + HEADER_H + 1,
+    stroke: farben.glanz ?? 'rgba(255, 255, 255, 0.5)', 'stroke-width': 1
+  }));
+  svg.appendChild(svgEl('line', {
+    x1: x, y1: y + GERAET_H - HEADER_H, x2: x + breite, y2: y + GERAET_H - HEADER_H,
+    stroke: farben.klemmeRand ?? '#64748b', 'stroke-width': 0.9
+  }));
+
+  // Dezente Pol-Trennung in den Klemmenbereichen bei mehrpoligen Geräten.
+  for (let i = 1; i < teAnzahl; i++) {
+    const px = x + i * TE_PX;
+    svg.appendChild(svgEl('line', {
+      x1: px, y1: y + 1, x2: px, y2: y + HEADER_H,
+      stroke: farben.klemmeRand ?? '#64748b', 'stroke-width': 0.8
+    }));
+    svg.appendChild(svgEl('line', {
+      x1: px, y1: y + GERAET_H - HEADER_H, x2: px, y2: y + GERAET_H - 1,
+      stroke: farben.klemmeRand ?? '#64748b', 'stroke-width': 0.8
+    }));
+  }
+
+  // Rahmen-Neuzeichnung außen für saubere Ecken über den Header-Flächen.
+  svg.appendChild(svgEl('rect', { x, y, width: breite, height: GERAET_H, fill: 'none', stroke: '#334155', 'stroke-width': 1 }));
 
   // Direkt unter dem Header-Balken statt vertikal mittig in der ganzen Box -
   // näher an der Typenschild-Position auf echten Geräten. `label` ist
@@ -375,12 +435,15 @@ function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang
   // (mehrzeilige Aufschrift, z.B. "B20" + "AFDD" beim LS-AFDD-Kombigerät -
   // siehe KONZEPT.md "AFDD") - eine Zeile pro Array-Element.
   const text = svgEl('text', {
-    x: x + breite / 2, y: y + HEADER_H + 12,
-    'text-anchor': 'middle', 'font-size': 9, fill: farben.text ?? '#000000'
+    x: x + breite / 2, y: y + HEADER_H + 14,
+    'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': '600', fill: farben.text ?? '#1e293b'
   });
   const labelZeilen = Array.isArray(label) ? label : [label];
   labelZeilen.forEach((zeile, i) => {
-    const tspan = svgEl('tspan', { x: x + breite / 2, dy: i === 0 ? 0 : 10 });
+    const tspan = svgEl('tspan', i === 0
+      ? { x: x + breite / 2, dy: 0 }
+      : { x: x + breite / 2, dy: 11, 'font-size': 8.5, 'font-weight': '500' }
+    );
     tspan.textContent = zeile;
     text.appendChild(tspan);
   });
@@ -409,9 +472,24 @@ function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang
 }
 
 function klemme(svg, { x, y, breite, hoehe, farben, aderEingang, aderAusgang, onSchraubeKlick, bauteilName }) {
-  svg.appendChild(svgEl('rect', { x, y, width: breite, height: hoehe, fill: farben.gehaeuse, stroke: '#555555', 'stroke-width': 1 }));
+  svg.appendChild(svgEl('rect', { x, y, width: breite, height: hoehe, fill: farben.gehaeuse, stroke: '#334155', 'stroke-width': 1 }));
+  // Dezente linke Lichtkante zur klaren Modultrennung.
+  svg.appendChild(svgEl('line', {
+    x1: x + 1, y1: y + 1, x2: x + 1, y2: y + hoehe - 1,
+    stroke: 'rgba(255, 255, 255, 0.28)', 'stroke-width': 1
+  }));
   if (farben.header) {
     svg.appendChild(svgEl('rect', { x, y, width: breite, height: 10, fill: farben.header }));
+    svg.appendChild(svgEl('line', {
+      x1: x, y1: y + 10, x2: x + breite, y2: y + 10,
+      stroke: 'rgba(15, 23, 42, 0.25)', 'stroke-width': 0.8
+    }));
+  } else {
+    // Schlichte Mittelkerbe bei Reihenklemmen.
+    svg.appendChild(svgEl('line', {
+      x1: x + 2, y1: y + hoehe / 2, x2: x + breite - 2, y2: y + hoehe / 2,
+      stroke: 'rgba(15, 23, 42, 0.22)', 'stroke-width': 1
+    }));
   }
   const cx = x + breite / 2;
   schraube(svg, cx, y + 8, aderEingang, onSchraubeKlick, bauteilName);
@@ -441,17 +519,64 @@ export const SchaltkastenView = {
     const gesamtBreite = inhaltBreite + 2 * KASTEN_PADDING;
     const gesamtHoehe = inhaltHoehe + 2 * KASTEN_PADDING;
 
+    const defs = svgEl('defs', {});
+    const rahmenVerlauf = svgEl('linearGradient', { id: 'kasten-rahmen', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+    rahmenVerlauf.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#f4f6f9' }));
+    rahmenVerlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#dce2ea' }));
+    defs.appendChild(rahmenVerlauf);
+
+    const innenVerlauf = svgEl('linearGradient', { id: 'kasten-innen', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+    innenVerlauf.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#dce3ec' }));
+    innenVerlauf.appendChild(svgEl('stop', { offset: '35%', 'stop-color': '#e8edf4' }));
+    innenVerlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#eef2f7' }));
+    defs.appendChild(innenVerlauf);
+
+    const schattenOben = svgEl('linearGradient', { id: 'kasten-schatten-oben', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+    schattenOben.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'rgba(15, 23, 42, 0.20)' }));
+    schattenOben.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'rgba(15, 23, 42, 0)' }));
+    defs.appendChild(schattenOben);
+
+    const schattenLinks = svgEl('linearGradient', { id: 'kasten-schatten-links', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+    schattenLinks.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'rgba(15, 23, 42, 0.15)' }));
+    schattenLinks.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'rgba(15, 23, 42, 0)' }));
+    defs.appendChild(schattenLinks);
+
+    const schraubeMetall = svgEl('radialGradient', { id: 'schraube-metall', cx: '38%', cy: '35%', r: '62%' });
+    schraubeMetall.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#e2e8f0' }));
+    schraubeMetall.appendChild(svgEl('stop', { offset: '65%', 'stop-color': '#b0b8c4' }));
+    schraubeMetall.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#7c8594' }));
+    defs.appendChild(schraubeMetall);
+    svg.appendChild(defs);
+
     const kasten = svgEl('rect', {
       x: 0, y: 0, width: gesamtBreite, height: gesamtHoehe,
-      rx: 6, fill: '#cccccc', stroke: '#888888', 'stroke-width': 2
+      rx: 6, fill: 'url(#kasten-rahmen)', stroke: '#64748b', 'stroke-width': 2
     });
     svg.appendChild(kasten);
+    // Abgeschrägte Rahmenfase (Lichtkante außen, leichte Schräge zur Innenwand).
+    svg.appendChild(svgEl('rect', {
+      x: 2, y: 2, width: gesamtBreite - 4, height: gesamtHoehe - 4,
+      rx: 5, fill: 'none', stroke: 'rgba(255, 255, 255, 0.85)', 'stroke-width': 1.2
+    }));
+    svg.appendChild(svgEl('rect', {
+      x: 8.5, y: 8.5, width: gesamtBreite - 17, height: gesamtHoehe - 17,
+      rx: 4.5, fill: 'none', stroke: '#cbd5e1', 'stroke-width': 3
+    }));
 
     const innenRand = svgEl('rect', {
-      x: 8, y: 8, width: gesamtBreite - 16, height: gesamtHoehe - 16,
-      rx: 4, fill: '#e5e5e5', stroke: '#bbbbbb', 'stroke-width': 1.5
+      x: 11, y: 11, width: gesamtBreite - 22, height: gesamtHoehe - 22,
+      rx: 3.5, fill: 'url(#kasten-innen)', stroke: '#64748b', 'stroke-width': 1.25
     });
     svg.appendChild(innenRand);
+    // Deutlicher, aber ruhiger Innenschatten oben und links für echte Schranktiefe.
+    svg.appendChild(svgEl('rect', {
+      x: 11.5, y: 11.5, width: gesamtBreite - 23, height: 12,
+      rx: 3, fill: 'url(#kasten-schatten-oben)', 'pointer-events': 'none'
+    }));
+    svg.appendChild(svgEl('rect', {
+      x: 11.5, y: 11.5, width: 10, height: gesamtHoehe - 23,
+      rx: 3, fill: 'url(#kasten-schatten-links)', 'pointer-events': 'none'
+    }));
 
     // Schild mit der Anlagenbezeichnung oben links (sim-3jr), über den
     // Reihenklemmen; der Prüfling überträgt sie in die Kopfdaten "Anlage".

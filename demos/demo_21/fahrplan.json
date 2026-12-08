@@ -2546,8 +2546,8 @@
       ]
     },
     {
-      "titel": "Hutschiene H3: Rpe (PE-Anschluss)",
-      "begruendung": "Anlage ist freigeschaltet. Hat die Hutschiene H3 PE-Potential? Messspitze auf die Hutschiene, Gegenspitze auf die PE-Klemme. Kein Durchgang heißt: die Hutschiene ist nicht mit dem Schutzleiter verbunden (Mangel).",
+      "titel": "Hutschiene H4: Rpe (PE-Anschluss)",
+      "begruendung": "Anlage ist freigeschaltet. Hat die Hutschiene H4 PE-Potential? Messspitze auf die Hutschiene, Gegenspitze auf die PE-Klemme. Kein Durchgang heißt: die Hutschiene ist nicht mit dem Schutzleiter verbunden (Mangel).",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -2560,7 +2560,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "bauteil": "H3"
+              "bauteil": "H4"
             }
           ],
           "ergebnis": null
@@ -2793,7 +2793,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK1",
-            "N16"
+            "N23"
           ],
           "ergebnis": null
         },
@@ -2847,7 +2847,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK1",
-            "N16"
+            "N23"
           ],
           "ergebnis": null
         }
@@ -2997,7 +2997,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK2",
-            "N18"
+            "N25"
           ],
           "ergebnis": null
         },
@@ -3051,7 +3051,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK2",
-            "N18"
+            "N25"
           ],
           "ergebnis": null
         }
@@ -3201,7 +3201,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK3",
-            "N20"
+            "N27"
           ],
           "ergebnis": null
         },
@@ -3255,7 +3255,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK3",
-            "N20"
+            "N27"
           ],
           "ergebnis": null
         }
@@ -3405,7 +3405,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK4",
-            "N22"
+            "N29"
           ],
           "ergebnis": null
         },
@@ -3459,7 +3459,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK4",
-            "N22"
+            "N29"
           ],
           "ergebnis": null
         }
@@ -3473,7 +3473,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         },
@@ -3527,7 +3527,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         }
@@ -3541,7 +3541,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         },
@@ -3595,7 +3595,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         }
@@ -3609,7 +3609,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         },
@@ -3663,7 +3663,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         }
@@ -3677,7 +3677,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         },
@@ -3731,7 +3731,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         }
@@ -3745,7 +3745,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         },
@@ -3799,7 +3799,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         }
@@ -3813,7 +3813,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         },
@@ -3867,7 +3867,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         }
@@ -3881,7 +3881,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK5",
-            "N23"
+            "N15"
           ],
           "ergebnis": null
         },
@@ -3935,7 +3935,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "Reihenklemme_N_SK5",
-            "N23"
+            "N15"
           ],
           "ergebnis": null
         }
@@ -3949,7 +3949,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         },
@@ -3957,7 +3957,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         },
@@ -4011,7 +4011,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         },
@@ -4019,7 +4019,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         }
@@ -4033,7 +4033,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         },
@@ -4041,7 +4041,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         },
@@ -4095,7 +4095,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N24"
+            "N16"
           ],
           "ergebnis": null
         },
@@ -4103,7 +4103,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         }
@@ -4117,7 +4117,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         },
@@ -4125,7 +4125,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         },
@@ -4179,7 +4179,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N25"
+            "N17"
           ],
           "ergebnis": null
         },
@@ -4187,7 +4187,7 @@
           "funktion": "schraubeSchalten",
           "argumente": [
             "RCD1",
-            "N26"
+            "N18"
           ],
           "ergebnis": null
         }

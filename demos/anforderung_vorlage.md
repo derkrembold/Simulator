@@ -27,8 +27,8 @@ Ausgefüllt ist ein Beispiel. Die von Hand gebaute Anlage dazu liegt in
 | Drehfeld             | rechts, links, leer (= rechts), links nur bei 3-poligem LS              |
 
 Regeln, die das Werkzeug prüft: 2-poliger RCD höchstens 2 LS, 4-poliger RCD höchstens 6 LS,
-RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE, AFDD nur bei 1-poligem LS
-in einer Gruppe mit RCD.
+RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE, vorgegebene Hutschienen ab H2
+ohne Lücke, AFDD nur bei 1-poligem LS in einer Gruppe mit RCD.
 
 ## Anlage
 
@@ -75,6 +75,14 @@ Optional `Prüftaste defekt (ja/nein)`: bei `ja` löst der RCD über die Prüfta
 (leer = nein). Unter Erproben muss dann „FI-Schutzschalter (RCD)“ n.i.O. angekreuzt sein, und die
 Anlage hat einen Mangel. Die Messung mit dem Messgerät bleibt normal. Passend dazu unten in
 `## Mängel` die Zeile „RCD Prüftaste“ aktivieren und die Nummer des RCD (F3-n) anpassen.
+
+Optional `Hutschiene` (sim-66k): gibt vor, auf welcher Hutschiene die Gruppe sitzt, z.B. für eine
+Anlage nach einem Foto. Gezählt wird von unten: H1 trägt Hauptschalter und Klemmen, H2 liegt
+direkt darüber, die Reihenklemmen kommen ganz oben auf eine eigene Hutschiene. Entweder bei allen
+Gruppen angeben oder bei keiner (dann verteilt das Werkzeug die Gruppen der Reihe nach ab H2). Die
+Gruppen belegen H2, H3, ... ohne Lücke, mehrere Gruppen dürfen sich eine Hutschiene teilen
+(höchstens 16 TE). Eine Gruppe (RCD mit seinen LS) sitzt immer ganz auf einer Hutschiene. Die RCD
+werden von unten nach oben gezählt, auf einer Hutschiene in der Reihenfolge der Tabelle.
 
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |

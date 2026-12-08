@@ -11,10 +11,10 @@
       "N1",
       "N6",
       "N9",
-      "N15",
-      "N21",
-      "N24",
-      "N27",
+      "N16",
+      "N19",
+      "N22",
+      "N28",
       "N31",
       "N40",
       "N43"
@@ -34,42 +34,42 @@
       },
       {
         "von": "N9",
-        "nach": "N15",
+        "nach": "N16",
+        "bauteil": "RCD1",
+        "geschlossen": true
+      },
+      {
+        "von": "N16",
+        "nach": "N19",
+        "bauteil": "LS5",
+        "geschlossen": true
+      },
+      {
+        "von": "N9",
+        "nach": "N22",
         "bauteil": "LS1",
         "geschlossen": true
       },
       {
         "von": "N9",
-        "nach": "N21",
+        "nach": "N28",
         "bauteil": "LS4",
         "geschlossen": true
       },
       {
-        "von": "N9",
-        "nach": "N24",
-        "bauteil": "RCD1",
-        "geschlossen": true
-      },
-      {
-        "von": "N24",
-        "nach": "N27",
-        "bauteil": "LS5",
-        "geschlossen": true
-      },
-      {
-        "von": "N15",
+        "von": "N22",
         "nach": "N31",
         "bauteil": "Reihenklemme_L_SK1",
         "geschlossen": true
       },
       {
-        "von": "N21",
+        "von": "N28",
         "nach": "N40",
         "bauteil": "Reihenklemme_L_SK4",
         "geschlossen": true
       },
       {
-        "von": "N27",
+        "von": "N19",
         "nach": "N43",
         "bauteil": "Reihenklemme_L1_SK5",
         "geschlossen": true
@@ -82,8 +82,8 @@
       "N7",
       "N10",
       "N17",
-      "N25",
-      "N28",
+      "N20",
+      "N24",
       "N34",
       "N44"
     ],
@@ -103,29 +103,29 @@
       {
         "von": "N10",
         "nach": "N17",
-        "bauteil": "LS2",
-        "geschlossen": true
-      },
-      {
-        "von": "N10",
-        "nach": "N25",
         "bauteil": "RCD1",
         "geschlossen": true
       },
       {
-        "von": "N25",
-        "nach": "N28",
+        "von": "N17",
+        "nach": "N20",
         "bauteil": "LS5",
         "geschlossen": true
       },
       {
-        "von": "N17",
+        "von": "N10",
+        "nach": "N24",
+        "bauteil": "LS2",
+        "geschlossen": true
+      },
+      {
+        "von": "N24",
         "nach": "N34",
         "bauteil": "Reihenklemme_L_SK2",
         "geschlossen": true
       },
       {
-        "von": "N28",
+        "von": "N20",
         "nach": "N44",
         "bauteil": "Reihenklemme_L2_SK5",
         "geschlossen": true
@@ -137,9 +137,9 @@
       "N3",
       "N8",
       "N11",
-      "N19",
+      "N18",
+      "N21",
       "N26",
-      "N29",
       "N37",
       "N45"
     ],
@@ -158,30 +158,30 @@
       },
       {
         "von": "N11",
-        "nach": "N19",
-        "bauteil": "LS3",
+        "nach": "N18",
+        "bauteil": "RCD1",
+        "geschlossen": true
+      },
+      {
+        "von": "N18",
+        "nach": "N21",
+        "bauteil": "LS5",
         "geschlossen": true
       },
       {
         "von": "N11",
         "nach": "N26",
-        "bauteil": "RCD1",
+        "bauteil": "LS3",
         "geschlossen": true
       },
       {
         "von": "N26",
-        "nach": "N29",
-        "bauteil": "LS5",
-        "geschlossen": true
-      },
-      {
-        "von": "N19",
         "nach": "N37",
         "bauteil": "Reihenklemme_L_SK3",
         "geschlossen": true
       },
       {
-        "von": "N29",
+        "von": "N21",
         "nach": "N45",
         "bauteil": "Reihenklemme_L3_SK5",
         "geschlossen": true
@@ -192,11 +192,11 @@
     "knoten": [
       "N4",
       "N12",
-      "N16",
-      "N18",
-      "N20",
-      "N22",
+      "N15",
       "N23",
+      "N25",
+      "N27",
+      "N29",
       "N32",
       "N35",
       "N38",
@@ -212,60 +212,60 @@
       },
       {
         "von": "N12",
-        "nach": "N16",
-        "bauteil": "LS1",
-        "geschlossen": true
-      },
-      {
-        "von": "N12",
-        "nach": "N18",
-        "bauteil": "LS2",
-        "geschlossen": true
-      },
-      {
-        "von": "N12",
-        "nach": "N20",
-        "bauteil": "LS3",
-        "geschlossen": true
-      },
-      {
-        "von": "N12",
-        "nach": "N22",
-        "bauteil": "LS4",
+        "nach": "N15",
+        "bauteil": "RCD1",
         "geschlossen": true
       },
       {
         "von": "N12",
         "nach": "N23",
-        "bauteil": "RCD1",
+        "bauteil": "LS1",
         "geschlossen": true
       },
       {
-        "von": "N16",
+        "von": "N12",
+        "nach": "N25",
+        "bauteil": "LS2",
+        "geschlossen": true
+      },
+      {
+        "von": "N12",
+        "nach": "N27",
+        "bauteil": "LS3",
+        "geschlossen": true
+      },
+      {
+        "von": "N12",
+        "nach": "N29",
+        "bauteil": "LS4",
+        "geschlossen": true
+      },
+      {
+        "von": "N23",
         "nach": "N32",
         "bauteil": "Reihenklemme_N_SK1",
         "geschlossen": true
       },
       {
-        "von": "N18",
+        "von": "N25",
         "nach": "N35",
         "bauteil": "Reihenklemme_N_SK2",
         "geschlossen": true
       },
       {
-        "von": "N20",
+        "von": "N27",
         "nach": "N38",
         "bauteil": "Reihenklemme_N_SK3",
         "geschlossen": true
       },
       {
-        "von": "N22",
+        "von": "N29",
         "nach": "N41",
         "bauteil": "Reihenklemme_N_SK4",
         "geschlossen": true
       },
       {
-        "von": "N23",
+        "von": "N15",
         "nach": "N46",
         "bauteil": "Reihenklemme_N_SK5",
         "geschlossen": true
@@ -341,8 +341,8 @@
         "netz": "N30"
       },
       {
-        "bauteil": "H3",
-        "pin": "H3",
+        "bauteil": "H4",
+        "pin": "H4",
         "netz": "N30"
       },
       {

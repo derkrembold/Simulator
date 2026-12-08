@@ -169,6 +169,9 @@ function parseAnforderung(text) {
     // Optionale Spalte (sim-kfb): eigene PE-Klemme auf der Hutschiene dieser
     // Gruppe, per Ader von der unteren PE-Klemme versorgt. Leer = nein.
     peKlemmeRoh: (z['PE-Klemme (ja/nein)'] ?? '').trim(),
+    // Optionale Spalte (sim-66k): Hutschiene der Gruppe (H2, H3, ...), z.B. für
+    // eine Anlage nach einem Foto. Leer = automatisch verteilen.
+    hutschieneRoh: (z.Hutschiene ?? '').trim(),
     // Optionale Spalte (sim-qha): Riso-Widerstand der Elektronik eines RCD Typ
     // B/B+ in MΩ, leer = Standard der App.
     risoElektronikRoh: (z['Riso Elektronik (MΩ)'] ?? '').trim(),
@@ -393,6 +396,7 @@ function pruefeAnforderung(anf) {
     const te = teDerGruppe(g, anf.stromkreise) + (g.peKlemmeRoh === 'ja' ? 1 : 0);
     muss(te <= MAX_TE_PRO_HUTSCHIENE, `Gruppe ${g.id}: ${te} TE passen nicht auf eine Hutschiene (max. ${MAX_TE_PRO_HUTSCHIENE} TE)`);
   }
+  pruefeHutschienen(anf, muss);
 
   for (const [i, f] of anf.fehlverdrahtung.entries()) {
     const ort = `Fehlverdrahtung Zeile ${i + 1} (${f.von} -> ${f.nach || '?'})`;
@@ -417,6 +421,83 @@ function pruefeAnforderung(anf) {
   }
 
   return fehler;
+}
+
+// Vorgegebene Hutschienen (sim-66k): entweder bei allen Gruppen oder bei
+// keiner. Gezählt wird von unten: H1 (Hauptschalter und Klemmen) unten, H2
+// direkt darüber, die Reihenklemmen ganz oben. Die Gruppen belegen H2 bis Hn
+// ohne Lücke, jede Hutschiene höchstens 16 TE.
+function pruefeHutschienen(anf, muss) {
+  const angegeben = anf.gruppen.filter((g) => g.hutschieneRoh !== '');
+  if (angegeben.length === 0) return;
+  if (angegeben.length < anf.gruppen.length) {
+    const ohne = anf.gruppen.filter((g) => g.hutschieneRoh === '').map((g) => g.id);
+    muss(false, `Gruppen: Hutschiene bei allen Gruppen angeben oder bei keiner (fehlt bei ${ohne.join(', ')})`);
+    return;
+  }
+  const nummern = new Set();
+  for (const g of anf.gruppen) {
+    const n = Number(/^H([1-9]\d*)$/.exec(g.hutschieneRoh)?.[1] ?? 0);
+    if (n < 2) {
+      muss(false, `Gruppe ${g.id}: Hutschiene "${g.hutschieneRoh}" ungültig (H2, H3, ...; H1 trägt Hauptschalter und Klemmen)`);
+      return;
+    }
+    nummern.add(n);
+  }
+  // Lückenlos ab H2 heißt: die k belegten Hutschienen sind genau H2 bis
+  // H(k+1). Fehlende Nummern nur in diesem Bereich suchen, so bleibt auch ein
+  // Tippfehler wie H1000000000 eine kurze Prüfung (Review Codex).
+  const fehlend = [];
+  for (let n = 2; n <= nummern.size + 1; n++) if (!nummern.has(n)) fehlend.push(`H${n}`);
+  if (fehlend.length > 0) {
+    muss(false, `Gruppen: Hutschiene ${fehlend.join(', ')} ohne Gruppe (die Gruppen belegen H2, H3, ... ohne Lücke)`);
+    return;
+  }
+  for (const schiene of hutschienenNachVorgabe(anf)) {
+    muss(schiene.te <= MAX_TE_PRO_HUTSCHIENE, `Hutschiene ${schiene.id}: ${schiene.te} TE passen nicht (max. ${MAX_TE_PRO_HUTSCHIENE} TE)`);
+  }
+}
+
+// Gruppen auf ihren Hutschienen, [{ id, gruppen, te, klemme }]. Die eigene
+// PE-Klemme (sim-kfb, 1 TE) gibt es je Hutschiene nur einmal, auch wenn mehrere
+// Gruppen darauf sie verlangen (Review Codex). Ohne Vorgabe: der Reihe nach,
+// eine neue Hutschiene erst, wenn die nächste Gruppe nicht mehr passt.
+function verteileAufHutschienen(anf) {
+  const schienen = anf.gruppen.some((g) => g.hutschieneRoh !== '') ? hutschienenNachVorgabe(anf) : [];
+  if (schienen.length === 0) {
+    for (const g of anf.gruppen) {
+      const te = teDerGruppe(g, anf.stromkreise);
+      const klemme = g.peKlemmeRoh === 'ja';
+      const letzte = schienen[schienen.length - 1];
+      const zusatz = klemme && !letzte?.klemme ? 1 : 0;
+      if (letzte && letzte.te + te + zusatz <= MAX_TE_PRO_HUTSCHIENE) {
+        letzte.gruppen.push(g);
+        letzte.te += te + zusatz;
+        letzte.klemme = letzte.klemme || klemme;
+      } else {
+        schienen.push({ gruppen: [g], te: te + (klemme ? 1 : 0), klemme });
+      }
+    }
+    schienen.forEach((s, i) => { s.id = `H${i + 2}`; });
+  }
+  return schienen;
+}
+
+// Hutschienen in der Reihenfolge ihrer Nummer (H2 zuerst, wie ohne Vorgabe),
+// die Gruppen darauf in der Reihenfolge der Tabelle. In dieser Reihenfolge
+// werden die RCD gezählt.
+function hutschienenNachVorgabe(anf) {
+  const schienen = new Map();
+  for (const g of anf.gruppen) {
+    const s = schienen.get(g.hutschieneRoh) ?? { id: g.hutschieneRoh, gruppen: [], te: 0, klemme: false };
+    s.gruppen.push(g);
+    s.te += teDerGruppe(g, anf.stromkreise);
+    s.klemme = s.klemme || g.peKlemmeRoh === 'ja';
+    schienen.set(g.hutschieneRoh, s);
+  }
+  for (const s of schienen.values()) s.te += s.klemme ? 1 : 0;
+  const nummer = (s) => Number(s.id.slice(1));
+  return [...schienen.values()].sort((a, b) => nummer(a) - nummer(b));
 }
 
 function teDerGruppe(gruppe, stromkreise) {
@@ -476,23 +557,7 @@ function baueModell(anf) {
   };
 
   // Hutschienen: H1 = Hauptschalter + Klemmen, dann Gruppen (je bis 16 TE), zuletzt Reihenklemmen.
-  const schienen = [];
-  for (const g of anf.gruppen) {
-    const te = teDerGruppe(g, anf.stromkreise);
-    // Die eigene PE-Klemme einer Hutschiene (1 TE) gibt es je Hutschiene nur
-    // einmal, auch wenn mehrere Gruppen darauf sie verlangen (Review Codex).
-    const klemme = g.peKlemmeRoh === 'ja';
-    const letzte = schienen[schienen.length - 1];
-    const zusatz = klemme && !letzte?.klemme ? 1 : 0;
-    if (letzte && letzte.te + te + zusatz <= MAX_TE_PRO_HUTSCHIENE) {
-      letzte.gruppen.push(g);
-      letzte.te += te + zusatz;
-      letzte.klemme = letzte.klemme || klemme;
-    } else {
-      schienen.push({ gruppen: [g], te: te + (klemme ? 1 : 0), klemme });
-    }
-  }
-  schienen.forEach((s, i) => { s.id = `H${i + 2}`; });
+  const schienen = verteileAufHutschienen(anf);
   const tabelleReihenklemmen = `H${schienen.length + 2}`;
   const tabellenIds = ['H1', ...schienen.map((s) => s.id), tabelleReihenklemmen];
 

@@ -40,7 +40,9 @@ function tempOrdner() {
 function baueAnforderung({ hsPole = 3, hsA = 35, gruppen, stromkreise, anlage = {}, fehlerSpalte = 'Fehler L (Ω) | Fehler N (Ω)' }) {
   // Spalte "PE-Klemme (ja/nein)" nur bei Bedarf (sim-kfb).
   const mitPeKlemme = gruppen.some((x) => 'peKlemme' in x);
-  const g = gruppen.map((x) => `| ${x.id} | ${x.rcdPole} | ${x.typ ?? 'A'} | ${x.fehlerstrom ?? 30} | ${x.nennstrom ?? 40} | ${x.selektiv ?? 'nein'} | ${x.abklemmen ?? 'nein'} | ${x.fehlerL ?? ''} | ${x.fehlerN ?? ''} |${mitPeKlemme ? ` ${x.peKlemme ?? ''} |` : ''}`).join('\n');
+  // Spalte "Hutschiene" ebenso nur bei Bedarf (sim-66k).
+  const mitHutschiene = gruppen.some((x) => 'hutschiene' in x);
+  const g = gruppen.map((x) => `| ${x.id} | ${x.rcdPole} | ${x.typ ?? 'A'} | ${x.fehlerstrom ?? 30} | ${x.nennstrom ?? 40} | ${x.selektiv ?? 'nein'} | ${x.abklemmen ?? 'nein'} | ${x.fehlerL ?? ''} | ${x.fehlerN ?? ''} |${mitPeKlemme ? ` ${x.peKlemme ?? ''} |` : ''}${mitHutschiene ? ` ${x.hutschiene ?? ''} |` : ''}`).join('\n');
   // Spalte "AFDD (ja/nein)" nur, wenn ein Stromkreis sie setzt (sie ist optional).
   const mitAfdd = stromkreise.some((x) => 'afdd' in x);
   // Spalte "Drehfeld (rechts/links)" ebenso nur bei Bedarf (sim-wme).
@@ -63,8 +65,8 @@ function baueAnforderung({ hsPole = 3, hsA = 35, gruppen, stromkreise, anlage = 
 
 ## Gruppen
 
-| Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |${mitPeKlemme ? ' PE-Klemme (ja/nein) |' : ''}
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |${mitPeKlemme ? ' --- |' : ''}
+| Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |${mitPeKlemme ? ' PE-Klemme (ja/nein) |' : ''}${mitHutschiene ? ' Hutschiene |' : ''}
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |${mitPeKlemme ? ' --- |' : ''}${mitHutschiene ? ' --- |' : ''}
 ${g}
 
 ## Stromkreise
@@ -140,6 +142,38 @@ pruefe('Zu viele TE für eine Hutschiene: dritte Gruppe kommt auf eine neue Huts
   }));
   bedingung(ergebnis.anlage.hutschienen.length === 2, `erwartet 2 Hutschienen, ${ergebnis.anlage.hutschienen.length} gefunden`);
   pruefeErreichbarkeit(ergebnis);
+});
+
+// sim-66k: Hutschiene je Gruppe vorgegeben, wie auf einem Foto (wie demo_21:
+// RCBO oben, RCD Typ B darunter). Alles passt auf eine Hutschiene, G3 kommt
+// trotzdem allein auf H2 (unten), die RCBO auf H3. anlage.hutschienen beginnt
+// oben, also mit H3.
+pruefe('Hutschiene vorgegeben (sim-66k): RCBO auf H3, RCD-Gruppe auf H2, Reihenklemmen auf H4', () => {
+  const ergebnis = erzeuge(baueAnforderung({
+    gruppen: [
+      { id: 'G1', rcdPole: 'RCBO', nennstrom: '', hutschiene: 'H3' },
+      { id: 'G2', rcdPole: 'RCBO', nennstrom: '', hutschiene: 'H3' },
+      { id: 'G3', rcdPole: 4, typ: 'B', nennstrom: 40, hutschiene: 'H2' }
+    ],
+    stromkreise: [
+      { name: 'SK1', gruppe: 'G1', phase: 'L1' },
+      { name: 'SK2', gruppe: 'G2', phase: 'L2' },
+      { name: 'SK3', gruppe: 'G3', lsPole: 3, lsChar: 'C', endstelle: 'Drehstromsteckdose' }
+    ]
+  }));
+  const schienen = ergebnis.anlage.hutschienen.map((h) => `${h.name}:${h.gruppen.map((x) => x.id).join('+')}`).join(' ');
+  bedingung(schienen === 'H3:G1+G2 H2:G3', `Hutschienen: ${schienen}`);
+  bedingung(ergebnis.anlage.hutschiene_reihenklemmen.name === 'H4', `Reihenklemmen auf ${ergebnis.anlage.hutschiene_reihenklemmen.name}`);
+  pruefeErreichbarkeit(ergebnis);
+});
+
+pruefe('Hutschiene leer (sim-66k): ohne die Spalte bleibt die Verteilung wie bisher', () => {
+  const gruppen = [{ id: 'G1', rcdPole: 2 }, { id: 'G2', rcdPole: 2 }];
+  const stromkreise = [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }, { name: 'SK2', gruppe: 'G2', phase: 'L2' }];
+  const ohne = erzeuge(baueAnforderung({ gruppen, stromkreise }));
+  const leer = erzeuge(baueAnforderung({ gruppen: gruppen.map((x) => ({ ...x, hutschiene: '' })), stromkreise }));
+  bedingung(ohneNetzIds(ohne.anlage) === ohneNetzIds(leer.anlage), 'leere Spalte ändert die Anlage');
+  bedingung(ohne.anlage.hutschienen.length === 1, `${ohne.anlage.hutschienen.length} Gruppen-Hutschienen statt 1`);
 });
 
 pruefe('Dosen-Raster hat höchstens 3 Spalten (Schaltkasten 640 px, Zelle 190 px), keine Dose geht verloren', () => {
@@ -419,6 +453,52 @@ lehntAb('PE-Klemme mit ungültigem Wert (sim-kfb)', baueAnforderung({
   gruppen: [{ id: 'G1', rcdPole: 2, peKlemme: 'vielleicht' }],
   stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }]
 }), 'PE-Klemme "vielleicht" ungültig');
+
+// sim-66k: vorgegebene Hutschienen.
+const zweiGruppen = (h1, h2, extra = {}) => baueAnforderung({
+  gruppen: [{ id: 'G1', rcdPole: 2, hutschiene: h1 }, { id: 'G2', rcdPole: 2, hutschiene: h2, ...extra }],
+  stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }, { name: 'SK2', gruppe: 'G2', phase: 'L2' }]
+});
+lehntAb('Hutschiene nur bei einem Teil der Gruppen (sim-66k)', zweiGruppen('H2', ''), 'Hutschiene bei allen Gruppen angeben oder bei keiner (fehlt bei G2)');
+lehntAb('Hutschiene H1 (sim-66k)', zweiGruppen('H1', 'H2'), 'Gruppe G1: Hutschiene "H1" ungültig');
+lehntAb('Hutschiene ohne H (sim-66k)', zweiGruppen('2', '2'), 'Gruppe G1: Hutschiene "2" ungültig');
+lehntAb('Hutschiene beginnt nicht auf H2 (sim-66k)', zweiGruppen('H3', 'H3'), 'Hutschiene H2 ohne Gruppe');
+lehntAb('Hutschiene mit Lücke (sim-66k)', zweiGruppen('H2', 'H4'), 'Hutschiene H3 ohne Gruppe');
+// Review Codex: eine sehr hohe Nummer wird sofort abgelehnt, ohne Schleife bis dorthin.
+lehntAb('Hutschiene mit sehr hoher Nummer (sim-66k)', zweiGruppen('H2', 'H1000000000'), 'Hutschiene H3 ohne Gruppe');
+lehntAb('Hutschiene mit 310 Ziffern (sim-66k)', zweiGruppen('H2', `H${'9'.repeat(310)}`), 'Hutschiene H3 ohne Gruppe');
+// RCD zählen nach Hutschiene von unten, auf einer Hutschiene nach der Tabelle.
+pruefe('Hutschiene vorgegeben (sim-66k): RCD1 liegt auf H2, auch wenn seine Gruppe weiter unten in der Tabelle steht', () => {
+  const ergebnis = erzeuge(baueAnforderung({
+    gruppen: [{ id: 'G1', rcdPole: 2, hutschiene: 'H3' }, { id: 'G2', rcdPole: 2, hutschiene: 'H2' }, { id: 'G3', rcdPole: 2, hutschiene: 'H2' }],
+    stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }, { name: 'SK2', gruppe: 'G2', phase: 'L2' }, { name: 'SK3', gruppe: 'G3', phase: 'L3' }]
+  }));
+  const rcds = ergebnis.anlage.hutschienen.map((h) => `${h.name}:${h.gruppen.map((x) => `${x.id}=${x.rcd.name}`).join('+')}`).join(' ');
+  bedingung(rcds === 'H3:G1=RCD3 H2:G2=RCD1+G3=RCD2', rcds);
+  pruefeErreichbarkeit(ergebnis);
+});
+// 4-poliger RCD mit zwei 3-poligen LS (10 TE) und 2-poliger RCD mit zwei LS
+// (4 TE) = 14 TE, mit PE-Klemme 15 TE: passt. Zwei weitere LS machen 17 TE.
+pruefe('Prüfregel: Hutschiene vorgegeben mit 15 TE inklusive PE-Klemme ist gültig (sim-66k)', () => {
+  const fehler = pruefeAnforderung(parseAnforderung(baueAnforderung({
+    gruppen: [{ id: 'G1', rcdPole: 4, nennstrom: 63, hutschiene: 'H2', peKlemme: 'ja' }, { id: 'G2', rcdPole: 2, hutschiene: 'H2', peKlemme: 'ja' }],
+    stromkreise: [
+      { name: 'SK1', gruppe: 'G1', lsPole: 3, endstelle: 'Drehstromsteckdose' },
+      { name: 'SK2', gruppe: 'G1', lsPole: 3, endstelle: 'Drehstromsteckdose' },
+      { name: 'SK3', gruppe: 'G2', phase: 'L2' }, { name: 'SK4', gruppe: 'G2', phase: 'L2' }
+    ]
+  })));
+  bedingung(fehler.length === 0, JSON.stringify(fehler));
+});
+lehntAb('Hutschiene vorgegeben mit mehr als 16 TE (sim-66k)', baueAnforderung({
+  gruppen: [{ id: 'G1', rcdPole: 4, nennstrom: 63, hutschiene: 'H2', peKlemme: 'ja' }, { id: 'G2', rcdPole: 2, hutschiene: 'H2', peKlemme: 'ja' }],
+  stromkreise: [
+    { name: 'SK1', gruppe: 'G1', lsPole: 3, endstelle: 'Drehstromsteckdose' },
+    { name: 'SK2', gruppe: 'G1', lsPole: 3, endstelle: 'Drehstromsteckdose' },
+    { name: 'SK3', gruppe: 'G1', phase: 'L1' }, { name: 'SK4', gruppe: 'G1', phase: 'L2' },
+    { name: 'SK5', gruppe: 'G2', phase: 'L2' }, { name: 'SK6', gruppe: 'G2', phase: 'L2' }
+  ]
+}), 'Hutschiene H2: 17 TE passen nicht');
 
 // sim-03t: erwartete Punkte für Mängel und Beurteilung. Nur Zeilen mit
 // Schlüsselwörtern gelten, die Spalte Vorschlag wird nicht gelesen.

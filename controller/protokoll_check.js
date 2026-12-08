@@ -173,18 +173,21 @@ export function ordneZu(bewertung) {
 
 // --- Protokoll lesen ---
 
-function findeAbschnitt(wurzel, titel) {
+// Auch das Replay sucht die Felder so (protokollFeld() in
+// controller/fahrplan_ausfuehrung.js, sim-ovt), damit Fahrplan und Check
+// dieselben Felder meinen.
+export function findeAbschnitt(wurzel, titel) {
   return [...wurzel.querySelectorAll('.pf-abschnitt')]
     .find((a) => a.querySelector('.pf-abschnitt-titel')?.textContent === titel);
 }
 
-function findeZeile(abschnitt, label) {
+export function findeZeile(abschnitt, label) {
   const zeilen = [...abschnitt.querySelectorAll('.pf-zeile')];
   return zeilen.find((z) => z.querySelector('.pf-label')?.textContent === label)
     ?? zeilen.find((z) => z.textContent.includes(label));
 }
 
-function findeTabellenzeile(abschnitt, label) {
+export function findeTabellenzeile(abschnitt, label) {
   return [...abschnitt.querySelectorAll('table.pf-tabelle tr')].find((z) => z.cells[0]?.textContent === label);
 }
 

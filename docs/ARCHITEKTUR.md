@@ -1959,6 +1959,27 @@ entfernt alte Markierungen, prüft und markiert Abweichungen mit der Klasse
   Leer ist falsch, wenn es einen Sollwert gibt. Den richtigen Wert verrät
   der Check nicht.
 - Ohne Fahrplan prüft der Check nur die Regeln.
+- **Replay füllt alle geprüften Felder aus** (sim-ovt, sim-s4j): Der Fahrplan
+  trägt auch die Felder außerhalb der Messtabelle ein, die der Check prüft
+  (nicht Ort, Datum und Unterschrift des Auftraggebers), Schritt `protokollFeld({ abschnitt,
+  label }, wert)` (`controller/fahrplan_ausfuehrung.js`). Gesucht wird wie im
+  Check (`findeAbschnitt()`, `findeZeile()`, `findeTabellenzeile()`, ohne
+  `label` der ganze Abschnitt). `wert`: `'i.O.'`/`'n.i.O.'` in einer
+  Prüfpunkt-Tabelle, `{ option }` für genau eine Ankreuz-Option, sonst Text
+  oder Liste von Texten für die Eingabefelder der Reihe nach; `{heute}`
+  (`HEUTE` in `model/protokoll_soll.js`) wird beim Ausführen zum Datum.
+  `tools/pruefprotokoll_erstellung.js` erzeugt die Werte aus
+  `PROTOKOLL_REGELN` (`feldFuerRegel()`): Kopfdaten, Netz und Messgerät
+  zuerst, die übrigen Prüfpunkte in den Abschnitten Besichtigen und Erproben
+  (als `protokollFeld`, damit `erwarteteKreuze()` sie nicht als Vorgabe
+  liest), am Ende Prüfergebnis und Abschluss sowie Seite 2. Seite 2: je Punkt
+  der Anlage eine Linie mit seinem ersten Schlüsselwort (höchstens 11, das
+  Demo-Werkzeug lehnt mehr ab), ohne Punkte ein Verweis auf Seite 1.
+  Ergebnis-Kreuze und nächster Prüftermin folgen dem Mangel wie im Check.
+  Die PDF entsteht aus denselben Schritten (`fuelleProtokoll()`), dazu UL.
+  `test_fahrplan_ausfuehrung.js` prüft je Testcase, dass der Check nach dem
+  Replay kein rotes Feld findet; `test_protokoll_check.js` füllt das
+  Protokoll ebenso über den Fahrplan.
 
 ### handy.js (2026-08-03)
 

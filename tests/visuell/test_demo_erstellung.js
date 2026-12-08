@@ -500,6 +500,15 @@ lehntAb('Hutschiene vorgegeben mit mehr als 16 TE (sim-66k)', baueAnforderung({
   ]
 }), 'Hutschiene H2: 17 TE passen nicht');
 
+// sim-s4j: je Punkt eine Linie auf Seite 2, dort sind 11.
+pruefe('Prüfregel: mehr als 11 Mängel-Punkte werden abgelehnt (sim-s4j)', () => {
+  const zeilen = (n) => Array.from({ length: n }, (_, i) => `| Punkt ${i + 1} | Wort${i + 1} | |`).join('\n');
+  const text = (n) => `${baueAnforderung(basis)}\n## Mängel\n\n| Punkt | Schlüsselwörter | Vorschlag |\n| --- | --- | --- |\n${zeilen(n)}\n`;
+  const meldungen = (n) => pruefeAnforderung(parseAnforderung(text(n))).filter((f) => f.includes('Linien'));
+  bedingung(meldungen(11).length === 0, JSON.stringify(meldungen(11)));
+  bedingung(meldungen(12).some((f) => f.includes('Mängel: 12 Punkte')), JSON.stringify(meldungen(12)));
+});
+
 // sim-03t: erwartete Punkte für Mängel und Beurteilung. Nur Zeilen mit
 // Schlüsselwörtern gelten, die Spalte Vorschlag wird nicht gelesen.
 const PUNKTE_TABELLEN = `

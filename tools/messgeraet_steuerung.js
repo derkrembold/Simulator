@@ -597,11 +597,22 @@ async function protokollAnkreuzen(ctx, punkt, ergebnis = 'i.O.') {
   }, { punkt, ergebnis });
 }
 
+// Ein Feld außerhalb der Messtabelle (sim-ovt). Führt den Schritt mit dem
+// Code des Replays aus (protokollFeld() in controller/fahrplan_ausfuehrung.js),
+// damit Fahrplan-Erstellung, Replay und PDF dasselbe Feld treffen.
+async function protokollFeld(ctx, ziel, wert) {
+  await ctx.page.evaluate(async (schritt) => {
+    const { fuehreSchrittAus } = await import('/controller/fahrplan_ausfuehrung.js');
+    fuehreSchrittAus(schritt);
+  }, { funktion: 'protokollFeld', argumente: [ziel, wert] });
+}
+
 module.exports = {
   beendeTestUmgebungen,
   platzierteMessspitzen,
   protokollEintragen,
   protokollAnkreuzen,
+  protokollFeld,
   starteTestUmgebung,
   drehknopfAufModus,
   wechsleAnsicht,

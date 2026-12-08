@@ -151,6 +151,21 @@ async function main() {
       }, flach);
       if (abweichung) throw new Error(abweichung);
 
+      // sim-ovt, sim-s4j: Nach dem ganzen Fahrplan ist das Protokoll
+      // vollständig und richtig ausgefüllt, der Check (wie in der App,
+      // controller/app.js) findet kein rotes Feld.
+      const rot = await page.evaluate(async (pfad) => {
+        const { pruefeProtokoll } = await import('/controller/protokoll_check.js');
+        const { hatDrehstromEndstelle, erwartetePunkte, anlageWerte } = await import('/model/protokoll_soll.js');
+        const { besichtigungSoll } = await import('/model/besichtigungsregeln.js');
+        const anlage = await (await fetch(`/${pfad}/anlage.json`)).json();
+        const plan = await (await fetch(`/${pfad}/fahrplan.json`)).json();
+        const wurzel = document.getElementById('protokoll');
+        pruefeProtokoll(wurzel, { fahrplan: plan, drehstrom: hatDrehstromEndstelle(anlage), punkte: erwartetePunkte(anlage), anlage: anlageWerte(anlage), besichtigung: besichtigungSoll(anlage) });
+        return [...wurzel.querySelectorAll('.pf-fehler')].map((el) => `${el.closest('.pf-abschnitt')?.querySelector('.pf-abschnitt-titel')?.textContent}: ${(el.closest('.pf-zeile, tr') ?? el).textContent.trim().slice(0, 50)}`);
+      }, anlagePfad);
+      if (rot.length > 0) throw new Error(`Check nach dem Replay: ${rot.length} rote Felder: ${rot.join(' | ')}`);
+
       if (fehler.length > 0) throw new Error(`Browser-Fehler: ${fehler.join('; ')}`);
       await page.close();
     });
@@ -200,6 +215,43 @@ async function main() {
       return ergebnisse.join(' ');
     });
     erwarteGleich(zustaende, '☒☐ ☐☒ ☐☒ ☒☐', 'Kreuze nach i.O., n.i.O., n.i.O., i.O.');
+    await page.close();
+  });
+
+  // sim-ovt: protokollFeld füllt Text (mit Datum), Ankreuz-Optionen,
+  // Prüfpunkte und die Linien auf Seite 2; Wiederholung ändert nichts.
+  await pruefe('protokollFeld: Text mit Datum, Option, Prüfpunkt, Linien auf Seite 2, Wiederholung stabil', async () => {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+    await page.goto(`http://localhost:${port}/index.html?anlage=tests/visuell/testcase_05/anlage.json`);
+    await page.waitForSelector('#protokoll .pf-tabelle');
+    const ergebnis = await page.evaluate(async () => {
+      const { fuehreSchrittAus } = await import('/controller/fahrplan_ausfuehrung.js');
+      const feld = (ziel, wert) => fuehreSchrittAus({ funktion: 'protokollFeld', argumente: [ziel, wert] });
+      const abschnitt = (titel) => [...document.querySelectorAll('#protokoll .pf-abschnitt')].find((a) => a.querySelector('.pf-abschnitt-titel')?.textContent === titel);
+      const zeile = (titel, label) => [...abschnitt(titel).querySelectorAll('.pf-zeile')].find((z) => z.querySelector('.pf-label')?.textContent === label);
+      const optionen = (z) => [...z.querySelectorAll('.pf-cboption')].filter((o) => o.querySelector('.pf-cb')).map((o) => o.querySelector('.pf-cb').textContent).join('');
+      const kreuze = (titel, punkt) => [...abschnitt(titel).querySelectorAll('tr')].find((z) => z.cells[0]?.textContent === punkt).querySelectorAll('.pf-cb-zelle .pf-cb');
+      const aus = [];
+      for (let i = 0; i < 2; i++) {
+        feld({ abschnitt: 'Kopfdaten', label: 'Beginn Prüfung' }, '{heute}');
+        feld({ abschnitt: 'Netz', label: 'Netz' }, ['400', '230']);
+        feld({ abschnitt: 'Netz', label: 'Netzform' }, { option: 'TN-S' });
+        feld({ abschnitt: 'Netz', label: 'Netzform' }, { option: 'TN-C-S' });
+        feld({ abschnitt: 'Besichtigen', label: 'Dokumentation / siehe Ergänzungsblätter' }, 'i.O.');
+        feld({ abschnitt: 'Besichtigen', label: 'Dokumentation / siehe Ergänzungsblätter' }, 'n.i.O.');
+        feld({ abschnitt: 'Folgende Mängel wurden festgestellt' }, ['Linksdrehfeld', 'Ik']);
+        aus.push([
+          zeile('Kopfdaten', 'Beginn Prüfung').querySelector('input').value === new Date().toLocaleDateString('de-DE'),
+          [...zeile('Netz', 'Netz').querySelectorAll('input')].map((f) => f.value).join('/'),
+          optionen(zeile('Netz', 'Netzform')),
+          [...kreuze('Besichtigen', 'Dokumentation / siehe Ergänzungsblätter')].map((k) => k.textContent).join(''),
+          [...abschnitt('Folgende Mängel wurden festgestellt').querySelectorAll('input.pf-feld')].slice(0, 3).map((f) => f.value).join(',')
+        ].join(' '));
+      }
+      return aus.join(' | ');
+    });
+    const einmal = 'true 400/230 ☐☐☒☐☐ ☐☒ Linksdrehfeld,Ik,';
+    erwarteGleich(ergebnis, `${einmal} | ${einmal}`, 'Felder nach protokollFeld');
     await page.close();
   });
 

@@ -58,6 +58,9 @@ const A = 'Abschluss – Prüfer';
 const AG = 'Abschluss – Auftraggeber';
 const S2 = 'Abschluss';
 export const TITEL_MAENGEL = 'Folgende Mängel wurden festgestellt';
+// Platzhalter im Fahrplan (Schritt protokollFeld, sim-ovt) für das Datum des
+// Tages, an dem er ausgeführt wird: Beginn/Ende Prüfung, Datum, Unterschrift.
+export const HEUTE = '{heute}';
 export const TITEL_BEURTEILUNG = 'Beurteilung zu den gemessenen Stromkreisen';
 
 export const PROTOKOLL_REGELN = [

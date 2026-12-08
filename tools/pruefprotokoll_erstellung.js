@@ -23,6 +23,7 @@ const basis = require('./messgeraet_steuerung.js');
 const { bewerteAbschaltung } = require('../model/abschaltbedingung.js');
 const { leitungsBefunde } = require('../model/leitungsregeln.js');
 const { betriebsmittelBefunde, schutzBefunde } = require('../model/besichtigungsregeln.js');
+const { PROTOKOLL_REGELN, TITEL_MAENGEL, TITEL_BEURTEILUNG, HEUTE, hatDrehstromEndstelle } = require('../model/protokoll_soll.js');
 const messgeraet = erstelleRekorder(basis);
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
@@ -702,115 +703,102 @@ function alleStromkreise(anlage) {
   return liste;
 }
 
-// Defaultwerte für Kopfdaten/Prüfung/Netz aus docs/BEDIENERPROZESS.md - wo
-// `anlage.json` echte Werte liefert (Anlage/Standort/Netzform/Netzspannung),
-// werden die bevorzugt, da genauer als die generischen Platzhalter der Doku
-// (User-Entscheidung, 2026-07-31).
-function baueKopfdatenWerte(anlage) {
-  const heute = new Date().toLocaleDateString('de-DE');
-  return {
-    text: [
-      { label: 'Nr.', wert: '1' },
-      { label: 'Kunden-Nr.', wert: '1234' },
-      { label: 'Auftraggeber', wert: 'ETZ, Krefelder Straße 12, 70376 Stuttgart' },
-      { label: 'Auftrag-Nr.', wert: '1234' },
-      { label: 'Anlage', wert: anlage.bezeichnung ?? anlage.name ?? 'UV XYZ' },
-      { label: 'Standort', wert: anlage.standort ?? 'Raum XYZ' },
-      { label: 'Auftragnehmer', wert: 'Max Mustermann, An der Felden 2, 71468 Tailfingen' },
-      { label: 'Beginn Prüfung', wert: heute },
-      { label: 'Ende Prüfung', wert: heute },
-      { label: 'Beauftragter des Auftraggebers', wert: 'Kathi Katz' },
-      { label: 'Prüfer', wert: 'Max Mustermann' },
-      { label: 'Netzbetreiber', wert: 'Stuttgart Netze GmbH' }
-    ],
-    // Netz/V ist die allgemeine Netzspannung (Außenleiter/Stern), ein
-    // testcase-übergreifend fester Standardwert laut BEDIENERPROZESS.md
-    // ("Eintrag könnte so sein: Netz 400 / 230 V") - NICHT aus
-    // `anlage.json`s `spannung_stromkreise` übernehmen, das pro Testcase
-    // etwas anderes beschreiben kann (z.B. testcase_05: 400V, weil dort
-    // eine Drehstromsteckdose mit Außenleiterspannung betrieben wird - gilt
-    // aber nicht für die anderen, einphasigen Stromkreise derselben
-    // Anlage).
-    zweiteilig: [
-      { label: 'Netz', werte: ['400', '230'] }
-    ],
-    checkbox: [
-      { label: 'Prüfung nach', option: 'DIN VDE 0105-100' },
-      { label: 'Art der Prüfung', option: 'Wiederholungsprüfung' },
-      { label: 'Netzform', option: anlage.netzform ?? 'TN-C-S' }
-    ]
-  };
+// --- Felder außerhalb der Messtabelle (sim-ovt, sim-s4j) ---
+//
+// Der Fahrplan füllt das ganze Prüfprotokoll so aus, wie der Check es
+// verlangt (PROTOKOLL_REGELN in model/protokoll_soll.js, Schritt
+// protokollFeld). Replay und PDF nutzen dieselben Schritte.
+
+// Beispielwerte für Felder, deren Inhalt der Check nicht vorgibt (Art
+// pflicht), aus docs/BEDIENERPROZESS.md. Nächster Prüftermin: mit Mängeln in
+// drei Monaten, sonst in vier Jahren.
+const PRUEFER = 'Max Mustermann';
+const BEISPIEL_TEXTE = {
+  Auftragnehmer: `${PRUEFER}, An der Felden 2, 71468 Tailfingen`,
+  'Beauftragter des Auftraggebers': 'Kathi Katz',
+  Prüfer: PRUEFER,
+  Unterschrift: PRUEFER
+};
+const PRUEFTERMIN = { mitMaengeln: 'in 3 Monaten', ohneMaengel: 'in 4 Jahren' };
+
+// Seite 2 (sim-s4j): je Punkt der Anlage eine Linie mit seinem ersten
+// Schlüsselwort, in der Reihenfolge der Tabelle (Entscheidung des Menschen,
+// 2026-11-22). Ohne Punkte ein Verweis auf Seite 1, denn leer ist das Feld
+// falsch, und ob die Anlage Mängel hat, steht dort (n.i.O., Prüfergebnis).
+const LINIEN_SEITE_2 = 11;
+const OHNE_PUNKTE = { maengel: 'Siehe Besichtigen und Erproben auf Seite 1', beurteilung: 'Messwerte siehe Seite 1' };
+
+// Gegenteil der Option bei Mängeln (einsAus mit beiMaengeln).
+const OHNE_MANGEL_OPTION = { 'Mängel festgestellt': 'Keine Mängel festgestellt', Nein: 'Ja' };
+
+function seite2Linien(anlage, schluessel) {
+  const punkte = (schluessel === 'maengel' ? anlage.erwartete_maengel : anlage.erwartete_beurteilung) ?? [];
+  if (punkte.length > LINIEN_SEITE_2) {
+    throw new Error(`${punkte.length} Punkte unter ${schluessel === 'maengel' ? 'Mängel' : 'Beurteilung'}, auf Seite 2 sind nur ${LINIEN_SEITE_2} Linien`);
+  }
+  return punkte.length > 0 ? punkte.map((p) => p.schluesselwoerter[0]) : [OHNE_PUNKTE[schluessel]];
 }
 
-async function fuelleKopfdaten(page, anlage) {
-  await page.evaluate((werte) => {
-    const findeZeile = (label) =>
-      [...document.querySelectorAll('#protokoll .pf-zeile')].find((z) => z.querySelector('.pf-label')?.textContent === label);
-
-    for (const { label, wert } of werte.text) {
-      const feld = findeZeile(label)?.querySelector('input.pf-feld, textarea.pf-textarea');
-      if (feld) feld.value = wert;
+// Schritt-Argumente [ziel, wert] für eine Regel, null = nichts eintragen
+// (keinKreuz, Rechtsdrehfeld ohne Drehstrom). `mangel` wie im Check
+// (pruefeProtokoll() in controller/protokoll_check.js).
+function feldFuerRegel(regel, anlage, mangel) {
+  if (regel.nurMitDrehstrom && !hatDrehstromEndstelle(anlage)) return null;
+  const ziel = { abschnitt: regel.abschnitt, label: regel.label };
+  switch (regel.art) {
+    case 'fest': return [ziel, regel.alternativen?.[0] ?? regel.werte ?? regel.wert];
+    case 'zahl': return [ziel, '1234'];
+    case 'datum': return [ziel, HEUTE];
+    case 'pflicht': {
+      const wert = regel.label === 'Nächster Prüftermin'
+        ? PRUEFTERMIN[mangel ? 'mitMaengeln' : 'ohneMaengel'] : BEISPIEL_TEXTE[regel.label];
+      if (!wert) throw new Error(`Kein Beispielwert für Pflichtfeld "${regel.label}" (BEISPIEL_TEXTE)`);
+      return [ziel, wert];
     }
-    for (const { label, werte: zweiWerte } of werte.zweiteilig) {
-      const eingaben = findeZeile(label)?.querySelectorAll('input.pf-feld');
-      zweiWerte.forEach((w, i) => { if (eingaben?.[i]) eingaben[i].value = w; });
-    }
-    for (const { label, option } of werte.checkbox) {
-      const optionSpan = [...(findeZeile(label)?.querySelectorAll('.pf-cboption') ?? [])]
-        .find((o) => o.textContent.includes(option));
-      optionSpan?.querySelector('.pf-cb')?.click();
-    }
-  }, baueKopfdatenWerte(anlage));
+    case 'ausAnlage': return [ziel, anlage[regel.feld] ?? (regel.feld === 'bezeichnung' ? anlage.name : null) ?? 'Raum XYZ'];
+    case 'ortDatumUnterschrift': return [ziel, `${regel.ort}, ${HEUTE}, ${PRUEFER}`];
+    case 'auswahl': return [ziel, { option: regel.wert }];
+    case 'einsAus': return [ziel, { option: mangel ? regel.beiMaengeln : OHNE_MANGEL_OPTION[regel.beiMaengeln] }];
+    case 'option': return [ziel, { option: regel.label }];
+    case 'kreuz': case 'angekreuzt': return [ziel, 'i.O.'];
+    case 'nio': return [ziel, 'n.i.O.'];
+    case 'messgeraet': return [{ abschnitt: regel.abschnitt, label: '1' }, regel.werte];
+    case 'text': return [{ abschnitt: regel.abschnitt }, seite2Linien(anlage, regel.punkte)];
+    case 'keinKreuz': return null;
+    default: throw new Error(`Unbekannte Regel-Art "${regel.art}" (${regel.abschnitt}: ${regel.label})`);
+  }
 }
 
-// Kreuzt die genannten Prüfpunkte in den Tabellen Besichtigen und Erproben an
-// (erste Ankreuz-Spalte, siehe pruefpunktTabelle() in view/protokoll.js -
-// Prüfpunkt-Label steht in der ersten Zelle jeder Zeile).
-// `punkte` = [{ punkt, ergebnis: 'i.O.' | 'n.i.O.' }] - erste bzw. zweite
-// Ankreuz-Spalte.
-async function fuelleErproben(page, punkte) {
-  await page.evaluate((punkte) => {
-    const zeilen = [...document.querySelectorAll('#protokoll .pf-tabelle tr')];
-    for (const { punkt, ergebnis } of punkte) {
-      const zeile = zeilen.find((z) => z.cells[0]?.textContent === punkt);
-      zeile?.querySelectorAll('.pf-cb-zelle .pf-cb')[ergebnis === 'n.i.O.' ? 1 : 0]?.click();
-    }
-  }, punkte);
+// Felder der Regeln aus den genannten Abschnitten, ohne die Prüfpunkte in
+// `ohne` (schon als protokollAnkreuzen im Fahrplan).
+function felderFuer(abschnitte, anlage, mangel, ohne = []) {
+  return PROTOKOLL_REGELN
+    .filter((r) => abschnitte.includes(r.abschnitt) && !ohne.includes(r.label))
+    .map((r) => feldFuerRegel(r, anlage, mangel))
+    .filter(Boolean);
 }
 
-// Ort/Datum in BEIDEN Abschluss-Abschnitten ("Abschluss – Auftraggeber" UND
-// "Abschluss – Prüfer", siehe baueAbschluss() in view/protokoll.js) - beide
-// Abschnitte haben eigene "Ort"/"Datum"-Zeilen mit demselben Label, daher
-// über den Abschnitts-Titel (.pf-abschnitt-titel) scopen statt global nach
-// Label zu suchen (das fände sonst nur den ERSTEN Treffer).
-async function fuelleAbschluss(page, ort, datum) {
-  await page.evaluate(({ ort, datum }) => {
-    const titel = ['Abschluss – Auftraggeber', 'Abschluss – Prüfer'];
-    for (const abschnitt of document.querySelectorAll('#protokoll .pf-abschnitt')) {
-      if (!titel.includes(abschnitt.querySelector('.pf-abschnitt-titel')?.textContent)) continue;
-      const findeZeile = (label) =>
-        [...abschnitt.querySelectorAll('.pf-zeile')].find((z) => z.querySelector('.pf-label')?.textContent === label);
-      const ortFeld = findeZeile('Ort')?.querySelector('input.pf-feld');
-      if (ortFeld) ortFeld.value = ort;
-      const datumFeld = findeZeile('Datum')?.querySelector('input.pf-feld');
-      if (datumFeld) datumFeld.value = datum;
-    }
-  }, { ort, datum });
+// Abschnitte des Protokolls in der Reihenfolge, in der der Fahrplan sie
+// ausfüllt. Jede Regel gehört zu genau einer Gruppe.
+const ABSCHNITTE_KOPF = ['Kopfdaten', 'Netz', 'Verwendete Messgeräte (nach VDE 0413)'];
+const ABSCHNITTE_BESICHTIGEN = ['Besichtigen'];
+const ABSCHNITTE_ERPROBEN = ['Erproben'];
+const ABSCHNITTE_ABSCHLUSS = ['Durchgängigkeit Potentialausgleich nachgewiesen', 'Prüfergebnis', 'Abschluss – Auftraggeber', 'Abschluss – Prüfer'];
+const ABSCHNITTE_SEITE_2 = [TITEL_MAENGEL, TITEL_BEURTEILUNG, 'Abschluss'];
+{
+  const bekannt = [ABSCHNITTE_KOPF, ABSCHNITTE_BESICHTIGEN, ABSCHNITTE_ERPROBEN, ABSCHNITTE_ABSCHLUSS, ABSCHNITTE_SEITE_2].flat();
+  const fehlt = [...new Set(PROTOKOLL_REGELN.map((r) => r.abschnitt))].filter((a) => !bekannt.includes(a));
+  if (fehlt.length > 0) throw new Error(`Abschnitt ohne Platz im Fahrplan: ${fehlt.join(', ')}`);
 }
 
-// Fabrikat/Typ des Messgeräts (Zeile #1) - Defaultwerte aus
-// BEDIENERPROZESS.md "Verwendete Messgeräte" ("JU 240", Fake Name).
-// Gefunden über die Kopfzeile ('#'/'Fabrikat'/'Typ'), da mehrere Tabellen
-// dieselbe .pf-tabelle-Klasse teilen.
-async function fuelleMessgeraeteTabelle(page) {
-  await page.evaluate(() => {
-    const tabelle = [...document.querySelectorAll('#protokoll .pf-tabelle')]
-      .find((t) => t.rows[0]?.cells[0]?.textContent === '#' && t.rows[0]?.cells[1]?.textContent === 'Fabrikat');
-    const zeile = tabelle?.rows[1];
-    if (!zeile) return;
-    zeile.cells[1].querySelector('input').value = 'JU 240';
-    zeile.cells[2].querySelector('input').value = 'Installationstester';
-  });
+// Eigener Abschnitt, der Felder außerhalb der Messtabelle ausfüllt.
+// `felder` = [[ziel, wert]] aus feldFuerRegel().
+async function fuelleFelder(testcase, titel, begruendung, felder) {
+  const ctx = await basis.starteTestUmgebung(testcase);
+  messgeraet.abschnittBeginnen(titel, begruendung);
+  for (const [ziel, wert] of felder) await messgeraet.protokollFeld(ctx, ziel, wert);
+  messgeraet.abschnittEnde();
+  await ctx.schliessen();
 }
 
 // Standard-Berührungsspannungsgrenze UL - siehe BEDIENERPROZESS.md
@@ -821,27 +809,18 @@ async function fuelleMessgeraeteTabelle(page) {
 // automatisierte Prüfprotokoll-Erstellung trägt sie deshalb ein.
 const UL_GRENZWERT_STANDARD = '50';
 
-async function fuelleProtokoll(testcase, anlage, zeilen, erprobenPunkte = []) {
+// Füllt das Protokoll für die PDF mit den Protokoll-Schritten des Fahrplans,
+// so wie das Replay (controller/fahrplan_ausfuehrung.js), dazu UL.
+async function fuelleProtokoll(testcase, fahrplan) {
   const ctx = await basis.starteTestUmgebung(testcase);
-  await fuelleKopfdaten(ctx.page, anlage);
-  await fuelleErproben(ctx.page, erprobenPunkte);
-  await fuelleMessgeraeteTabelle(ctx.page);
-  // Ort/Datum wie im Auftraggeber-Feld ("... 70376 Stuttgart") bzw. wie
-  // Beginn/Ende Prüfung (aktuelles Datum) - siehe BEDIENERPROZESS.md
-  // "Abschluss" (Ort: "wie Standort/Auftraggeber", Datum: "aktuelles Datum").
-  await fuelleAbschluss(ctx.page, '70376 Stuttgart', new Date().toLocaleDateString('de-DE'));
-  await ctx.page.evaluate(({ zeilen, ulGrenzwert }) => {
-    const tabelle = document.querySelector('#protokoll .pf-scroll table');
-    const ulEingabe = tabelle.querySelector('th input.pf-feld');
+  const schritte = fahrplan.abschnitte.flatMap((a) => a.schritte)
+    .filter((s) => ['protokollEintragen', 'protokollAnkreuzen', 'protokollFeld'].includes(s.funktion));
+  await ctx.page.evaluate(async ({ schritte, ulGrenzwert }) => {
+    const { fuehreSchrittAus } = await import('/controller/fahrplan_ausfuehrung.js');
+    for (const schritt of schritte) fuehreSchrittAus(schritt);
+    const ulEingabe = document.querySelector('#protokoll .pf-scroll table th input.pf-feld');
     if (ulEingabe) ulEingabe.value = ulGrenzwert;
-    zeilen.forEach(({ zeilenIndex, werte }) => {
-      const zeile = tabelle.rows[zeilenIndex];
-      for (const [spalteIndex, wert] of Object.entries(werte)) {
-        const input = zeile.cells[Number(spalteIndex)].querySelector('input');
-        if (input) input.value = wert;
-      }
-    });
-  }, { zeilen, ulGrenzwert: UL_GRENZWERT_STANDARD });
+  }, { schritte, ulGrenzwert: UL_GRENZWERT_STANDARD });
   return ctx;
 }
 
@@ -897,10 +876,13 @@ async function trageEin(testcase, titel, begruendung, eintraege) {
 
 // Eigener Abschnitt, der Prüfpunkte ankreuzt (Besichtigen, Erproben).
 // `punkte` = [{ punkt, ergebnis: 'i.O.' | 'n.i.O.' }].
-async function kreuzeAn(testcase, titel, begruendung, punkte) {
+// `felder` = weitere Prüfpunkte des Abschnitts ohne Vorgabe aus der Anlage
+// (protokollFeld, sim-ovt), der Check verlangt dort nur ein Kreuz.
+async function kreuzeAn(testcase, titel, begruendung, punkte, felder = []) {
   const ctx = await basis.starteTestUmgebung(testcase);
   messgeraet.abschnittBeginnen(titel, begruendung);
   for (const { punkt, ergebnis } of punkte) await messgeraet.protokollAnkreuzen(ctx, punkt, ergebnis);
+  for (const [ziel, wert] of felder) await messgeraet.protokollFeld(ctx, ziel, wert);
   messgeraet.abschnittEnde();
   await ctx.schliessen();
 }
@@ -940,6 +922,11 @@ async function berechneProtokoll(testcase) {
     zeilenIndex: protokoll[i].zeile
   }));
   const ergebnisVon = (sk) => ergebnisse.find((e) => e.sk === sk.bezeichnung);
+
+  // Kopfdaten zuerst, wie ein Prüfer sie vor der Messung einträgt (sim-ovt).
+  await fuelleFelder(testcase, 'Protokoll: Kopfdaten eintragen',
+    'Kopfdaten, Netz und Messgerät eintragen: Auftraggeber, Anlage und Standort vom Schild am Verteiler, Prüfung nach DIN VDE 0105-100 als Wiederholungsprüfung, Beginn und Ende Prüfung heute, Netz 400/230 V TN-C-S, Netzbetreiber Stuttgart Netze, Messgerät Benning IT 130.',
+    felderFuer(ABSCHNITTE_KOPF, anlage, false));
 
   console.log('--- Einspeisung ---');
   const einspeisung = [];
@@ -1260,17 +1247,32 @@ async function berechneProtokoll(testcase) {
     console.log('Hinweis Kabel und Leitungen: n.i.O., aber kein Mängel-Punkt nennt Kabel, Leitung, Ader, Querschnitt oder Verdrahtung. Mängel-Punkt (z.B. Kabel und Leitungen) in anforderung.md eintragen?');
   }
   const hier = (texte) => (texte.length > 0 ? ` Hier n.i.O.: ${texte.join('; ')}.` : '');
+  // Mangel wie im Check (pruefeProtokoll()): Mängel-Punkte der Anlage, ein
+  // Stromkreis im 2/3-Band, ein n.i.O. aus dem Fahrplan oder ein Punkt, der
+  // immer n.i.O. ist.
+  const mangel = (anlage.erwartete_maengel ?? []).length > 0 || zweiDrittel.some((m) => m.mangel)
+    || [...besichtigenPunkte, ...erprobenPunkte].some((p) => p.ergebnis === 'n.i.O.')
+    || PROTOKOLL_REGELN.some((r) => r.art === 'nio');
+  const ohnePunkte = (punkte) => punkte.map((p) => p.punkt);
   await kreuzeAn(testcase, 'Protokoll: Besichtigen ankreuzen',
     `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O.${hier(geraetTexte(auswahl))} `
     + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O.${hier(befundTexte)} `
     + `Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.${hier(geraetTexte(schutz))}`,
-    besichtigenPunkte);
+    besichtigenPunkte, felderFuer(ABSCHNITTE_BESICHTIGEN, anlage, mangel, ohnePunkte(besichtigenPunkte)));
 
-  if (erprobenPunkte.length > 0) {
-    await kreuzeAn(testcase, 'Protokoll: Erproben ankreuzen',
-      `Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über ${String(SPANNUNGSFALL_GRENZWERT_PROZENT).replace('.', ',')} % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O.`,
-      erprobenPunkte);
-  }
+  await kreuzeAn(testcase, 'Protokoll: Erproben ankreuzen',
+    `Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über ${String(SPANNUNGSFALL_GRENZWERT_PROZENT).replace('.', ',')} % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O. Die übrigen Punkte i.O., Gebäudesystemtechnik bleibt leer (keine eingebaut).`,
+    erprobenPunkte, felderFuer(ABSCHNITTE_ERPROBEN, anlage, mangel, ohnePunkte(erprobenPunkte)));
+
+  await fuelleFelder(testcase, 'Protokoll: Prüfergebnis und Abschluss',
+    `Hauptschutzleiter unter Durchgängigkeit Potentialausgleich ankreuzen. ${mangel
+      ? 'Die Anlage hat Mängel: Ergebnis "Mängel festgestellt", Prüf-Plakette "Nein", nächster Prüftermin in 3 Monaten, Anlage entspricht den anerkannten Regeln "Nein".'
+      : 'Die Anlage hat keine Mängel: Ergebnis "Keine Mängel festgestellt", Prüf-Plakette "Ja", nächster Prüftermin in 4 Jahren, Anlage entspricht den anerkannten Regeln "Ja".'} Übergabe- und Zustandsbericht ankreuzen, als Prüfer mit Ort Stuttgart, heutigem Datum und Unterschrift abschließen.`,
+    felderFuer(ABSCHNITTE_ABSCHLUSS, anlage, mangel));
+
+  await fuelleFelder(testcase, 'Protokoll: Seite 2, Mängel und Beurteilung',
+    'Auf Seite 2 je festgestellten Mangel und je Punkt der Beurteilung eine Linie schreiben, dann wie auf Seite 1 abschließen: Übergabe- und Zustandsbericht ankreuzen, Anlage entspricht anerkannten Regeln, Ort, Datum und Unterschrift des Prüfers.',
+    felderFuer(ABSCHNITTE_SEITE_2, anlage, mangel));
 
   // Zeilen für die PDF (fuelleProtokoll()) aus denselben Werten wie die
   // Protokoll-Einträge im Fahrplan, inklusive Kabeltyp.
@@ -1292,14 +1294,15 @@ async function main() {
     process.exit(1);
   }
 
-  const { anlage, zeilen, besichtigenPunkte, erprobenPunkte } = await berechneProtokoll(testcase);
+  await berechneProtokoll(testcase);
 
   fs.mkdirSync(ausgabeordner, { recursive: true });
   const fahrplanPfad = path.join(ausgabeordner, 'fahrplan.json');
-  fs.writeFileSync(fahrplanPfad, JSON.stringify(messgeraet.alsJson(`tests/visuell/${testcase}/anlage.json`), null, 2));
+  const fahrplan = messgeraet.alsJson(`tests/visuell/${testcase}/anlage.json`);
+  fs.writeFileSync(fahrplanPfad, JSON.stringify(fahrplan, null, 2));
   console.log('Fahrplan gespeichert:', fahrplanPfad);
 
-  const ctx = await fuelleProtokoll(testcase, anlage, zeilen, [...besichtigenPunkte, ...erprobenPunkte]);
+  const ctx = await fuelleProtokoll(testcase, fahrplan);
   if (process.env.PROTOKOLL_SCREENSHOT) {
     await ctx.page.locator('#protokoll .pf-blatt').first().screenshot({
       path: process.env.PROTOKOLL_SCREENSHOT.replace('.png', '_kopfdaten.png')

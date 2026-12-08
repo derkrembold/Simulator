@@ -24,6 +24,9 @@
 // bereits gleichzeitig im Display, siehe ARCHITEKTUR.md
 // "test_fahrplan_ausfuehrung.js").
 
+import { findeAbschnitt, findeZeile, findeTabellenzeile } from './protokoll_check.js';
+import { HEUTE } from '../model/protokoll_soll.js';
+
 function klicke(element) {
   element?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 }
@@ -308,6 +311,45 @@ function protokollAnkreuzen(punkt, ergebnis = 'i.O.') {
   });
 }
 
+// Ein Feld außerhalb der Messtabelle (sim-ovt, sim-s4j): Kopfdaten, Netz,
+// Messgeräte, Prüfpunkte, Prüfergebnis, Abschluss und Seite 2. `ziel` =
+// { abschnitt, label }, gesucht wie im Check (Abschnitt über seinen Titel,
+// darin die Tabellen- oder Formularzeile über ihr Label; ohne `label` der
+// ganze Abschnitt, z.B. die Linien auf Seite 2). `wert`:
+//   'i.O.' / 'n.i.O.'  Prüfpunkt-Tabelle: diese Spalte ankreuzen
+//   { option }         genau diese Ankreuz-Option der Zeile, die übrigen leer
+//   Text oder [Texte]  die Eingabefelder der Reihe nach, HEUTE wird zum Datum
+function protokollFeld({ abschnitt: titel, label = null }, wert) {
+  const abschnitt = findeAbschnitt(document.getElementById('protokoll'), titel);
+  if (!abschnitt) return;
+  const tabellenzeile = label === null ? null : findeTabellenzeile(abschnitt, label);
+  if (tabellenzeile && (wert === 'i.O.' || wert === 'n.i.O.')) {
+    const index = wert === 'n.i.O.' ? 1 : 0;
+    [...tabellenzeile.querySelectorAll('.pf-cb-zelle .pf-cb')].forEach((k, i) => {
+      if ((i === index) !== (k.textContent === '☒')) klicke(k);
+    });
+    return;
+  }
+  const zeile = label === null ? abschnitt : tabellenzeile ?? findeZeile(abschnitt, label);
+  if (!zeile) return;
+  if (wert?.option !== undefined) {
+    for (const option of zeile.querySelectorAll('.pf-cboption')) {
+      const kaestchen = option.querySelector('.pf-cb');
+      if (!kaestchen) continue;
+      const soll = option.textContent.replace(/[☐☒]/g, '').trim() === wert.option;
+      if (soll !== (kaestchen.textContent === '☒')) klicke(kaestchen);
+    }
+    return;
+  }
+  const heute = new Date().toLocaleDateString('de-DE');
+  const felder = [...zeile.querySelectorAll('input.pf-feld, textarea')];
+  [wert].flat().forEach((text, i) => {
+    if (!felder[i]) return;
+    felder[i].value = String(text).replaceAll(HEUTE, heute);
+    felder[i].dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 export function fuehreSchrittAus(schritt) {
   if (schritt.funktion === 'messspitzeSetzen') {
     messspitzeSetzen(schritt.argumente[0]);
@@ -331,5 +373,7 @@ export function fuehreSchrittAus(schritt) {
     protokollEintragen(schritt.argumente[0], schritt.argumente[1]);
   } else if (schritt.funktion === 'protokollAnkreuzen') {
     protokollAnkreuzen(schritt.argumente[0], schritt.argumente[1]);
+  } else if (schritt.funktion === 'protokollFeld') {
+    protokollFeld(schritt.argumente[0], schritt.argumente[1]);
   }
 }

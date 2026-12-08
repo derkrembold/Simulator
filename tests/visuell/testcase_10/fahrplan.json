@@ -2,6 +2,225 @@
   "anlage": "tests/visuell/testcase_10/anlage.json",
   "abschnitte": [
     {
+      "titel": "Protokoll: Kopfdaten eintragen",
+      "begruendung": "Kopfdaten, Netz und Messgerät eintragen: Auftraggeber, Anlage und Standort vom Schild am Verteiler, Prüfung nach DIN VDE 0105-100 als Wiederholungsprüfung, Beginn und Ende Prüfung heute, Netz 400/230 V TN-C-S, Netzbetreiber Stuttgart Netze, Messgerät Benning IT 130.",
+      "schritte": [
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Nr."
+            },
+            "1"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Blatt"
+            },
+            [
+              "1",
+              "1"
+            ]
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Auftraggeber"
+            },
+            "ETZ Krefelderstr. 12 70376 Stuttgart"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Kunden-Nr."
+            },
+            "1234"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Auftrag-Nr."
+            },
+            "1234"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Auftragnehmer"
+            },
+            "Max Mustermann, An der Felden 2, 71468 Tailfingen"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Anlage"
+            },
+            "UV T10"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Standort"
+            },
+            "Raum XYZ"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Prüfung nach"
+            },
+            {
+              "option": "DIN VDE 0105-100"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Art der Prüfung"
+            },
+            {
+              "option": "Wiederholungsprüfung"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Beginn Prüfung"
+            },
+            "{heute}"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Ende Prüfung"
+            },
+            "{heute}"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Beauftragter des Auftraggebers"
+            },
+            "Kathi Katz"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Kopfdaten",
+              "label": "Prüfer"
+            },
+            "Max Mustermann"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Netz",
+              "label": "Netz"
+            },
+            [
+              "400",
+              "230"
+            ]
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Netz",
+              "label": "Netzform"
+            },
+            {
+              "option": "TN-C-S"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Netz",
+              "label": "Netzbetreiber"
+            },
+            "Stuttgart Netze GmbH"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Verwendete Messgeräte (nach VDE 0413)",
+              "label": "1"
+            },
+            [
+              "Benning",
+              "IT 130"
+            ]
+          ],
+          "ergebnis": null
+        }
+      ]
+    },
+    {
       "titel": "Einspeisung L1/N/PE: Spannung prüfen",
       "begruendung": "Orientierung vor der Prüfung: Hauptschalter aus, dann an den Einspeiseklemmen messen, ob die Versorgung vorhanden und plausibel ist (230 V gegen N und PE, 400 V zwischen den Außenleitern, keine Spannung zwischen N und PE). Die eigene Anlage bleibt dabei ausgeschaltet.",
       "schritte": [
@@ -7398,12 +7617,111 @@
             "i.O."
           ],
           "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Trenn- und Schaltgeräte"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Kennzeichnung Stromkreis / Betriebsmittel"
+            },
+            "n.i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Kennzeichnung N- und PE-Leiter"
+            },
+            "n.i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Leiterverbindungen"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Basisschutz (Schutz gegen direktes Berühren)"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Zugänglichkeit"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Schutzpotentialausgleich"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Zusätzl. örtl. Potentialausgleich"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Besichtigen",
+              "label": "Dokumentation / siehe Ergänzungsblätter"
+            },
+            "n.i.O."
+          ],
+          "ergebnis": null
         }
       ]
     },
     {
       "titel": "Protokoll: Erproben ankreuzen",
-      "begruendung": "Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über 3,5 % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O.",
+      "begruendung": "Unter Erproben ankreuzen: FI-Schutzschalter (RCD) i.O., wenn jeder RCD über die Prüftaste ausgelöst hat, sonst n.i.O.; Spannungsfall i.O., wenn kein Stromkreis über 3,5 % liegt, sonst n.i.O.; Rechtsdrehfeld i.O., wenn jede Drehstrom-Endstelle 1.2.3. zeigt, sonst n.i.O. Die übrigen Punkte i.O., Gebäudesystemtechnik bleibt leer (keine eingebaut).",
       "schritte": [
         {
           "funktion": "protokollAnkreuzen",
@@ -7426,6 +7744,238 @@
           "argumente": [
             "Rechtsdrehfeld (Drehstromsteckdosen)",
             "n.i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Erproben",
+              "label": "Funktionsprüfung der Anlage"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Erproben",
+              "label": "Funktion der Schutz-, Sicherheits- und Überwachungseinrichtungen"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        }
+      ]
+    },
+    {
+      "titel": "Protokoll: Prüfergebnis und Abschluss",
+      "begruendung": "Hauptschutzleiter unter Durchgängigkeit Potentialausgleich ankreuzen. Die Anlage hat Mängel: Ergebnis \"Mängel festgestellt\", Prüf-Plakette \"Nein\", nächster Prüftermin in 3 Monaten, Anlage entspricht den anerkannten Regeln \"Nein\". Übergabe- und Zustandsbericht ankreuzen, als Prüfer mit Ort Stuttgart, heutigem Datum und Unterschrift abschließen.",
+      "schritte": [
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Durchgängigkeit Potentialausgleich nachgewiesen",
+              "label": "Hauptschutzleiter"
+            },
+            "i.O."
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Prüfergebnis",
+              "label": "Ergebnis"
+            },
+            {
+              "option": "Mängel festgestellt"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Prüfergebnis",
+              "label": "Prüf-Plakette angebracht"
+            },
+            {
+              "option": "Nein"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Prüfergebnis",
+              "label": "Nächster Prüftermin"
+            },
+            "in 3 Monaten"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss – Auftraggeber",
+              "label": "Übergabebericht: Anlage vollständig übernommen"
+            },
+            {
+              "option": "Übergabebericht: Anlage vollständig übernommen"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss – Auftraggeber",
+              "label": "Zustandsbericht erhalten"
+            },
+            {
+              "option": "Zustandsbericht erhalten"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss – Prüfer",
+              "label": "Anlage entspricht den anerkannten Regeln der Elektrotechnik"
+            },
+            {
+              "option": "Nein"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss – Prüfer",
+              "label": "Ort"
+            },
+            "Stuttgart"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss – Prüfer",
+              "label": "Datum"
+            },
+            "{heute}"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss – Prüfer",
+              "label": "Unterschrift"
+            },
+            "Max Mustermann"
+          ],
+          "ergebnis": null
+        }
+      ]
+    },
+    {
+      "titel": "Protokoll: Seite 2, Mängel und Beurteilung",
+      "begruendung": "Auf Seite 2 je festgestellten Mangel und je Punkt der Beurteilung eine Linie schreiben, dann wie auf Seite 1 abschließen: Übergabe- und Zustandsbericht ankreuzen, Anlage entspricht anerkannten Regeln, Ort, Datum und Unterschrift des Prüfers.",
+      "schritte": [
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Folgende Mängel wurden festgestellt"
+            },
+            [
+              "Linksdrehfeld",
+              "Schutzleiter",
+              "Kurzschlussstrom",
+              "F3-1 defekt"
+            ]
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Beurteilung zu den gemessenen Stromkreisen"
+            },
+            [
+              "Linksdrehfeld",
+              "Kurzschlussstrom"
+            ]
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss",
+              "label": "Auftraggeber: Anlage vollständig übernommen"
+            },
+            {
+              "option": "Auftraggeber: Anlage vollständig übernommen"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss",
+              "label": "Zustandsbericht erhalten"
+            },
+            {
+              "option": "Zustandsbericht erhalten"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss",
+              "label": "Prüfer: Anlage entspricht anerkannten Regeln"
+            },
+            {
+              "option": "Nein"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Abschluss",
+              "label": "Ort / Datum / Unterschrift (Prüfer)"
+            },
+            "Stuttgart, {heute}, Max Mustermann"
           ],
           "ergebnis": null
         }

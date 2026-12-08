@@ -24,6 +24,7 @@ const VORLAGE = path.join(DEMOS_ORDNER, 'anforderung_vorlage.md');
 const TESTCASES_ORDNER = path.join(PROJEKT_ROOT, 'tests', 'visuell');
 
 const MAX_TE_PRO_HUTSCHIENE = 16;
+const LINIEN_SEITE_2 = 11;
 const FARBE = { L1: 'schwarz', L2: 'braun', L3: 'grau', N: 'blau', PE: 'gn-ge' };
 
 const ERLAUBT = {
@@ -418,6 +419,9 @@ function pruefeAnforderung(anf) {
     }
     const namen = punkte.map((p) => p.punkt).filter(Boolean);
     muss(new Set(namen).size === namen.length, `${tabelle}: ein Punkt steht doppelt in der Tabelle`);
+    // Der Fahrplan schreibt je Punkt eine Linie auf Seite 2 (sim-s4j), dort
+    // sind 11 Linien (view/protokoll.js).
+    muss(punkte.length <= LINIEN_SEITE_2, `${tabelle}: ${punkte.length} Punkte mit Schlüsselwörtern, auf Seite 2 sind nur ${LINIEN_SEITE_2} Linien`);
   }
 
   return fehler;

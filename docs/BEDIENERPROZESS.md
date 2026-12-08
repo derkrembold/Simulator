@@ -262,6 +262,14 @@ Prüftermin) hängt - das ist ein eigenes, noch nicht angegangenes Vorhaben.
 | Prüf-Plakette angebracht | Ja      | Ja, wenn "Keine Mängel festgestellt", sonst Nein                                                               | Die Regel sollte Nein sein.                                                                                            |
 | Nächster Prüftermin      | Ja      | Keine Mängel: In vier Jahren, Mängel in  drei Monaten.                                                         | Hängt von Prüfungsart/-intervall ab - brauche hier deine fachliche Einschätzung (auf später verschoben, siehe oben). In der Regel Innerhalb von 3 Monaten. |
 
+Seit sim-ovt/sim-s4j füllt der Fahrplan (und damit Replay und `pruefprotokoll.pdf`) alle
+Felder aus, die der Check prüft: Kopfdaten, Netz, Messgerät, alle Prüfpunkte, Prüfergebnis,
+Abschluss und Seite 2, mit den Werten, die der Check verlangt. Leer bleiben Ort, Datum und
+Unterschrift des Auftraggebers. Unter Mängel und Beurteilung steht je Punkt der
+Anlage eine Linie mit seinem ersten Schlüsselwort, ohne Punkte „Siehe Besichtigen und Erproben
+auf Seite 1“ bzw. „Messwerte siehe Seite 1“. Nächster Prüftermin: mit Mängeln „in 3 Monaten“,
+sonst „in 4 Jahren“.
+
 ## Abschluss
 
 Unterschrift kann nicht ausgefüllt werden. Wenn die Unterschrift fehlt, ist das ein Kriterium für durchgefallen.

@@ -61,64 +61,14 @@ function pflichtfelderAusMarkdown() {
   return eintraege;
 }
 
-// Füllt das Protokoll vollständig richtig aus (im Browser).
+// Füllt das Protokoll vollständig richtig aus (im Browser): alle
+// Protokoll-Schritte des Fahrplans, wie das Replay (sim-ovt).
 async function fuelleRichtig(page) {
   await page.evaluate(async () => {
-    const { PROTOKOLL_REGELN } = await import('/model/protokoll_soll.js');
     const { fuehreSchrittAus } = await import('/controller/fahrplan_ausfuehrung.js');
     const fahrplan = await (await fetch(new URLSearchParams(location.search).get('anlage').replace('anlage.json', 'fahrplan.json'))).json();
-    const anlagePfad = new URLSearchParams(location.search).get('anlage');
-    const anlageDaten = await (await fetch(anlagePfad)).json();
-    const kreuzSoll = {};
     for (const a of fahrplan.abschnitte) for (const s of a.schritte) {
-      if (s.funktion === 'protokollEintragen') fuehreSchrittAus(s);
-      if (s.funktion === 'protokollAnkreuzen') kreuzSoll[s.argumente[0]] = s.argumente[1] ?? 'i.O.';
-    }
-
-    const heute = new Date().toLocaleDateString('de-DE');
-    const abschnitt = (titel) => [...document.querySelectorAll('#protokoll .pf-abschnitt')]
-      .find((x) => x.querySelector('.pf-abschnitt-titel')?.textContent === titel);
-    const zeile = (ab, label) => [...ab.querySelectorAll('.pf-zeile')].find((z) => z.querySelector('.pf-label')?.textContent === label)
-      ?? [...ab.querySelectorAll('.pf-zeile')].find((z) => z.textContent.includes(label));
-    const tzeile = (ab, label) => [...ab.querySelectorAll('table.pf-tabelle tr')].find((z) => z.cells[0]?.textContent === label);
-    const setze = (f, w) => { f.value = w; };
-    for (const r of PROTOKOLL_REGELN) {
-      const ab = abschnitt(r.abschnitt);
-      if (r.art === 'kreuz' || r.art === 'angekreuzt') { tzeile(ab, r.label).querySelectorAll('.pf-cb')[kreuzSoll[r.label] === 'n.i.O.' ? 1 : 0].click(); continue; }
-      if (r.art === 'nio') { tzeile(ab, r.label).querySelectorAll('.pf-cb')[1].click(); continue; }
-      if (r.art === 'keinKreuz') continue;
-      if (r.art === 'text') { setze(ab.querySelector('input.pf-feld'), 'Keine'); continue; }
-      if (r.art === 'messgeraet') {
-        const z = ab.querySelectorAll('table.pf-tabelle tr')[1];
-        r.werte.forEach((w, i) => setze(z.cells[i + 1].querySelector('input'), w));
-        continue;
-      }
-      const z = zeile(ab, r.label);
-      const felder = [...z.querySelectorAll('input.pf-feld, textarea')];
-      if (r.art === 'auswahl') {
-        [...z.querySelectorAll('.pf-cboption')].find((o) => o.textContent.replace(/[☐☒]/g, '').trim() === r.wert).querySelector('.pf-cb').click();
-      } else if (r.art === 'einsAus') {
-        const opts = [...z.querySelectorAll('.pf-cboption')].filter((o) => o.querySelector('.pf-cb'));
-        // Jede Anlage hat einen Mangel (Punkte der Art nio, z.B. Dokumentation).
-        const wahl = r.beiMaengeln ? opts.find((o) => o.textContent.replace(/[☐☒]/g, '').trim() === r.beiMaengeln) : opts[0];
-        wahl.querySelector('.pf-cb').click();
-      } else if (r.art === 'option') {
-        z.querySelector('.pf-cboption .pf-cb').click();
-      } else if (r.art === 'fest' && r.alternativen) {
-        setze(felder[0], r.alternativen[0]);
-      } else if (r.art === 'fest') {
-        (r.werte ?? [r.wert]).forEach((w, i) => setze(felder[i], w));
-      } else if (r.art === 'zahl') {
-        felder.forEach((f) => setze(f, '1234'));
-      } else if (r.art === 'ortDatumUnterschrift') {
-        felder.forEach((f) => setze(f, `${r.ort}, ${heute}, Max Mustermann`));
-      } else if (r.art === 'datum') {
-        felder.forEach((f) => setze(f, heute));
-      } else if (r.art === 'ausAnlage') {
-        felder.forEach((f) => setze(f, anlageDaten[r.feld] ?? 'Max Mustermann'));
-      } else if (r.art === 'pflicht') {
-        felder.forEach((f) => setze(f, 'Max Mustermann'));
-      }
+      if (['protokollEintragen', 'protokollAnkreuzen', 'protokollFeld'].includes(s.funktion)) fuehreSchrittAus(s);
     }
   });
 }

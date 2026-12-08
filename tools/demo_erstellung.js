@@ -17,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const generator = require('../tests/visuell/generate_anlage.js');
+const { passtKennzeichen } = require('../model/kennzeichen.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
 const DEMOS_ORDNER = path.join(PROJEKT_ROOT, 'demos');
@@ -186,6 +187,10 @@ function parseAnforderung(text) {
     // Optionale Spalte (sim-iw3): Der RCD löst über die Prüftaste nicht aus.
     // Leer = nein.
     pruefTasteDefektRoh: (z['Prüftaste defekt (ja/nein)'] ?? '').trim(),
+    // Optionale Spalte (sim-mb5): Kennzeichen am RCD, leer = Standard F3-n,
+    // "fehlt" = unbeschriftet, sonst dieser Text.
+    rcdKennzeichenRoh: (z['RCD Kennzeichen'] ?? '').trim(),
+    mitKennzeichenSpalte: 'RCD Kennzeichen' in z,
     fehlerL: leseFehler(z['Fehler L (Ω)']),
     fehlerN: leseFehler(z['Fehler N (Ω)'])
   }));
@@ -221,7 +226,11 @@ function parseAnforderung(text) {
       // zur Leitung zur Endstelle.
       fehlerPE: leseFehler(z['Fehler PE (Ω)']),
       // Optionale Spalte (sim-qha): Riso der AFDD-Elektronik in MΩ.
-      risoElektronikRoh: (z['Riso Elektronik (MΩ)'] ?? '').trim()
+      risoElektronikRoh: (z['Riso Elektronik (MΩ)'] ?? '').trim(),
+      // Optionale Spalte (sim-mb5): Kennzeichen am LS oder RCBO, leer =
+      // Standard F2-n bzw. F4-n, "fehlt" = unbeschriftet, sonst dieser Text.
+      lsKennzeichenRoh: (z['LS Kennzeichen'] ?? '').trim(),
+      mitKennzeichenSpalte: 'LS Kennzeichen' in z
     };
   });
 
@@ -255,6 +264,14 @@ function parseAnforderung(text) {
       querschnittRoh: (z['Querschnitt (mm²)'] ?? '').trim(),
       querschnitt: zahl(z['Querschnitt (mm²)']),
       kabeltyp: (z.Kabeltyp ?? '').trim()
+    })),
+    // Optionaler Abschnitt (sim-mb5): Legende im Schaltkasten, je Zeile Gerät
+    // (SKn = LS/RCBO des Stromkreises, Gn = RCD der Gruppe), Kennzeichen und
+    // Text (leer = Ziel des Stromkreises). null = keine Legende.
+    legende: finde('Legende') === undefined ? null : leseTabelle(finde('Legende')).filter((z) => (z['Gerät'] ?? '').trim()).map((z) => ({
+      geraet: z['Gerät'].trim(),
+      kennzeichen: (z.Kennzeichen ?? '').trim(),
+      text: (z.Text ?? '').trim()
     })),
     maengel: lesePunkte(finde('Mängel')),
     beurteilung: lesePunkte(finde('Beurteilung')),
@@ -408,6 +425,8 @@ function pruefeAnforderung(anf) {
     muss(!f.kabeltyp || aus(f.kabeltyp, ERLAUBT.kabeltyp), `${ort}: Kabeltyp "${f.kabeltyp}" ungültig (erlaubt: ${liste(ERLAUBT.kabeltyp)})`);
   }
 
+  pruefeKennzeichnung(anf, muss);
+
   for (const [tabelle, punkte] of [['Mängel', anf.maengel], ['Beurteilung', anf.beurteilung]]) {
     for (const p of punkte) {
       muss(p.punkt, `${tabelle}: Zeile mit Schlüsselwörtern "${p.schluesselwoerter.join('; ')}" hat keinen Punkt`);
@@ -424,6 +443,63 @@ function pruefeAnforderung(anf) {
     muss(punkte.length <= LINIEN_SEITE_2, `${tabelle}: ${punkte.length} Punkte mit Schlüsselwörtern, auf Seite 2 sind nur ${LINIEN_SEITE_2} Linien`);
   }
 
+  return fehler;
+}
+
+// Kennzeichnung (sim-mb5) an, wenn eine Kennzeichen-Spalte oder der Abschnitt
+// Legende da ist. Sonst bleibt die Anlage wie bisher (keine Beschriftung, der
+// Check verlangt F2-n).
+function mitKennzeichnung(anf) {
+  return anf.legende !== null || anf.gruppen.some((g) => g.mitKennzeichenSpalte) || anf.stromkreise.some((s) => s.mitKennzeichenSpalte);
+}
+
+// Prüfregeln, die ohne die fertige Anlage gehen. Legende gegen die
+// Beschriftung und Eindeutigkeit (beides mit Standard-Kennzeichen) prüft
+// setzeKennzeichnung().
+function pruefeKennzeichnung(anf, muss) {
+  for (const g of anf.gruppen) {
+    muss(g.rcdKennzeichenRoh === '' || !(g.ohneRcd || g.rcbo), `Gruppe ${g.id}: RCD Kennzeichen gibt es nur bei einem RCD (beim RCBO in der Spalte LS Kennzeichen des Stromkreises)`);
+  }
+  const gesehen = new Set();
+  for (const e of anf.legende ?? []) {
+    const sk = anf.stromkreise.find((s) => s.name === e.geraet);
+    const g = anf.gruppen.find((x) => x.id === e.geraet);
+    muss(sk || (g && !g.ohneRcd && !g.rcbo), `Legende: Gerät "${e.geraet}" unbekannt (SKn für LS oder RCBO eines Stromkreises, Gn für den RCD einer Gruppe)`);
+    muss(e.kennzeichen !== '', `Legende, ${e.geraet}: Kennzeichen fehlt`);
+    muss(!gesehen.has(e.geraet), `Legende: ${e.geraet} steht doppelt`);
+    gesehen.add(e.geraet);
+  }
+}
+
+// Kennzeichen-Zelle in bauteile.md (sim-mb5): leer = "Standard" (die
+// Zählung macht der Generator), "fehlt" = unbeschriftet, sonst der Text.
+function kennzeichenZelle(roh) {
+  return roh === '' ? 'Standard' : roh;
+}
+
+// Prüft die Kennzeichnung der erzeugten Anlage (sim-mb5): Die Legende muss zur
+// Beschriftung am Gerät passen (auch zum Standard), und zwei Geräte dürfen
+// nicht dasselbe Kennzeichen tragen (am Gerät oder in der Legende).
+function pruefeKennzeichnungDerAnlage(anlage) {
+  if (!anlage.kennzeichnung) return [];
+  const geraete = anlage.hutschienen.flatMap((h) => h.gruppen ?? [])
+    .flatMap((g) => [g.rcd, ...g.stromkreise.map((sk) => sk.ls)]).filter(Boolean);
+  const legende = anlage.kennzeichnung.legende ?? [];
+  const fehler = [];
+  for (const e of legende) {
+    const amGeraet = geraete.find((g) => g.name === e.bauteil)?.kennzeichen;
+    if (amGeraet && !passtKennzeichen(e.kennzeichen, amGeraet)) {
+      fehler.push(`Legende, ${e.bauteil}: Kennzeichen "${e.kennzeichen}" passt nicht zur Beschriftung am Gerät "${amGeraet}"`);
+    }
+  }
+  const vergeben = [];
+  for (const geraet of geraete) {
+    const kz = geraet.kennzeichen ?? legende.find((e) => e.bauteil === geraet.name)?.kennzeichen;
+    if (!kz) continue;
+    const doppelt = vergeben.find((v) => passtKennzeichen(kz, v.kz) || passtKennzeichen(v.kz, kz));
+    if (doppelt) fehler.push(`Kennzeichen "${kz}" von ${geraet.name} ist schon bei ${doppelt.name} vergeben`);
+    vergeben.push({ name: geraet.name, kz });
+  }
   return fehler;
 }
 
@@ -937,7 +1013,9 @@ function schreibeBauteile(anf, modell, demoName) {
   const mitGleichstrom = gruppenInfo.some((i) => (i.rcdName || i.gruppe.rcbo) && generator.RCD_GLEICHSTROM_TYPEN.includes(i.gruppe.typ));
   const SPALTEN = ['Bauteil', 'Gruppe', 'Typ/Charakteristik', 'Fehlerstrom', 'Nennstrom', 'Max. Querschnitt', 'Pole', 'Selektiv', 'Abklemmen', 'Anzahl LS', 'tA', 'IA', 'UB',
     ...(mitGleichstrom ? ['tA DC', 'IA DC'] : []), ...(mitPruefTasteDefekt ? ['Prüftaste defekt'] : []),
-    ...(sks.some((s) => s.afdd) ? ['AFDD'] : []), ...(sks.some((s) => s.rcbo) ? ['RCBO'] : []), ...(mitRisoElektronik ? ['Riso Elektronik (MΩ)'] : [])];
+    ...(sks.some((s) => s.afdd) ? ['AFDD'] : []), ...(sks.some((s) => s.rcbo) ? ['RCBO'] : []), ...(mitRisoElektronik ? ['Riso Elektronik (MΩ)'] : []),
+    ...(mitKennzeichnung(anf) ? ['Kennzeichen'] : [])];
+  const kennzeichenSpalte = (roh) => (mitKennzeichnung(anf) ? { Kennzeichen: kennzeichenZelle(roh) } : {});
   const zeile = (werte) => `| ${SPALTEN.map((s) => werte[s] ?? '–').join(' | ')} |`;
 
   const zeilen = [];
@@ -972,14 +1050,14 @@ function schreibeBauteile(anf, modell, demoName) {
       zeilen.push(zeile({
         Bauteil: info.rcdName, Gruppe: g.id, 'Typ/Charakteristik': g.typ,
         Nennstrom: g.nennstrom, 'Max. Querschnitt': 16, Pole: g.rcdPole, Selektiv: g.selektiv, Abklemmen: g.abklemmen,
-        'Anzahl LS': info.sks.length, ...rcdSpalten(g)
+        'Anzahl LS': info.sks.length, ...rcdSpalten(g), ...kennzeichenSpalte(g.rcdKennzeichenRoh)
       }));
     }
     for (const s of info.sks) {
       zeilen.push(zeile({
         Bauteil: `LS${s.nr}`, Gruppe: g.id, 'Typ/Charakteristik': s.lsChar, Nennstrom: s.lsA, 'Max. Querschnitt': 16, Pole: lsGeraetePole(s),
         ...(s.afdd ? { AFDD: 'ja' } : {}), ...(s.risoElektronikRoh ? { 'Riso Elektronik (MΩ)': s.risoElektronikRoh } : {}),
-        ...(s.rcbo ? { RCBO: g.typ, ...rcdSpalten(g) } : {})
+        ...(s.rcbo ? { RCBO: g.typ, ...rcdSpalten(g) } : {}), ...kennzeichenSpalte(s.lsKennzeichenRoh)
       }));
     }
   }
@@ -1008,6 +1086,20 @@ function schreibeBauteile(anf, modell, demoName) {
       const zelle = (s) => (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`);
       const zellen = Array.from({ length: spalten }, (_, i) => (block[i] && r < block[i].dosen ? zelle(block[i]) : '–'));
       zeilen.push(`| Reihe ${++reihenNr} | ${zellen.join(' | ')} |`);
+    }
+  }
+
+  // Legende (sim-mb5): Gerät als Bauteilname, Text leer = Ziel des
+  // Stromkreises bzw. "RCD" und die Ziele der Gruppe.
+  if (anf.legende !== null) {
+    zeilen.push('', '## Legende', '');
+    zeilen.push('| Bauteil | Kennzeichen | Text |', '|---|---|---|');
+    for (const e of anf.legende) {
+      const s = sks.find((x) => x.name === e.geraet);
+      const info = gruppenInfo.find((i) => i.gruppe.id === e.geraet);
+      const bauteil = s ? `LS${s.nr}` : info.rcdName;
+      const text = e.text || (s ? s.ziel : `RCD ${info.sks.map((x) => x.ziel).join(', ')}`);
+      zeilen.push(`| ${bauteil} | ${e.kennzeichen} | ${text} |`);
     }
   }
 
@@ -1049,6 +1141,8 @@ function erzeugeModell(anforderungText, ordner, demoName) {
   fs.writeFileSync(path.join(ordner, 'bauteile.md'), schreibeBauteile(anf, modell, demoName));
 
   const anlage = generator.generiereAnlage(ordner);
+  const kennzeichenFehler = pruefeKennzeichnungDerAnlage(anlage);
+  if (kennzeichenFehler.length > 0) return { fehler: kennzeichenFehler };
   const graph = generator.generiereGraph(ordner);
   fs.writeFileSync(path.join(ordner, 'anlage.json'), JSON.stringify(anlage, null, 2));
   fs.writeFileSync(path.join(ordner, 'graph.json'), JSON.stringify(graph, null, 2));

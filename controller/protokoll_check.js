@@ -11,6 +11,9 @@
 
 import { PROTOKOLL_REGELN } from '../model/protokoll_soll.js';
 import { bewerteAbschaltung } from '../model/abschaltbedingung.js';
+import { gleichesKennzeichen, passtKennzeichen, passtEigenesKennzeichen } from '../model/kennzeichen.js';
+
+export { gleichesKennzeichen };
 
 // --- Vergleich ---
 
@@ -68,17 +71,7 @@ export function gleicherWert(ist, soll) {
   return normalisiereText(ist) === normalisiereText(soll);
 }
 
-// Betriebsmittelkennzeichen (sim-0ns), z.B. "F2-1". Gleich sind Kennbuchstabe,
-// Kennziffer und laufende Nummer; Groß-/Kleinschreibung, ein vorangestelltes
-// "-", führende Nullen und "." oder Leerzeichen statt "-" sind egal
-// ("-F2-01", "f2.1", "F2 - 1").
-const KENNZEICHEN = /^-?\s*([a-z])\s*(\d+)\s*[-.\s]\s*0*(\d+)$/i;
-export function gleichesKennzeichen(ist, soll) {
-  const a = String(ist ?? '').trim().match(KENNZEICHEN);
-  const b = String(soll ?? '').trim().match(KENNZEICHEN);
-  return Boolean(a && b) && a[1].toUpperCase() === b[1].toUpperCase()
-    && Number(a[2]) === Number(b[2]) && Number(a[3]) === Number(b[3]);
-}
+// Betriebsmittelkennzeichen (sim-0ns, sim-mb5): Regeln in model/kennzeichen.js.
 
 // Schlüsselwörter für Mängel und Beurteilung (sim-03t). Verglichen werden
 // Wörter: Kleinschreibung, ß = ss, ä und ae = a (ebenso ö, ü), damit
@@ -320,12 +313,15 @@ export function sollZeilenAusFahrplan(fahrplan) {
   for (const abschnitt of fahrplan?.abschnitte ?? []) {
     for (const schritt of abschnitt.schritte) {
       if (schritt.funktion !== 'protokollEintragen') continue;
-      const [{ zeile, spalte }, wert] = schritt.argumente;
-      if (!zeilen.has(zeile)) zeilen.set(zeile, {});
-      zeilen.get(zeile)[spalte] = wert;
+      const [{ zeile, spalte, frei }, wert] = schritt.argumente;
+      if (!zeilen.has(zeile)) zeilen.set(zeile, { werte: {}, frei: null });
+      zeilen.get(zeile).werte[spalte] = wert;
+      if (frei) zeilen.get(zeile).frei = frei;
     }
   }
-  return [...zeilen.entries()].sort(([a], [b]) => a - b).map(([zeile, werte]) => ({ zeile, werte }));
+  // `frei` (sim-mb5): Nr. ist ein eigenes Kennzeichen des Prüflings, { art,
+  // geraet, belegt } aus nrSoll() in tools/pruefprotokoll_erstellung.js.
+  return [...zeilen.entries()].sort(([a], [b]) => a - b).map(([zeile, { werte, frei }]) => ({ zeile, werte, frei }));
 }
 
 // Stromart in einer Zielbezeichnung (sim-h3z): 'AC' bei Wechselstrom, AC oder
@@ -353,19 +349,43 @@ function sollStromart(werte) {
 
 // Eine Zelle der Messtabelle gegen ihre Sollzeile `werte`: Zielbezeichnung muss
 // nur ausgefüllt sein, außer die Sollzeile nennt eine Stromart (sollStromart()),
-// dann muss es dieselbe sein. Nr. mit Kennzeichen-Soll (F2-1) muss dasselbe
-// Kennzeichen tragen, sonst nur ausgefüllt sein (Hauptleitung). Alle anderen
-// Spalten wie gleicherWert().
-function richtigeZelle(spalte, ist, werte) {
+// dann muss es dieselbe sein. Nr.: in der Zeile Hauptleitung
+// (`hauptleitung`) nur ausgefüllt, mit `frei` ein passendes eigenes
+// Kennzeichen (sim-mb5), sonst dasselbe Kennzeichen wie am Gerät, auch eine
+// bloße Zahl (passtKennzeichen()). Alle anderen Spalten wie gleicherWert().
+function richtigeZelle(spalte, ist, werte, { frei = null, hauptleitung = false } = {}) {
   const soll = werte[spalte];
   if (Number(spalte) === SPALTE_ZIEL) {
     const sollArt = sollStromart(werte);
     return sollArt ? stromart(ist) === sollArt : String(ist ?? '').trim() !== '';
   }
   if (Number(spalte) === SPALTE_NR) {
-    return KENNZEICHEN.test(soll) ? gleichesKennzeichen(ist, soll) : String(ist ?? '').trim() !== '';
+    if (hauptleitung) return String(ist ?? '').trim() !== '';
+    if (frei) return passtEigenesKennzeichen(ist, frei);
+    return passtKennzeichen(ist, soll);
   }
   return gleicherWert(ist, soll);
+}
+
+// Eigene Kennzeichen (sim-mb5) über alle Zeilen: dasselbe Gerät trägt in
+// jeder Zeile dasselbe Kennzeichen, verschiedene Geräte verschiedene. Rot wird
+// die Zeile, die vom ersten Eintrag des Geräts abweicht bzw. ein schon
+// vergebenes Kennzeichen wiederholt. `eigene` = [{ geraet, input, ist }], nur
+// Einträge, die für sich schon passen (passtEigenesKennzeichen()).
+function pruefeEigeneKennzeichen(eigene, markiere) {
+  const erstes = new Map();
+  for (const e of eigene) {
+    const vorher = erstes.get(e.geraet);
+    if (vorher !== undefined) {
+      if (!gleichesKennzeichen(e.ist, vorher)) markiere(e.input);
+      continue;
+    }
+    if ([...erstes.values()].some((kz) => gleichesKennzeichen(e.ist, kz))) {
+      markiere(e.input);
+      continue;
+    }
+    erstes.set(e.geraet, e.ist);
+  }
 }
 
 function pruefeMesstabelle(wurzel, fahrplan, markiere) {
@@ -381,7 +401,7 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
     for (const spalte of Object.keys(hauptleitung.werte)) {
       const input = zellen[Number(spalte)];
       if (!input) continue;
-      if (!richtigeZelle(spalte, input.value, hauptleitung.werte)) markiere(input);
+      if (!richtigeZelle(spalte, input.value, hauptleitung.werte, { hauptleitung: true })) markiere(input);
     }
   }
   const soll = alleSoll.filter((s) => s.zeile !== HAUPTLEITUNG_ZEILE);
@@ -395,8 +415,7 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
   const wert = (b, spalte) => b.inputs[Number(spalte)]?.value ?? '';
   // Verglichen werden die Messwerte und ein Kennzeichen in Nr.; die
   // Zielbezeichnung zählt für die Zuordnung nur bei Gleichstand.
-  const vergleichsSpalten = (s) => Object.keys(s.werte).filter((sp) => Number(sp) !== SPALTE_ZIEL
-    && !(Number(sp) === SPALTE_NR && !KENNZEICHEN.test(s.werte[sp])));
+  const vergleichsSpalten = (s) => Object.keys(s.werte).filter((sp) => Number(sp) !== SPALTE_ZIEL);
 
   // Punkte = Anzahl gleicher Messwerte; kleiner Bonus für dieselbe Stromart
   // (gleiche AC- und DC-Werte) und ein noch kleinerer für dieselbe Zeile,
@@ -405,20 +424,22 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
   const gleicheStromart = (s, b) => sollStromart(s.werte) !== null
     && richtigeZelle(SPALTE_ZIEL, wert(b, SPALTE_ZIEL), s.werte);
   const bewertung = soll.map((s) => benutzer.map((b) =>
-    vergleichsSpalten(s).filter((sp) => richtigeZelle(sp, wert(b, sp), s.werte)).length
+    vergleichsSpalten(s).filter((sp) => richtigeZelle(sp, wert(b, sp), s.werte, { frei: s.frei })).length
     + (gleicheStromart(s, b) ? 0.01 : 0)
     + (b.zeile.rowIndex === s.zeile ? 0.001 : 0)));
   const zuordnung = ordneZu(bewertung);
 
   const zugeordnet = new Set();
+  const eigene = [];
   soll.forEach((s, i) => {
     const b = benutzer[zuordnung[i]];
     if (!b) return;
     zugeordnet.add(b);
     for (const spalte of Object.keys(s.werte)) {
       const input = b.inputs[Number(spalte)];
-      if (!richtigeZelle(spalte, wert(b, spalte), s.werte)) markiere(input);
+      if (!richtigeZelle(spalte, wert(b, spalte), s.werte, { frei: s.frei })) markiere(input);
     }
+    if (s.frei && passtEigenesKennzeichen(wert(b, SPALTE_NR), s.frei)) eigene.push({ geraet: s.frei.geraet, input: b.inputs[SPALTE_NR], ist: wert(b, SPALTE_NR) });
     // Bei einem RCD Typ B/B+ stehen die RCD-Werte in eigenen Zeilen (sim-24l):
     // die Zeile des Stromkreises hat dann keinen Sollwert in den RCD-Spalten
     // und muss dort leer bleiben.
@@ -426,6 +447,8 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
       if (s.werte[spalte] === undefined && wert(b, spalte).trim() !== '') markiere(b.inputs[spalte]);
     }
   });
+
+  pruefeEigeneKennzeichen(eigene, markiere);
 
   // Ausgefüllte Zeilen ohne passenden Stromkreis: alle Einträge rot.
   for (const b of benutzer) {

@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { standardKennzeichen } = require('../../model/kennzeichen.js');
 
 const KABELFARBEN = { L1: 'schwarz', L2: 'braun', L3: 'grau', N: 'blau', PE: 'gn-ge' };
 // Nur ein RCD Typ B/B+ wird mit glattem Gleichstrom geprüft und hat deshalb
@@ -396,7 +397,7 @@ function parseBauteile(ordner) {
   const text = fs.readFileSync(path.join(ordner, 'bauteile.md'), 'utf8');
   const abschnitte = text.split(/^## /m).slice(1);
 
-  const ergebnis = { bauteile: [], stromkreise: [], kopfdaten: {}, steckdosenPlatzierung: [], maengel: [], beurteilung: [] };
+  const ergebnis = { bauteile: [], stromkreise: [], kopfdaten: {}, steckdosenPlatzierung: [], maengel: [], beurteilung: [], mitKennzeichnung: false, legende: null };
   // Erwartete Punkte für Mängel und Beurteilung (sim-03t).
   const lesePunkte = (abschnitt) => leseMarkdownTabelle(abschnitt).map((z) => ({
     punkt: z.Punkt.trim(),
@@ -407,6 +408,9 @@ function parseBauteile(ordner) {
     if (abschnitt.startsWith('Bauteile')) {
       const alleZeilen = leseMarkdownTabelle(abschnitt);
       const einheiten = alleZeilen.find((z) => bereinige(z.Bauteil) === 'Einheit') || {};
+      // Kennzeichnung (sim-mb5): mit der Spalte Kennzeichen trägt jedes Schutzorgan
+      // seine Beschriftung ("Standard", "fehlt" oder ein Text).
+      ergebnis.mitKennzeichnung = alleZeilen.some((z) => 'Kennzeichen' in z);
       ergebnis.bauteile = alleZeilen
         .filter((z) => bereinige(z.Bauteil) && bereinige(z.Bauteil) !== 'Einheit')
         .map((z) => ({
@@ -442,7 +446,8 @@ function parseBauteile(ordner) {
           rcbo: bereinige(z.RCBO),
           // Riso-Widerstand der Elektronik eines RCD Typ B/B+ oder AFDD in MΩ
           // (sim-qha). Optionale Spalte; ohne Wert gilt der Standard der App.
-          risoElektronik: bereinige(z['Riso Elektronik (MΩ)']) ? parseFloat(String(z['Riso Elektronik (MΩ)']).replace(',', '.')) : null
+          risoElektronik: bereinige(z['Riso Elektronik (MΩ)']) ? parseFloat(String(z['Riso Elektronik (MΩ)']).replace(',', '.')) : null,
+          kennzeichen: bereinige(z.Kennzeichen)
         }));
     } else if (abschnitt.startsWith('Stromkreise')) {
       ergebnis.stromkreise = leseMarkdownTabelle(abschnitt).map((z) => {
@@ -457,6 +462,11 @@ function parseBauteile(ordner) {
       }
     } else if (abschnitt.startsWith('Steckdosen')) {
       ergebnis.steckdosenPlatzierung = parseSteckdosenPlatzierung(abschnitt);
+    } else if (abschnitt.startsWith('Legende')) {
+      // Legende im Schaltkasten (sim-mb5): je Zeile Bauteil, Kennzeichen, Text.
+      ergebnis.legende = leseMarkdownTabelle(abschnitt).map((z) => ({
+        bauteil: z.Bauteil.trim(), kennzeichen: z.Kennzeichen.trim(), text: z.Text.trim()
+      }));
     } else if (abschnitt.startsWith('Mängel')) {
       ergebnis.maengel = lesePunkte(abschnitt);
     } else if (abschnitt.startsWith('Beurteilung')) {
@@ -547,7 +557,7 @@ function rcdTeil(ls, typ) {
 
 function generiereAnlage(ordner) {
   const { netze, bauteilTabelle } = parseNetzplan(ordner);
-  const { bauteile, stromkreise, kopfdaten, steckdosenPlatzierung, maengel, beurteilung } = parseBauteile(ordner);
+  const { bauteile, stromkreise, kopfdaten, steckdosenPlatzierung, maengel, beurteilung, mitKennzeichnung, legende } = parseBauteile(ordner);
 
   const findeBauteil = (name) => bauteile.find((b) => b.name === name);
   const hauptschalter = findeBauteil('Leistungsschalter') || findeBauteil('Hauptschalter');
@@ -848,6 +858,22 @@ function generiereAnlage(ordner) {
   const reihenklemmenTabelle = tabelleVon('Reihenklemme_');
   anlage.hutschiene_hauptschalter = { name: hauptschalterTabelle, pe_netz: peNetzDerHutschiene(hauptschalterTabelle) };
   anlage.hutschiene_reihenklemmen = { name: reihenklemmenTabelle, pe_netz: peNetzDerHutschiene(reihenklemmenTabelle) };
+
+  // Kennzeichnung (sim-mb5): `kennzeichen` an LS, RCBO und RCD ("Standard" =
+  // unsere Zählung, "fehlt" = null, sonst der Text) und die Legende. Ohne die
+  // Spalte bleibt die Anlage ohne Kennzeichnung.
+  if (mitKennzeichnung) {
+    const standard = standardKennzeichen(anlage);
+    for (const hutschiene of anlage.hutschienen) {
+      for (const gruppe of hutschiene.gruppen) {
+        for (const geraet of [gruppe.rcd, ...gruppe.stromkreise.map((sk) => sk.ls)].filter(Boolean)) {
+          const wert = findeBauteil(geraet.name)?.kennzeichen ?? 'fehlt';
+          geraet.kennzeichen = wert === 'fehlt' ? null : wert === 'Standard' ? standard.get(geraet.name) : wert;
+        }
+      }
+    }
+    anlage.kennzeichnung = { legende };
+  }
 
   return anlage;
 }

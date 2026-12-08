@@ -500,6 +500,65 @@ lehntAb('Hutschiene vorgegeben mit mehr als 16 TE (sim-66k)', baueAnforderung({
   ]
 }), 'Hutschiene H2: 17 TE passen nicht');
 
+// sim-mb5: Kennzeichen am Gerät und Legende, Grundlage testcase_12.
+const KENNZEICHEN_TEXT = fs.readFileSync(path.join(__dirname, 'testcase_12', 'anforderung.md'), 'utf8').replace(/\r\n/g, '\n');
+const kennzeichenText = (ersetzen) => ersetzen.reduce((t, [alt, neu]) => {
+  if (!t.includes(alt)) throw new Error(`nicht gefunden: ${alt}`);
+  return t.replace(alt, neu);
+}, KENNZEICHEN_TEXT);
+const geraetMit = (anlage, name) => anlage.hutschienen.flatMap((h) => h.gruppen ?? [])
+  .flatMap((g) => [g.rcd, ...g.stromkreise.map((s) => s.ls)]).find((x) => x?.name === name);
+
+pruefe('Kennzeichen (sim-mb5): am Gerät Standard, fehlt oder freier Text, Legende mit Text aus dem Ziel', () => {
+  const { anlage } = erzeuge(KENNZEICHEN_TEXT);
+  const kz = Object.fromEntries(['RCD1', 'LS1', 'LS2', 'LS3', 'LS4', 'LS5'].map((n) => [n, geraetMit(anlage, n).kennzeichen]));
+  bedingung(JSON.stringify(kz) === JSON.stringify({ RCD1: null, LS1: 'F2-1', LS2: null, LS3: null, LS4: '-1F3', LS5: null }), JSON.stringify(kz));
+  const legende = anlage.kennzeichnung.legende;
+  bedingung(JSON.stringify(legende.map((e) => [e.bauteil, e.kennzeichen, e.text])) === JSON.stringify([
+    ['LS1', 'F2-1', 'Steckdosen Küche'], ['LS2', 'F2-5', 'Licht Flur'], ['LS4', '-1F3', 'Steckdose Garage']
+  ]), JSON.stringify(legende));
+});
+
+pruefe('Kennzeichen (sim-mb5): ohne Kennzeichen-Spalten und Legende bleibt die Anlage wie bisher', () => {
+  const { anlage } = erzeuge(baueAnforderung(basis));
+  bedingung(anlage.kennzeichnung === undefined, 'kennzeichnung gesetzt');
+  bedingung(!JSON.stringify(anlage).includes('"kennzeichen"'), 'kennzeichen an einem Gerät gesetzt');
+});
+
+pruefe('Kennzeichen (sim-mb5): nur Legende ohne Spalten beschriftet alle Geräte mit dem Standard', () => {
+  const ohneSpalten = baueAnforderung(basis) + '\n## Legende\n\n| Gerät | Kennzeichen | Text |\n| --- | --- | --- |\n| SK1 | F2-1 | |\n';
+  const { anlage } = erzeuge(ohneSpalten);
+  bedingung(geraetMit(anlage, 'LS1').kennzeichen === 'F2-1', JSON.stringify(geraetMit(anlage, 'LS1')));
+  bedingung(anlage.kennzeichnung.legende.length === 1, JSON.stringify(anlage.kennzeichnung));
+});
+
+lehntAb('RCD Kennzeichen bei einer RCBO-Gruppe (sim-mb5)',
+  kennzeichenText([['| G2     | RCBO     | A       | 30               |                   |          |           |              |              |                 |', '| G2     | RCBO     | A       | 30               |                   |          |           |              |              | F3-2            |']]),
+  'RCD Kennzeichen gibt es nur bei einem RCD');
+lehntAb('Legende mit unbekanntem Gerät (sim-mb5)',
+  kennzeichenText([['| SK2   | F2-5        | Licht Flur       |', '| SK9   | F2-5        | Licht Flur       |']]),
+  'Legende: Gerät "SK9" unbekannt');
+pruefe('Kennzeichen (sim-mb5): Legende passt nicht zur Beschriftung am Gerät (Standard oder vorgegeben)', () => {
+    for (const ersetzen of [
+      [['| SK1   | F2-1        | Steckdosen Küche |', '| SK1   | F2-7        | Steckdosen Küche |']],
+      [['| SK4   | -1F3        |                  |', '| SK4   | F4-1        |                  |']]
+    ]) {
+      const ergebnis = erzeugeModell(kennzeichenText(ersetzen), tempOrdner(), 'demo_test');
+      bedingung(ergebnis.fehler.some((f) => f.includes('passt nicht zur Beschriftung am Gerät')), JSON.stringify(ergebnis.fehler));
+    }
+  });
+lehntAb('Legende ohne Kennzeichen (sim-mb5)',
+  kennzeichenText([['| SK2   | F2-5        | Licht Flur       |', '| SK2   |             | Licht Flur       |']]),
+  'Legende, SK2: Kennzeichen fehlt');
+
+pruefe('Kennzeichen (sim-mb5): zwei Geräte mit demselben Kennzeichen werden abgelehnt', () => {
+  const text = kennzeichenText([['| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              |                |',
+    '| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              | f2.5           |'],
+  ['| SK1   | F2-1        | Steckdosen Küche |\n', '']]);
+  const ergebnis = erzeugeModell(text, tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.some((f) => f.includes('schon bei')), JSON.stringify(ergebnis.fehler));
+});
+
 // sim-s4j: je Punkt eine Linie auf Seite 2, dort sind 11.
 pruefe('Prüfregel: mehr als 11 Mängel-Punkte werden abgelehnt (sim-s4j)', () => {
   const zeilen = (n) => Array.from({ length: n }, (_, i) => `| Punkt ${i + 1} | Wort${i + 1} | |`).join('\n');

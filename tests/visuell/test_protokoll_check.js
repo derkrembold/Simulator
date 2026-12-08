@@ -291,6 +291,26 @@ async function main() {
     erwarteGleich(await page.evaluate(new Function(`return ${zelle(4, 14)}.classList.contains('pf-fehler');`)), true, 'In/Art-Zelle rot');
   }, 'testcase_11');
 
+  // sim-mb5: testcase_12 mit Kennzeichen am Gerät und Legende. Zeile 3 F2-1
+  // (am Gerät), 4 F2-5 (nur Legende), 5 LS3 und 6 LS5 ohne Kennzeichen (eigenes
+  // F2-n), 7 RCBO "-1F3" (freier Text), 8 und 9 RCD Typ B ohne Kennzeichen
+  // (eigenes F3-n, in beiden Zeilen dasselbe).
+  const nr = (werte) => new Function(Object.entries(werte).map(([z, w]) => `${zelle(Number(z), 0)}.value = '${w}';`).join('\n'));
+  const kennzeichenFall = (name, werte, rot) => fall(`Kennzeichen (testcase_12): ${name} (sim-mb5)`, werte ? nr(werte) : null, async (e) => {
+    erwarteGleich(e.rot, rot, 'rote Felder');
+  }, 'testcase_12');
+  await kennzeichenFall('wie im Fahrplan: nichts rot', null, 0);
+  await kennzeichenFall('eigene Nummern F2-7 und F2-02 und F3-4 in beiden RCD-Zeilen: nicht rot', { 5: 'F2-7', 6: 'f2.02', 8: 'F3-4', 9: '-F3-04' }, 0);
+  await kennzeichenFall('eigenes Kennzeichen gleich einem am Gerät (F2-1): rot', { 5: 'F2-1' }, 1);
+  await kennzeichenFall('eigenes Kennzeichen gleich einem der Legende (F2-5): rot', { 5: 'F2-5' }, 1);
+  await kennzeichenFall('eigenes Kennzeichen mit falscher Art (F3-9 für einen LS): rot', { 5: 'F3-9' }, 1);
+  await kennzeichenFall('eigenes Kennzeichen ohne Form (Küche): rot', { 5: 'Küche' }, 1);
+  await kennzeichenFall('zwei LS mit demselben eigenen Kennzeichen: zweiter rot', { 5: 'F2-7', 6: 'F2-7' }, 1);
+  await kennzeichenFall('RCD Typ B mit verschiedenen eigenen Kennzeichen in seinen Zeilen: rot', { 8: 'F3-1', 9: 'F3-2' }, 1);
+  await kennzeichenFall('Legende nicht übernommen (F2-2 statt F2-5): rot', { 4: 'F2-2', 5: 'F2-7' }, 1);
+  await kennzeichenFall('freier Text am Gerät in anderer Schreibweise (1 f3): nicht rot', { 7: '1 f3' }, 0);
+  await kennzeichenFall('freier Text am Gerät nicht übernommen (F4-1): rot', { 7: 'F4-1' }, 1);
+
   // sim-wme: Gibt der Fahrplan ein Ergebnis vor, muss genau dieses angekreuzt
   // sein (testcase_05: Rechtsdrehfeld i.O.).
   await fall('Rechtsdrehfeld n.i.O. statt i.O. (Fahrplan sagt i.O.): beide Kästchen rot (sim-wme)', () => {
@@ -454,6 +474,19 @@ async function main() {
     await page.close();
     return rot;
   };
+
+  // Review Codex an sim-mb5: Ein festes Kennzeichen aus bloßen Ziffern ("42")
+  // muss genau so dastehen; nur die Zeile Hauptleitung verlangt bloß einen Eintrag.
+  await pruefe('Festes Kennzeichen 42 am Gerät: falsch rot, 42 und " 42 " nicht rot (sim-mb5, Review Codex)', async () => {
+    const rot = (eintrag) => mitGeaendertemFahrplan('testcase_12', new Function('zeilen', 'feld', 'zaehle', `
+      zeilen[3][0].argumente[1] = '42';
+      feld(3, 0).value = ${JSON.stringify(eintrag)};
+      return zaehle();`));
+    erwarteGleich(await rot('falsch'), 1, 'rote Felder bei "falsch"');
+    erwarteGleich(await rot('F2-1'), 1, 'rote Felder bei "F2-1"');
+    erwarteGleich(await rot('42'), 0, 'rote Felder bei "42"');
+    erwarteGleich(await rot(' 42 '), 0, 'rote Felder bei " 42 "');
+  });
 
   await pruefe('Stromart nur bei Typ B: Zielbezeichnung mit "AC" oder "=" in anderen Zeilen bleibt frei (sim-h3z, Review Codex)', async () => {
     const rot = await mitGeaendertemFahrplan('testcase_11', (zeilen, feld, zaehle) => {

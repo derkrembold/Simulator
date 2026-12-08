@@ -488,6 +488,32 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
 // Gerätefläche an (kein zusätzlicher grauer Rand dazwischen).
 const RAHMEN_INSET = 8;
 const STANDORT_STREIFEN = 26;
+// Legende der Betriebsmittelkennzeichen (sim-mb5) unter den Dosen.
+const LEGENDE_ZEILE = 16;
+const LEGENDE_KOPF = 22;
+const LEGENDE_ABSTAND = 10;
+
+// Weiße Karte mit Überschrift und je Eintrag Kennzeichen und Text.
+// `legende` = anlage.kennzeichnung.legende.
+function zeichneLegende(svg, x, y, breite, legende) {
+  const g = svgEl('g', { 'data-legende': '' });
+  const hoehe = LEGENDE_KOPF + legende.length * LEGENDE_ZEILE + 6;
+  g.appendChild(svgEl('rect', { x, y, width: breite, height: hoehe, rx: 2, fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1 }));
+  const kopf = svgEl('text', { x: x + 10, y: y + 16, 'font-size': 12, 'font-weight': 'bold', fill: '#1e293b' });
+  kopf.textContent = 'Legende';
+  g.appendChild(kopf);
+  legende.forEach((eintrag, i) => {
+    const zy = y + LEGENDE_KOPF + i * LEGENDE_ZEILE + 12;
+    const kz = svgEl('text', { x: x + 10, y: zy, 'font-size': 11, 'font-weight': '700', fill: '#0f172a', 'data-legende-kennzeichen': eintrag.kennzeichen });
+    kz.textContent = eintrag.kennzeichen;
+    g.appendChild(kz);
+    const text = svgEl('text', { x: x + 70, y: zy, 'font-size': 11, fill: '#334155' });
+    text.textContent = eintrag.text;
+    g.appendChild(text);
+  });
+  svg.appendChild(g);
+  return hoehe;
+}
 
 export const SteckdosenView = {
   render(container, breitePx, anlage, onSchraubeKlick) {
@@ -514,7 +540,9 @@ export const SteckdosenView = {
     // Mit Standort (sim-3jr) ein eigener Streifen oben für die Raumbezeichnung,
     // damit sie die Dosen der ersten Reihe nicht überdeckt.
     const kopfHoehe = anlage.standort ? STANDORT_STREIFEN : 0;
-    const gesamtHoehe = inhaltHoehe + kopfHoehe + 2 * RAHMEN_INSET;
+    const legende = anlage.kennzeichnung?.legende ?? [];
+    const legendeHoehe = legende.length > 0 ? LEGENDE_KOPF + legende.length * LEGENDE_ZEILE + 6 + LEGENDE_ABSTAND : 0;
+    const gesamtHoehe = inhaltHoehe + kopfHoehe + legendeHoehe + 2 * RAHMEN_INSET;
 
     const svg = svgEl('svg', {
       width: gesamtBreite, height: gesamtHoehe, viewBox: `0 0 ${gesamtBreite} ${gesamtHoehe}`
@@ -573,6 +601,11 @@ export const SteckdosenView = {
         // Endstellen-Typen) -> Anschlussdose mit drei Steckklemmen.
         zeichneAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       }
+    }
+
+    if (legende.length > 0) {
+      zeichneLegende(svg, RAHMEN_INSET + 10, RAHMEN_INSET + kopfHoehe + inhaltHoehe,
+        gesamtBreite - 2 * RAHMEN_INSET - 20, legende);
     }
   }
 };

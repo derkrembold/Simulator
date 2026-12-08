@@ -199,7 +199,8 @@ Wechselstrom-Zeile. Die Messwerte stehen je Gruppe in `anforderung.md` (Spalten 
 ### Betriebsmittelkennzeichen
 
 **Status:** F2 für LS-Stromkreise ist umgesetzt (sim-0ns), F3 für die eigenen Zeilen eines RCD
-Typ B/B+ ebenfalls (sim-24l), F4 für RCBO auch (sim-8as). Die weiteren Kennzeichen sind geplant.
+Typ B/B+ ebenfalls (sim-24l), F4 für RCBO auch (sim-8as), Kennzeichen am Gerät und Legende auch
+(sim-mb5). Die weiteren Kennzeichen sind geplant.
 
 In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchnummeriert:
 
@@ -241,6 +242,20 @@ In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchn
   den LS-Teil, dazu kommen zwei eigene Zeilen mit demselben F4-n für die Prüfung mit
   Wechselstrom und mit glattem Gleichstrom. Mit RCBO wird wie mit RCD Zi/Ik L-N eingetragen.
   Riso: Ein RCBO Typ B/B+ hat Elektronik wie ein RCD Typ B, vor der Messung seine Schrauben lösen.
+- **Kennzeichen am Gerät und Legende (sim-mb5, umgesetzt):** In der Prüfung sind die
+  Schutzorgane meist beschriftet, manchmal fehlt die Beschriftung, und es kann eine Legende geben.
+  Eine Anlage mit Kennzeichnung (`anlage.kennzeichnung`, Demo-Werkzeug: Spalten
+  `LS Kennzeichen`/`RCD Kennzeichen` oder Abschnitt `## Legende`) zeigt das Kennzeichen als
+  Schild am Gerät und die Legende unter den Dosen. In Nr. gehört dann:
+  - das Kennzeichen am Gerät, auch ein freier Text wie `-1F3` (Schreibweise wie oben tolerant,
+    bei freiem Text nur Groß-/Kleinschreibung, Leerzeichen und ein vorangestelltes `-`),
+  - sonst das Kennzeichen der Legende,
+  - sonst ein eigenes Kennzeichen: passende Art (F2 LS, F3 RCD, F4 RCBO), noch nicht an einem
+    Gerät oder in der Legende vergeben, je Gerät eindeutig; ein RCD Typ B hat in beiden Zeilen
+    dasselbe. Der Fahrplan nimmt die kleinste freie Nummer.
+  Anlagen ohne Kennzeichnung (alle bisherigen) bleiben wie oben: keine Beschriftung, F2-n nach
+  Position. Fehlt eine Beschriftung, ist das ein Mangel bei "Kennzeichnung Stromkreis /
+  Betriebsmittel"; der Punkt ist ohnehin immer n.i.O. Beispiel: `tests/visuell/testcase_12`.
 - **Weitere Kennzeichen (sim-23w, P3, nach sim-0ns):** S, E, Q und X aus der Tabelle oben für
   Endstellen und Schalter. Noch offen: wo sie erscheinen (Zielbezeichnung, Schaltkasten, Dosen,
   Check), die Nummerierung, und welche Kennzeichen Lichtauslass, Drehstromsteckdose und

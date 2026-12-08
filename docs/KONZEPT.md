@@ -946,7 +946,9 @@ das Kennzeichen seines LS, F2-1, F2-2, … von links oben nach rechts unten gez�
 Check prüft es (sim-0ns). Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen mit F3-n, eine für
 die Prüfung mit Wechselstrom und eine mit glattem Gleichstrom; das Messgerät zeigt je nach
 Einstellung (AC/A/F oder B/B+) die passenden Auslösewerte aus `anlage.json` (`iA`/`tA` bzw.
-`iA_dc`/`tA_dc`, sim-24l). Weitere Kennzeichen (Q, S, E, X) folgen mit sim-23w.
+`iA_dc`/`tA_dc`, sim-24l). Eine Anlage kann die Kennzeichen am Gerät zeigen, einzelne fehlen,
+dazu optional eine Legende; ohne Kennzeichen gilt ein eigenes System des Prüflings (sim-mb5).
+Weitere Kennzeichen (Q, S, E, X) folgen mit sim-23w.
 Nomenklatur und Regeln: `docs/BEDIENERPROZESS.md`, Abschnitt "Betriebsmittelkennzeichen".
 
 ---

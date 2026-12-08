@@ -5814,6 +5814,22 @@ Stromkreisen eine Reihe mit einer Dose je Stromkreis, weitere Dosen darunter; de
 ist 640 px breit, eine Zelle 190 px, mehr als 3 Spalten ragen über den Rand), Spannung der Stromkreise (400 V, wenn ein Stromkreis
 dreiphasig ist, sonst 230 V).
 
+**Kennzeichnung (sim-mb5):** Mit den Spalten `LS Kennzeichen`/`RCD Kennzeichen` oder dem
+Abschnitt `## Legende` schreibt das Werkzeug in `bauteile.md` die Spalte `Kennzeichen` (`Standard`,
+`fehlt` oder Text) und einen Abschnitt `## Legende` (Bauteil, Kennzeichen, Text).
+`generate_anlage.js` setzt daraus `kennzeichen` an LS, RCBO und RCD (Standard nach
+`standardKennzeichen()`, `null` = unbeschriftet) und `anlage.kennzeichnung.legende`
+(`[{ bauteil, kennzeichen, text }]` oder `null`); `pruefeKennzeichnungDerAnlage()` lehnt eine
+Legende ab, die der Beschriftung widerspricht, und doppelte Kennzeichen. Ohne
+`anlage.kennzeichnung` bleibt alles wie vorher. `view/schaltkasten.js` zeichnet ein Schild mit
+`kennzeichen` an das Gerät (`data-kennzeichen`), `view/steckdosen.js` die Legende unter die
+Dosen (`data-legende`). `nrSoll()` in `tools/pruefprotokoll_erstellung.js` bestimmt Nr. je
+Schutzorgan: Gerät, sonst Legende, sonst die kleinste freie Nummer der Art; dann trägt der Schritt
+`protokollEintragen` im Ziel `frei: { art, geraet, belegt }`. Der Check
+(`richtigeZelle()`, `pruefeEigeneKennzeichen()`) lässt dort jedes passende eigene Kennzeichen
+gelten, je Gerät eindeutig. Regeln in `model/kennzeichen.js`, gemeinsam für Check, Fahrplan und
+Demo-Werkzeug.
+
 **Fehlerwiderstände (sim-vdo):** Die Fehler aus der Anforderung landen in der Fehlertabelle von
 `netzplan.md` (Spalten Netz, Widerstand, Ort) und damit in `graph.fehlertabelle`. Eine Zahl gilt
 für den ersten Außenleiter, `a / b / c` je Außenleiter. Stromkreis-Fehler sitzen auf der Zuleitung

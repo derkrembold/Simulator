@@ -92,7 +92,7 @@ function beschreibeSchritt(schritt, sondenZaehler) {
     case 'leseWert':
       return `Anzeige ablesen (${feldName(a)}): ${formatiereErgebnis(schritt.ergebnis)}`;
     case 'protokollEintragen':
-      return `Ins Prüfprotokoll eintragen, Zeile ${a.zeile - 1}, ${a.spaltenName}: ${b}`;
+      return `Ins Prüfprotokoll eintragen, Zeile ${a.zeile - 1}, ${a.spaltenName}: ${b}${a.frei ? ` (eigenes Kennzeichen, jedes freie ${a.frei.art}-n gilt)` : ''}`;
     case 'protokollAnkreuzen':
       return `Im Prüfprotokoll ankreuzen: ${a} (${b ?? 'i.O.'})`;
     case 'protokollFeld':

@@ -84,6 +84,10 @@ Gruppen belegen H2, H3, ... ohne Lücke, mehrere Gruppen dürfen sich eine Hutsc
 (höchstens 16 TE). Eine Gruppe (RCD mit seinen LS) sitzt immer ganz auf einer Hutschiene. Die RCD
 werden von unten nach oben gezählt, auf einer Hutschiene in der Reihenfolge der Tabelle.
 
+Optional `RCD Kennzeichen` (sim-mb5): Beschriftung am RCD im Schaltkasten. Leer = Standard F3-n,
+`fehlt` = unbeschriftet, sonst genau dieser Text (z.B. `-1F3`). Nur bei einem RCD, beim RCBO
+gilt die Spalte `LS Kennzeichen` des Stromkreises. Zur Legende siehe Ende des Abschnitts Stromkreise.
+
 | Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
 | ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |
 | G1     | 2        | A       | 30               | 40                | nein     | nein      |              |              |
@@ -108,6 +112,23 @@ rechts. Sie steht nicht in der Beispieltabelle oben; bei Bedarf als letzte Spalt
 AFDD = ja macht aus dem LS ein Kombigerät "LS mit AFDD" (Brandschutzschalter): 2-polig,
 schaltet L und N, braucht 2 TE. Nur bei 1-poligem LS und nur in einer Gruppe mit RCD. Die
 Spalte darf fehlen, leer heißt nein.
+
+Optional `LS Kennzeichen` (sim-mb5): Beschriftung am LS oder RCBO im Schaltkasten. Leer = Standard
+(F2-n für LS, F4-n für RCBO, von links oben nach rechts unten gezählt), `fehlt` = unbeschriftet,
+sonst genau dieser Text. Zur Legende siehe Ende des Abschnitts Stromkreise.
+
+Optional ein eigener Abschnitt `## Legende` (sim-mb5) mit der Tabelle `| Gerät | Kennzeichen | Text |`:
+die Legende im Schaltkasten unter den Dosen. Je Zeile ein Gerät (`SKn` = LS
+oder RCBO des Stromkreises, `Gn` = RCD der Gruppe), sein Kennzeichen und ein Text (leer = Ziel
+des Stromkreises bzw. "RCD" und die Ziele der Gruppe). Die Legende darf unvollständig sein. Ist
+das Gerät beschriftet, muss das Kennzeichen dazu passen.
+
+Sobald eine Kennzeichen-Spalte oder dieser Abschnitt da ist, trägt jedes Gerät seine
+Beschriftung (leer = Standard), und der Check verlangt in Nr. das Kennzeichen vom Gerät, sonst
+aus der Legende. Hat ein Gerät keins von beiden, gilt jedes eigene Kennzeichen des Prüflings mit
+passender Art (F2 LS, F3 RCD, F4 RCBO), das noch nicht vergeben ist. Zwei Geräte mit demselben
+Kennzeichen lehnt das Werkzeug ab. Ohne Spalten und Abschnitt bleibt alles wie bisher: keine
+Beschriftung, der Check verlangt F2-n nach Position. Beispiel: `tests/visuell/testcase_12`.
 
 Gemischte Endstellen in einem Stromkreis: Endstelle z.B. `Steckdose + Lichtauslass` und
 Anzahl Dosen `2 + 1` (je Teil eine Anzahl). Alle Typen müssen zum LS passen (1-polig:

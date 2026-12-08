@@ -392,7 +392,26 @@ function zeichneAnlagenSchild(svg, text) {
   svg.appendChild(g);
 }
 
-function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang, onSchraubeKlick, schalterTyp, bauteilName, onSchalterKlick, schalterHandles, onPruefTaste }) {
+// Kennzeichen-Schild (sim-mb5): weißes Schild im unteren Teil der Front,
+// zwischen Schalter und unterem Klemmenbereich, z.B. "F2-1".
+function zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen) {
+  const hoehe = 14;
+  const oben = y + GERAET_H - HEADER_H - hoehe - 8;
+  const g = svgEl('g', { 'data-kennzeichen': kennzeichen });
+  g.appendChild(svgEl('rect', {
+    x: x + 3, y: oben, width: breite - 6, height: hoehe, rx: 1.5,
+    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 0.8
+  }));
+  const t = svgEl('text', {
+    x: x + breite / 2, y: oben + hoehe / 2 + 3.5,
+    'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': '700', fill: '#0f172a'
+  });
+  t.textContent = kennzeichen;
+  g.appendChild(t);
+  svg.appendChild(g);
+}
+
+function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang, onSchraubeKlick, schalterTyp, bauteilName, onSchalterKlick, schalterHandles, onPruefTaste, kennzeichen = null }) {
   const breite = teAnzahl * TE_PX;
   // Äußeres Modulgehäuse + abgesetzte Klemmenbereiche oben und unten.
   svg.appendChild(svgEl('rect', { x, y, width: breite, height: GERAET_H, fill: farben.gehaeuse, stroke: '#334155', 'stroke-width': 1 }));
@@ -448,6 +467,8 @@ function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang
     text.appendChild(tspan);
   });
   svg.appendChild(text);
+
+  if (kennzeichen) zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen);
 
   if (schalterTyp) {
     const sBreite = schalterBreite(schalterTyp, teAnzahl);
@@ -650,7 +671,8 @@ export const SchaltkastenView = {
             label: [`${gruppe.rcd.typ} ${gruppe.rcd.in_ma}mA`, `${gruppe.rcd.nennstrom_a}A`],
             adernEingang: gruppe.rcd.eingang.leitung.adern,
             adernAusgang: gruppe.rcd.ausgang.leitung.adern,
-            onSchraubeKlick, schalterTyp: 'rcd', bauteilName: gruppe.rcd.name, onSchalterKlick, schalterHandles, onPruefTaste
+            onSchraubeKlick, schalterTyp: 'rcd', bauteilName: gruppe.rcd.name, onSchalterKlick, schalterHandles, onPruefTaste,
+            kennzeichen: gruppe.rcd.kennzeichen
           });
         }
         for (const sk of gruppe.stromkreise) {
@@ -667,7 +689,8 @@ export const SchaltkastenView = {
             adernEingang: ls.eingang.leitung.adern,
             adernAusgang: ls.ausgang.leitung.adern,
             onSchraubeKlick, schalterTyp: zweiteZeile ? 'rcd' : 'einfach', bauteilName: ls.name, onSchalterKlick, schalterHandles,
-            onPruefTaste: ls.rcbo ? onPruefTaste : undefined
+            onPruefTaste: ls.rcbo ? onPruefTaste : undefined,
+            kennzeichen: ls.kennzeichen
           });
         }
       }

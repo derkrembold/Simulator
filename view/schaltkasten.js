@@ -392,20 +392,35 @@ function zeichneAnlagenSchild(svg, text) {
   svg.appendChild(g);
 }
 
-// Kennzeichen-Schild (sim-mb5): weißes Schild im unteren Teil der Front,
-// zwischen Schalter und unterem Klemmenbereich, z.B. "F2-1".
+// Kennzeichen-Schild (sim-mb5, sim-2t2): weißes Schild im unteren Teil der Front,
+// zwischen Schalter und unterem Klemmenbereich, im schlichten Stil des
+// Anlagen-Schilds. Schriftgröße passt sich langen Kennzeichen auf 1 TE an.
 function zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen) {
-  const hoehe = 14;
-  const oben = y + GERAET_H - HEADER_H - hoehe - 8;
+  const hoehe = 15;
+  const oben = y + GERAET_H - HEADER_H - hoehe - 7;
+  const schildBreite = breite - 6;
+  const innenBreite = Math.max(12, schildBreite - 4);
+  const laenge = Math.max(1, String(kennzeichen).length);
+  const fontSize = Math.min(9, Math.max(6.2, Math.floor((innenBreite / (laenge * 0.62)) * 10) / 10));
+
   const g = svgEl('g', { 'data-kennzeichen': kennzeichen });
   g.appendChild(svgEl('rect', {
-    x: x + 3, y: oben, width: breite - 6, height: hoehe, rx: 1.5,
-    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 0.8
+    x: x + 3, y: oben, width: schildBreite, height: hoehe, rx: 2,
+    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 0.9
   }));
-  const t = svgEl('text', {
-    x: x + breite / 2, y: oben + hoehe / 2 + 3.5,
-    'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': '700', fill: '#0f172a'
-  });
+  g.appendChild(svgEl('line', {
+    x1: x + 4.5, y1: oben + hoehe - 1.2, x2: x + 3 + schildBreite - 1.5, y2: oben + hoehe - 1.2,
+    stroke: '#e2e8f0', 'stroke-width': 1
+  }));
+  const textAttrs = {
+    x: x + breite / 2, y: oben + hoehe / 2 + fontSize * 0.36,
+    'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': '700', fill: '#0f172a'
+  };
+  if (laenge * fontSize * 0.62 > innenBreite) {
+    textAttrs.textLength = innenBreite;
+    textAttrs.lengthAdjust = 'spacingAndGlyphs';
+  }
+  const t = svgEl('text', textAttrs);
   t.textContent = kennzeichen;
   g.appendChild(t);
   svg.appendChild(g);

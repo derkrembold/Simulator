@@ -487,32 +487,172 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
 // Außenrahmen leichtes Grau, Innenrahmen liegt direkt an der weißen
 // Gerätefläche an (kein zusätzlicher grauer Rand dazwischen).
 const RAHMEN_INSET = 8;
-const STANDORT_STREIFEN = 26;
-// Legende der Betriebsmittelkennzeichen (sim-mb5) unter den Dosen.
-const LEGENDE_ZEILE = 16;
-const LEGENDE_KOPF = 22;
+const STANDORT_STREIFEN = 34;
+// Legende der Betriebsmittelkennzeichen (sim-mb5, sim-2t2) unter den Dosen.
+const LEGENDE_ZEILE = 15;
+const LEGENDE_EINTRAG_ABSTAND = 4;
+const LEGENDE_KOPF = 28;
 const LEGENDE_ABSTAND = 10;
 
-// Weiße Karte mit Überschrift und je Eintrag Kennzeichen und Text.
-// `legende` = anlage.kennzeichnung.legende.
-function zeichneLegende(svg, x, y, breite, legende) {
+// Misst die tatsächliche gerenderte Breite eines SVG-Textes in `svg` (hängt
+// bereits im DOM), damit auch breite Zeichen wie "W" nicht überlaufen.
+function erstelleTextMesser(svg, attrs) {
+  const messEl = svgEl('text', { x: 0, y: 0, visibility: 'hidden', ...attrs });
+  svg.appendChild(messEl);
+  return {
+    messe(text) {
+      if (!text) return 0;
+      messEl.textContent = text;
+      return messEl.getComputedTextLength();
+    },
+    entferne() {
+      messEl.remove();
+    }
+  };
+}
+
+// Bricht lange Legendentexte anhand der gemessenen Textbreite um (Wortgrenzen,
+// und bei überlangen Einzelwörtern zeichenweise).
+function umbrecheLegendenText(text, textMaxBreite, messeBreite) {
+  const worte = String(text ?? '').trim().split(/\s+/).filter(Boolean);
+  if (worte.length === 0) return [''];
+  const zeilen = [];
+  let aktuell = '';
+
+  const schiebeLangesWort = (wort) => {
+    let teil = '';
+    for (const ch of wort) {
+      const naechster = teil + ch;
+      if (teil && messeBreite(naechster) > textMaxBreite) {
+        zeilen.push(teil);
+        teil = ch;
+      } else {
+        teil = naechster;
+      }
+    }
+    return teil;
+  };
+
+  for (const wort of worte) {
+    if (!aktuell) {
+      if (messeBreite(wort) <= textMaxBreite) {
+        aktuell = wort;
+      } else {
+        aktuell = schiebeLangesWort(wort);
+      }
+    } else if (messeBreite(`${aktuell} ${wort}`) <= textMaxBreite) {
+      aktuell += ` ${wort}`;
+    } else {
+      zeilen.push(aktuell);
+      if (messeBreite(wort) <= textMaxBreite) {
+        aktuell = wort;
+      } else {
+        aktuell = schiebeLangesWort(wort);
+      }
+    }
+  }
+  if (aktuell) zeilen.push(aktuell);
+  return zeilen;
+}
+
+// Berechnet Spaltenbreite, Zeilenumbrüche und Gesamthöhe der Legende anhand der
+// tatsächlichen Textbreite in `svg`.
+function berechneLegendenLayout(svg, breite, legende) {
+  if (legende.length === 0) return { hoehe: 0, kzSpalteBreite: 0, eintraege: [] };
+  const kzMesser = erstelleTextMesser(svg, { 'font-size': 11, 'font-weight': '700' });
+  const maxKzBreite = Math.max(...legende.map((e) => kzMesser.messe(String(e.kennzeichen ?? ''))));
+  const kzSpalteBreite = Math.min(Math.floor(breite * 0.45), Math.max(52, Math.ceil(maxKzBreite + 16)));
+  const kzMaxTextBreite = Math.max(36, kzSpalteBreite - 12);
+  const textMaxBreite = Math.max(60, breite - 12 - kzSpalteBreite - 12);
+
+  const textMesser = erstelleTextMesser(svg, { 'font-size': 11 });
+  const eintraege = legende.map((e) => ({
+    kennzeichen: e.kennzeichen,
+    kzZeilen: umbrecheLegendenText(e.kennzeichen, kzMaxTextBreite, (s) => kzMesser.messe(s)),
+    zeilen: umbrecheLegendenText(e.text, textMaxBreite, (s) => textMesser.messe(s))
+  }));
+  kzMesser.entferne();
+  textMesser.entferne();
+
+  const inhaltHoehe = eintraege.reduce(
+    (summe, e, i) => summe + Math.max(e.kzZeilen.length, e.zeilen.length) * LEGENDE_ZEILE + (i > 0 ? LEGENDE_EINTRAG_ABSTAND : 0),
+    0
+  );
+  return { hoehe: LEGENDE_KOPF + inhaltHoehe + 8, kzSpalteBreite, eintraege };
+}
+
+// Standort-Schild oben links im Steckdosen-Panel, im selben schlichten Stil
+// wie das Anlagen-Schild im Schaltkasten (sim-2t2).
+function zeichneStandortSchild(svg, x, y, text) {
+  const hoehe = 22;
+  const messer = erstelleTextMesser(svg, { 'font-size': 11, 'font-weight': '600' });
+  const breite = Math.max(40, Math.ceil(messer.messe(text) + 16));
+  messer.entferne();
+
+  const g = svgEl('g', {});
+  g.appendChild(svgEl('rect', {
+    x, y, width: breite, height: hoehe, rx: 2,
+    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1
+  }));
+  const raum = svgEl('text', {
+    x: x + breite / 2, y: y + hoehe / 2 + 4,
+    'text-anchor': 'middle', 'font-size': 11, 'font-weight': '600', fill: '#1e293b',
+    'data-standort': text
+  });
+  raum.textContent = text;
+  g.appendChild(raum);
+  svg.appendChild(g);
+}
+
+// Weiße Karte mit Überschrift, Trennlinie und dynamisch umbrochenen Einträgen.
+function zeichneLegende(svg, x, y, breite, layout) {
   const g = svgEl('g', { 'data-legende': '' });
-  const hoehe = LEGENDE_KOPF + legende.length * LEGENDE_ZEILE + 6;
-  g.appendChild(svgEl('rect', { x, y, width: breite, height: hoehe, rx: 2, fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1 }));
-  const kopf = svgEl('text', { x: x + 10, y: y + 16, 'font-size': 12, 'font-weight': 'bold', fill: '#1e293b' });
+  g.appendChild(svgEl('rect', {
+    x, y, width: breite, height: layout.hoehe, rx: 2,
+    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1
+  }));
+  const kopf = svgEl('text', { x: x + 12, y: y + 17, 'font-size': 11.5, 'font-weight': '700', fill: '#1e293b' });
   kopf.textContent = 'Legende';
   g.appendChild(kopf);
-  legende.forEach((eintrag, i) => {
-    const zy = y + LEGENDE_KOPF + i * LEGENDE_ZEILE + 12;
-    const kz = svgEl('text', { x: x + 10, y: zy, 'font-size': 11, 'font-weight': '700', fill: '#0f172a', 'data-legende-kennzeichen': eintrag.kennzeichen });
-    kz.textContent = eintrag.kennzeichen;
+  g.appendChild(svgEl('line', {
+    x1: x + 10, y1: y + 23, x2: x + breite - 10, y2: y + 23,
+    stroke: '#cbd5e1', 'stroke-width': 0.9
+  }));
+
+  let zeilenY = y + LEGENDE_KOPF + 12;
+  layout.eintraege.forEach((eintrag, idx) => {
+    if (idx > 0) {
+      g.appendChild(svgEl('line', {
+        x1: x + 10, y1: zeilenY - 12, x2: x + breite - 10, y2: zeilenY - 12,
+        stroke: '#f1f5f9', 'stroke-width': 0.8
+      }));
+    }
+    const kz = svgEl('text', {
+      x: x + 12, y: zeilenY, 'font-size': 11, 'font-weight': '700', fill: '#0f172a',
+      'data-legende-kennzeichen': eintrag.kennzeichen
+    });
+    if (eintrag.kzZeilen.length <= 1) {
+      kz.textContent = eintrag.kennzeichen;
+    } else {
+      eintrag.kzZeilen.forEach((teil, zi) => {
+        const span = svgEl('tspan', { x: x + 12, dy: zi === 0 ? 0 : LEGENDE_ZEILE });
+        span.textContent = teil;
+        kz.appendChild(span);
+      });
+    }
     g.appendChild(kz);
-    const text = svgEl('text', { x: x + 70, y: zy, 'font-size': 11, fill: '#334155' });
-    text.textContent = eintrag.text;
-    g.appendChild(text);
+
+    eintrag.zeilen.forEach((zeile, zi) => {
+      const text = svgEl('text', {
+        x: x + 12 + layout.kzSpalteBreite, y: zeilenY + zi * LEGENDE_ZEILE,
+        'font-size': 11, fill: '#334155'
+      });
+      text.textContent = zeile;
+      g.appendChild(text);
+    });
+    zeilenY += Math.max(eintrag.kzZeilen.length, eintrag.zeilen.length) * LEGENDE_ZEILE + LEGENDE_EINTRAG_ABSTAND;
   });
   svg.appendChild(g);
-  return hoehe;
 }
 
 export const SteckdosenView = {
@@ -541,13 +681,18 @@ export const SteckdosenView = {
     // damit sie die Dosen der ersten Reihe nicht überdeckt.
     const kopfHoehe = anlage.standort ? STANDORT_STREIFEN : 0;
     const legende = anlage.kennzeichnung?.legende ?? [];
-    const legendeHoehe = legende.length > 0 ? LEGENDE_KOPF + legende.length * LEGENDE_ZEILE + 6 + LEGENDE_ABSTAND : 0;
-    const gesamtHoehe = inhaltHoehe + kopfHoehe + legendeHoehe + 2 * RAHMEN_INSET;
+    const legendeBreite = gesamtBreite - 2 * RAHMEN_INSET - 20;
 
-    const svg = svgEl('svg', {
-      width: gesamtBreite, height: gesamtHoehe, viewBox: `0 0 ${gesamtBreite} ${gesamtHoehe}`
-    });
+    // SVG zuerst anhängen, damit berechneLegendenLayout() und zeichneStandortSchild()
+    // reale Textbreiten über getComputedTextLength() messen können.
+    const svg = svgEl('svg', { width: gesamtBreite });
     container.appendChild(svg);
+
+    const legendenLayout = berechneLegendenLayout(svg, legendeBreite, legende);
+    const legendeHoehe = legende.length > 0 ? legendenLayout.hoehe + LEGENDE_ABSTAND : 0;
+    const gesamtHoehe = inhaltHoehe + kopfHoehe + legendeHoehe + 2 * RAHMEN_INSET;
+    svg.setAttribute('height', gesamtHoehe);
+    svg.setAttribute('viewBox', `0 0 ${gesamtBreite} ${gesamtHoehe}`);
     legeTiefenVerlaufAn(svg);
 
     // Äußere Rahmenlinie, leichtes Grau.
@@ -562,15 +707,10 @@ export const SteckdosenView = {
       rx: 4, fill: '#e8ecf2', stroke: '#b4bcc8', 'stroke-width': 1.5
     }));
 
-    // Raum des Verteilers oben links (sim-3jr); der Prüfling überträgt ihn in
-    // die Kopfdaten "Standort".
+    // Raum des Verteilers oben links als Schild (sim-3jr, sim-2t2); der Prüfling
+    // überträgt ihn in die Kopfdaten "Standort".
     if (anlage.standort) {
-      const raum = svgEl('text', {
-        x: RAHMEN_INSET + 10, y: RAHMEN_INSET + 20, 'font-size': 14, 'font-weight': 'bold', fill: '#333333',
-        'data-standort': anlage.standort
-      });
-      raum.textContent = anlage.standort;
-      svg.appendChild(raum);
+      zeichneStandortSchild(svg, RAHMEN_INSET + 10, RAHMEN_INSET + 6, anlage.standort);
     }
 
     // Raster horizontal mittig in der weißen Fläche platziert.
@@ -605,7 +745,7 @@ export const SteckdosenView = {
 
     if (legende.length > 0) {
       zeichneLegende(svg, RAHMEN_INSET + 10, RAHMEN_INSET + kopfHoehe + inhaltHoehe,
-        gesamtBreite - 2 * RAHMEN_INSET - 20, legende);
+        legendeBreite, legendenLayout);
     }
   }
 };

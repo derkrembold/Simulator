@@ -997,6 +997,70 @@ async function main() {
     await page.close();
   });
 
+  // sim-2t2: Raum-Schild im Stil von UV Dxx, langes Kennzeichen auf 1 TE passt
+  // ins Schild, Legende mit dynamischer Kennzeichen-Spalte und Zeilenumbruch.
+  await pruefe('Raum-Schild, langes 1-TE-Kennzeichen und umbrochene Legende (sim-2t2)', async () => {
+    const page = await seiteMitTestcase('testcase_12');
+
+    // 1) Standort steckt in einem weißen Schild-Rechteck
+    const schildOk = await page.evaluate(() => {
+      const text = document.querySelector('#steckdosen [data-standort]');
+      const rect = text?.parentElement?.querySelector('rect[fill="#ffffff"]');
+      if (!text || !rect) return false;
+      const tb = text.getBoundingClientRect();
+      const rb = rect.getBoundingClientRect();
+      return tb.left >= rb.left && tb.right <= rb.right && tb.top >= rb.top && tb.bottom <= rb.bottom;
+    });
+    if (!schildOk) throw new Error('erwarte weißes Schild um den Standort-Text in #steckdosen');
+
+    // 2) Langes Kennzeichen auf 1 TE + langer Legendentext mit langem Kennzeichen
+    const layout = await page.evaluate(async () => {
+      const res = await fetch('tests/visuell/testcase_12/anlage.json');
+      const anlage = await res.json();
+      const zielSk = anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise).find((s) => s.ls?.te === 1);
+      zielSk.ls.kennzeichen = 'Q1-F101';
+      anlage.kennzeichnung.legende = [
+        {
+          kennzeichen: 'Q1-F101',
+          text: 'Sehr langer Stromkreistext für die Werkstatt-Beleuchtung und alle Außensteckdosen am Gebäude'
+        },
+        { kennzeichen: 'W'.repeat(30), text: 'W'.repeat(90) },
+        { kennzeichen: 'F2-1', text: 'Kurztext' }
+      ];
+      const { SchaltkastenView } = await import('./view/schaltkasten.js');
+      const { SteckdosenView } = await import('./view/steckdosen.js');
+      const skCont = document.getElementById('schaltkasten');
+      const sdCont = document.getElementById('steckdosen');
+      const { svg: skSvg } = SchaltkastenView.render(anlage, skCont, () => {}, () => {}, () => {});
+      SteckdosenView.render(sdCont, Number(skSvg.getAttribute('width')), anlage, () => {});
+
+      const kzG = document.querySelector('#schaltkasten [data-kennzeichen="Q1-F101"]');
+      const kzRect = kzG.querySelector('rect').getBoundingClientRect();
+      const kzText = kzG.querySelector('text').getBoundingClientRect();
+
+      const legG = document.querySelector('#steckdosen [data-legende]');
+      const legRect = legG.querySelector('rect').getBoundingClientRect();
+      const legKz = [...legG.querySelectorAll('[data-legende-kennzeichen]')].map((el) => el.getBoundingClientRect());
+      const maxKzRight = Math.max(...legKz.map((b) => b.right));
+      const legTexte = [...legG.querySelectorAll('text')]
+        .filter((t) => !t.hasAttribute('data-legende-kennzeichen') && t.textContent !== 'Legende');
+      return {
+        kzPasst: kzText.left >= kzRect.left - 0.5 && kzText.right <= kzRect.right + 0.5,
+        zeilenAnzahl: legTexte.length,
+        keinUeberlauf: legTexte.every((t) => {
+          const b = t.getBoundingClientRect();
+          return b.left >= maxKzRight - 0.5 && b.right <= legRect.right + 0.5 && b.bottom <= legRect.bottom + 0.5;
+        })
+      };
+    });
+    if (!layout.kzPasst) throw new Error(`langes 1-TE-Kennzeichen ragt über das Schild: ${JSON.stringify(layout)}`);
+    if (layout.zeilenAnzahl < 3 || !layout.keinUeberlauf) {
+      throw new Error(`Legenden-Umbruch/Spaltenabstand fehlerhaft: ${JSON.stringify(layout)}`);
+    }
+
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

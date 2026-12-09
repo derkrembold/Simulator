@@ -281,8 +281,8 @@ Seit sim-ovt/sim-s4j füllt der Fahrplan (und damit Replay und `pruefprotokoll.p
 Felder aus, die der Check prüft: Kopfdaten, Netz, Messgerät, alle Prüfpunkte, Prüfergebnis,
 Abschluss und Seite 2, mit den Werten, die der Check verlangt. Leer bleiben Ort, Datum und
 Unterschrift des Auftraggebers. Unter Mängel und Beurteilung steht je Punkt der
-Anlage eine Linie mit seinem ersten Schlüsselwort, ohne Punkte „Siehe Besichtigen und Erproben
-auf Seite 1“ bzw. „Messwerte siehe Seite 1“. Nächster Prüftermin: mit Mängeln „in 3 Monaten“,
+Anlage eine Linie mit seinem ersten Schlüsselwort. Ohne Punkte bleibt die Tabelle leer, der Check
+lässt sie dann leer oder mit beliebigem Text gelten (Entscheidung Mensch, 2026-12-08). Nächster Prüftermin: mit Mängeln „in 3 Monaten“,
 sonst „in 4 Jahren“.
 
 ## Abschluss

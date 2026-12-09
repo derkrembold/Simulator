@@ -230,13 +230,15 @@ function pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll = {}, 
     return;
   }
 
-  // Seite 2: Linien-Tabelle, mindestens eine ausgefüllte Zeile. Hat die
-  // Anlage erwartete Punkte (sim-03t), muss jeder davon im Text stehen.
-  // Fehlt einer, wird die ganze Tabelle rot, ohne zu verraten, welcher.
+  // Seite 2: Linien-Tabelle. Hat die Anlage erwartete Punkte (sim-03t), muss
+  // jeder davon im Text stehen; fehlt einer, wird die ganze Tabelle rot, ohne
+  // zu verraten, welcher. Ohne Punkte darf die Tabelle leer bleiben
+  // (Entscheidung Mensch an sim-s4j), Text ist dann auch richtig.
   if (regel.art === 'text') {
     const felder = [...abschnitt.querySelectorAll('input.pf-feld')];
     const text = felder.map((f) => f.value).join('\n');
-    const richtig = text.trim() !== '' && allePunkteGenannt(text, punkte[regel.punkte]);
+    const erwartet = punkte[regel.punkte] ?? [];
+    const richtig = erwartet.length === 0 || (text.trim() !== '' && allePunkteGenannt(text, erwartet));
     if (!richtig) felder.forEach(markiere);
     return;
   }

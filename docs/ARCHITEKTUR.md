@@ -1974,7 +1974,8 @@ entfernt alte Markierungen, prüft und markiert Abweichungen mit der Klasse
   (als `protokollFeld`, damit `erwarteteKreuze()` sie nicht als Vorgabe
   liest), am Ende Prüfergebnis und Abschluss sowie Seite 2. Seite 2: je Punkt
   der Anlage eine Linie mit seinem ersten Schlüsselwort (höchstens 11, das
-  Demo-Werkzeug lehnt mehr ab), ohne Punkte ein Verweis auf Seite 1.
+  Demo-Werkzeug lehnt mehr ab), ohne Punkte bleibt sie leer, und der Check
+  verlangt dort nichts.
   Ergebnis-Kreuze und nächster Prüftermin folgen dem Mangel wie im Check.
   Die PDF entsteht aus denselben Schritten (`fuelleProtokoll()`), dazu UL.
   `test_fahrplan_ausfuehrung.js` prüft je Testcase, dass der Check nach dem

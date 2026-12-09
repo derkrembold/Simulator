@@ -588,8 +588,8 @@ function generiereAnlage(ordner) {
     // Vorimpedanz der Einspeisung (sim-vdo); ohne Eintrag rechnet die App mit 0,14 Ω.
     ...(kopfdaten['Vorimpedanz'] ? { vorimpedanz_ohm: parseFloat(kopfdaten['Vorimpedanz'].replace(',', '.')) } : {}),
     // Punkte, die der Prüfling unter Mängel bzw. Beurteilung nennen muss
-    // (sim-03t, controller/protokoll_check.js); fehlen sie, genügt ein
-    // ausgefülltes Feld.
+    // (sim-03t, controller/protokoll_check.js); fehlen sie, darf das Feld
+    // leer bleiben.
     ...(maengel.length > 0 ? { erwartete_maengel: maengel } : {}),
     ...(beurteilung.length > 0 ? { erwartete_beurteilung: beurteilung } : {}),
 

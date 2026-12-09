@@ -146,7 +146,7 @@ export function hatDrehstromEndstelle(anlage) {
 
 // Erwartete Punkte für Mängel und Beurteilung (sim-03t) aus anlage.json:
 // je Feld [{ punkt, schluesselwoerter: [...] }]. Ohne Eintrag in der Anlage
-// ist die Liste leer, dann genügt ein ausgefülltes Feld.
+// ist die Liste leer, dann darf das Feld leer bleiben.
 // Texte aus anlage.json für die Regeln der Art ausAnlage (sim-3jr). Der
 // Standort steht auf der Steckdosen-Fläche; ohne Steckdosen-Raster wird sie
 // nicht angezeigt, dann verlangt der Check den Raum auch nicht.

@@ -8731,30 +8731,6 @@
           "funktion": "protokollFeld",
           "argumente": [
             {
-              "abschnitt": "Folgende Mängel wurden festgestellt"
-            },
-            [
-              "Siehe Besichtigen und Erproben auf Seite 1"
-            ]
-          ],
-          "ergebnis": null
-        },
-        {
-          "funktion": "protokollFeld",
-          "argumente": [
-            {
-              "abschnitt": "Beurteilung zu den gemessenen Stromkreisen"
-            },
-            [
-              "Messwerte siehe Seite 1"
-            ]
-          ],
-          "ergebnis": null
-        },
-        {
-          "funktion": "protokollFeld",
-          "argumente": [
-            {
               "abschnitt": "Abschluss",
               "label": "Auftraggeber: Anlage vollständig übernommen"
             },

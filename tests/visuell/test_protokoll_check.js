@@ -587,10 +587,20 @@ async function main() {
     z[1].querySelectorAll('.pf-cb')[1].click(); // Erproben n.i.O.
   }, async (e) => erwarteGleich(e.rot, 4, 'rote Kästchen (je Zeile beide)'));
 
-  await fall('Seite 2 Mängel leer: rot', () => {
-    const ab = [...document.querySelectorAll('#protokoll .pf-abschnitt')].find((x) => x.querySelector('.pf-abschnitt-titel')?.textContent === 'Folgende Mängel wurden festgestellt');
-    ab.querySelectorAll('input').forEach((i) => { i.value = ''; });
-  }, async (e) => erwarteGleich(e.rot, 11, 'rote Linien (alle 11 der leeren Mängel-Tabelle)'));
+  // Seite 2 (sim-s4j): ohne Punkte darf die Tabelle leer bleiben oder Text
+  // haben; mit Punkten (testcase_10) ist sie leer rot.
+  const seite2 = (titel, text) => new Function(`
+    for (const t of [].concat(${JSON.stringify(titel)})) {
+      const ab = [...document.querySelectorAll('#protokoll .pf-abschnitt')].find((x) => x.querySelector('.pf-abschnitt-titel')?.textContent === t);
+      ab.querySelectorAll('input').forEach((i, n) => { i.value = n === 0 ? ${JSON.stringify(text)} : ''; });
+    }`);
+  await fall('Seite 2 ohne Punkte: Mängel und Beurteilung leer nicht rot (sim-s4j)',
+    seite2(['Folgende Mängel wurden festgestellt', 'Beurteilung zu den gemessenen Stromkreisen'], ''),
+    async (e) => erwarteGleich(e.rot, 0, 'rote Felder'));
+  await fall('Seite 2 ohne Punkte: beliebiger Text nicht rot (sim-s4j)', seite2('Folgende Mängel wurden festgestellt', 'Kennzeichnung fehlt'),
+    async (e) => erwarteGleich(e.rot, 0, 'rote Felder'));
+  await fall('Seite 2 mit Punkten (testcase_10): Mängel leer rot', seite2('Folgende Mängel wurden festgestellt', ''),
+    async (e) => erwarteGleich(e.rot, 11, 'rote Linien (alle 11 der leeren Mängel-Tabelle)'), 'testcase_10');
 
   // sim-03t: Schlüsselwörter. Vergleich als Einheit.
   await pruefe('Schlüsselwörter (sim-03t): Wortanfang, mehrere Wörter, Umlaute, kurze Wörter nur ganz', async () => {

@@ -4537,7 +4537,7 @@
     },
     {
       "titel": "Protokoll: Besichtigen ankreuzen",
-      "begruendung": "Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O. Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O. Hier n.i.O.: F2-1 Zuleitung zum LS: L1 2,5 mm², bei 25 A mindestens 4 mm²; F2-1 Schaltkasten LS bis Reihenklemme: L1 2,5 mm², bei 25 A mindestens 4 mm²; F2-1 Schaltkasten LS bis Reihenklemme: N 1,5 mm², bei 25 A mindestens 4 mm²; F2-1 Schaltkasten LS bis Reihenklemme: N 1,5 mm² dünner als Außenleiter 2,5 mm²; F2-1 Leitung zur Endstelle: L1, N 2,5 mm², bei 25 A mindestens 4 mm²; F2-2 Leitung zur Endstelle: L1 hat die Farbe blau; F2-3 Zuleitung zum LS: L1, L2, L3 4 mm², bei 40 A mindestens 10 mm²; F2-3 Schaltkasten LS bis Reihenklemme: L1, L2, L3, N 4 mm², bei 40 A mindestens 10 mm²; F2-3 Leitung zur Endstelle: L1 1,5 mm², an dieser Endstelle mindestens 2,5 mm²; F2-3 Leitung zur Endstelle: L1 1,5 mm², bei 40 A mindestens 10 mm²; F2-3 Leitung zur Endstelle: L2, L3, N 4 mm², bei 40 A mindestens 10 mm². Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.",
+      "begruendung": "Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O. Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O. Hier n.i.O.: [object Object] Zuleitung zum LS: L1 2,5 mm², bei 25 A mindestens 4 mm²; [object Object] Schaltkasten LS bis Reihenklemme: L1 2,5 mm², bei 25 A mindestens 4 mm²; [object Object] Schaltkasten LS bis Reihenklemme: N 1,5 mm², bei 25 A mindestens 4 mm²; [object Object] Schaltkasten LS bis Reihenklemme: N 1,5 mm² dünner als Außenleiter 2,5 mm²; [object Object] Leitung zur Endstelle: L1, N 2,5 mm², bei 25 A mindestens 4 mm²; [object Object] Leitung zur Endstelle: L1 hat die Farbe blau; [object Object] Zuleitung zum LS: L1, L2, L3 4 mm², bei 40 A mindestens 10 mm²; [object Object] Schaltkasten LS bis Reihenklemme: L1, L2, L3, N 4 mm², bei 40 A mindestens 10 mm²; [object Object] Leitung zur Endstelle: L1 1,5 mm², an dieser Endstelle mindestens 2,5 mm²; [object Object] Leitung zur Endstelle: L1 1,5 mm², bei 40 A mindestens 10 mm²; [object Object] Leitung zur Endstelle: L2, L3, N 4 mm², bei 40 A mindestens 10 mm². Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.",
       "schritte": [
         {
           "funktion": "protokollAnkreuzen",
@@ -4854,18 +4854,6 @@
             },
             [
               "Leitung"
-            ]
-          ],
-          "ergebnis": null
-        },
-        {
-          "funktion": "protokollFeld",
-          "argumente": [
-            {
-              "abschnitt": "Beurteilung zu den gemessenen Stromkreisen"
-            },
-            [
-              "Messwerte siehe Seite 1"
             ]
           ],
           "ergebnis": null

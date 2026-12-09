@@ -757,10 +757,9 @@ const PRUEFTERMIN = { mitMaengeln: 'in 3 Monaten', ohneMaengel: 'in 4 Jahren' };
 
 // Seite 2 (sim-s4j): je Punkt der Anlage eine Linie mit seinem ersten
 // Schlüsselwort, in der Reihenfolge der Tabelle (Entscheidung des Menschen,
-// 2026-11-22). Ohne Punkte ein Verweis auf Seite 1, denn leer ist das Feld
-// falsch, und ob die Anlage Mängel hat, steht dort (n.i.O., Prüfergebnis).
+// 2026-11-22). Ohne Punkte bleibt die Tabelle leer (Entscheidung des
+// Menschen, 2026-12-08).
 const LINIEN_SEITE_2 = 11;
-const OHNE_PUNKTE = { maengel: 'Siehe Besichtigen und Erproben auf Seite 1', beurteilung: 'Messwerte siehe Seite 1' };
 
 // Gegenteil der Option bei Mängeln (einsAus mit beiMaengeln).
 const OHNE_MANGEL_OPTION = { 'Mängel festgestellt': 'Keine Mängel festgestellt', Nein: 'Ja' };
@@ -770,7 +769,7 @@ function seite2Linien(anlage, schluessel) {
   if (punkte.length > LINIEN_SEITE_2) {
     throw new Error(`${punkte.length} Punkte unter ${schluessel === 'maengel' ? 'Mängel' : 'Beurteilung'}, auf Seite 2 sind nur ${LINIEN_SEITE_2} Linien`);
   }
-  return punkte.length > 0 ? punkte.map((p) => p.schluesselwoerter[0]) : [OHNE_PUNKTE[schluessel]];
+  return punkte.map((p) => p.schluesselwoerter[0]);
 }
 
 // Schritt-Argumente [ziel, wert] für eine Regel, null = nichts eintragen
@@ -797,7 +796,10 @@ function feldFuerRegel(regel, anlage, mangel) {
     case 'kreuz': case 'angekreuzt': return [ziel, 'i.O.'];
     case 'nio': return [ziel, 'n.i.O.'];
     case 'messgeraet': return [{ abschnitt: regel.abschnitt, label: '1' }, regel.werte];
-    case 'text': return [{ abschnitt: regel.abschnitt }, seite2Linien(anlage, regel.punkte)];
+    case 'text': {
+      const linien = seite2Linien(anlage, regel.punkte);
+      return linien.length > 0 ? [{ abschnitt: regel.abschnitt }, linien] : null;
+    }
     case 'keinKreuz': return null;
     default: throw new Error(`Unbekannte Regel-Art "${regel.art}" (${regel.abschnitt}: ${regel.label})`);
   }

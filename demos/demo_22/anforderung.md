@@ -158,7 +158,7 @@ Punkte, die der Prüfling im Protokoll unter „Folgende Mängel wurden festgest
 (sim-03t). Geprüft wird ein Punkt nur, wenn in seiner Zeile die Spalte `Schlüsselwörter` gefüllt
 ist. Zum Aktivieren die Vorschläge kopieren oder eigene Wörter eintragen, Alternativen mit `;`
 trennen; eines davon genügt. Fehlt ein Punkt im Text, wird das ganze Feld rot, ohne Hinweis
-welcher. Zusätzlicher Text ist erlaubt. Ohne aktive Punkte genügt ein ausgefülltes Feld. Die
+welcher. Zusätzlicher Text ist erlaubt. Ohne aktive Punkte darf das Feld leer bleiben. Die
 Spalte `Vorschlag` wird nicht gelesen, eigene Zeilen dürfen dazukommen.
 
 Vergleich: Groß-/Kleinschreibung, Leer- und Satzzeichen sind egal („IP 44“ = „IP44“), ä, ae und a

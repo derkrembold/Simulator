@@ -129,7 +129,7 @@ async function main() {
   // funktionieren (nicht versehentlich durch die Umbenennung mit-kaputt).
   await pruefe('Play im Replay-Screen führt weiterhin Fahrplan-Schritte automatisch aus', async () => {
     const page = await neueSeite();
-    await page.locator('#handy svg g[style*="cursor"]').last().click(); // Replay-Icon
+    await page.locator('#handy svg g[data-handy-icon="replay"]').click(); // Replay-Icon
     await page.waitForTimeout(80);
     const vorher = await anzahlMessspitzen(page);
 
@@ -172,7 +172,7 @@ async function main() {
     const erwartet = [`${letzter.schritte.length}/${letzter.schritte.length}: `, `${n}/${n}: `];
 
     const page = await neueSeiteMitUhr();
-    await page.locator('#handy svg g[style*="cursor"]').last().click(); // Replay-Icon
+    await page.locator('#handy svg g[data-handy-icon="replay"]').click(); // Replay-Icon
     await page.waitForTimeout(50);
     await page.locator('#handy svg g[style*="cursor"]').nth(0).click(); // Play: erster Takt sofort
     await page.waitForTimeout(50);
@@ -271,7 +271,7 @@ async function main() {
     kreuze: [...document.querySelectorAll('#protokoll .pf-cb')].filter((cb) => cb.textContent === '☒').length
   }), feld);
   async function replaySchritt(page) {
-    await page.locator('#handy svg g[style*="cursor"]').last().click(); // Replay-Icon
+    await page.locator('#handy svg g[data-handy-icon="replay"]').click(); // Replay-Icon
     await page.waitForTimeout(80);
     await page.locator('#handy svg g[style*="cursor"]').nth(1).click(); // Schritt
     await page.waitForTimeout(80);

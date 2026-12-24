@@ -104,7 +104,7 @@ async function main() {
       await page.getByText('ON/OFF', { exact: true }).click();
       await page.waitForTimeout(100);
 
-      await page.locator('#handy svg g[style*="cursor"]').last().click(); // Replay-Icon
+      await page.locator('#handy svg g[data-handy-icon="replay"]').click(); // Replay-Icon
       await page.waitForTimeout(100);
       // Alle Schritte laufen in einem einzigen page.evaluate() durch (sim-unq,
       // Testlaufzeit): je Schritt ein Klick auf den Handy-Schritt-Button, die

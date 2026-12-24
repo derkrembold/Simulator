@@ -130,11 +130,22 @@ function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfu
   // mit einer Lücke rechts zu kleben.
   const ICON_SKALIERUNG = 0.887;
   const ICON_BREITE = 19.341904 * ICON_SKALIERUNG;
+  const ICON_HOEHE = 16.033417 * ICON_SKALIERUNG;
   const ICON_ABSTAND = 2.16;
   const ICON_Y = 17;
   const iconReiheBreite = replayVerfuegbar ? 2 * ICON_BREITE + ICON_ABSTAND : ICON_BREITE;
   const icon1X = SCREEN_X + (SCREEN_BREITE - iconReiheBreite) / 2;
   const icon2X = icon1X + ICON_BREITE + ICON_ABSTAND;
+
+  function fuegeIconLabelHinzu(mitteX, iconY, labelText) {
+    const label = svgEl('text', {
+      x: mitteX, y: iconY + ICON_HOEHE + 4.4,
+      'text-anchor': 'middle', 'font-size': '4.4px', 'font-weight': '700',
+      fill: '#1e293b', 'pointer-events': 'none'
+    });
+    label.textContent = labelText;
+    g.appendChild(label);
+  }
 
   // Icon 1: Timer-App (blaues Feld, schwarzer Ring-Pfeil - nimmt optisch
   // den Countdown-Ring der späteren Timer-App-Ansicht vorweg). Rect + Glyph
@@ -146,6 +157,7 @@ function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfu
   // unten) - kein `pointer-events:all` nötig, das Rect hat bereits eine
   // solide Füllung (`#0082fe`), anders als Icon 2 unten.
   const icon1Gruppe = svgEl('g', {
+    'data-handy-icon': 'timer',
     transform: `translate(${icon1X},${ICON_Y}) scale(${ICON_SKALIERUNG}) translate(${-118.47224},${-17.258389})`,
     style: onTimerIconKlick ? 'cursor:pointer' : ''
   });
@@ -159,19 +171,19 @@ function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfu
     fill: 'none', stroke: '#000000', 'stroke-width': 2.156,
     d: 'm 128.11286,21.111819 a 3.9447436,3.944757 0 0 1 3.81513,3.05879 3.9447436,3.944757 0 0 1 -2.09162,4.420022 3.9447436,3.944757 0 0 1 -4.78435,-1.010638 3.9447436,3.944757 0 0 1 -0.12535,-4.888332'
   }));
+  fuegeIconLabelHinzu(icon1X + ICON_BREITE / 2, ICON_Y, 'Timer');
 
   // Icon 3: Check-App (sim-0bn, Entwurf v1 von Claude, keine Vorlage):
   // grünes Feld mit weißem Häkchen, in einer zweiten Reihe mittig - drei
   // Icons passen nicht nebeneinander in den Bildschirm. Gleiche Größe und
   // Eckenradien wie die Vorlage-Icons. Nur gezeichnet, wenn
   // `checkVerfuegbar`. Im DOM VOR dem Replay-Icon, damit das Replay-Icon
-  // das letzte klickbare Element des Homescreens bleibt (Tests greifen
-  // es per `.last()`).
+  // das letzte klickbare Element des Homescreens bleibt.
   if (checkVerfuegbar) {
-    const iconHoehe = 16.033417 * ICON_SKALIERUNG;
     const icon3X = SCREEN_X + (SCREEN_BREITE - ICON_BREITE) / 2;
-    const icon3Y = ICON_Y + iconHoehe + 4;
+    const icon3Y = ICON_Y + ICON_HOEHE + 8.5;
     const icon3Gruppe = svgEl('g', {
+      'data-handy-icon': 'check',
       transform: `translate(${icon3X},${icon3Y}) scale(${ICON_SKALIERUNG})`,
       style: onCheckIconKlick ? 'cursor:pointer' : ''
     });
@@ -184,6 +196,7 @@ function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfu
       fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
       d: 'M 5.2,8.4 8.4,11.6 14.4,4.6'
     }));
+    fuegeIconLabelHinzu(icon3X + ICON_BREITE / 2, icon3Y, 'Check');
   }
 
   // Icon 2: Replay-App (weißes Feld mit schwarzer Umrandung, Pfad aus vier
@@ -193,6 +206,7 @@ function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfu
   // gezeichnet, wenn `replayVerfuegbar` (siehe oben).
   if (replayVerfuegbar) {
     const icon2Gruppe = svgEl('g', {
+      'data-handy-icon': 'replay',
       transform: `translate(${icon2X},${ICON_Y}) scale(${ICON_SKALIERUNG}) translate(${-140.75536},${-16.049719})`,
       style: onReplayIconKlick ? 'cursor:pointer' : ''
     });
@@ -235,6 +249,7 @@ function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfu
         'marker-end': 'url(#handy-pfeil)', d
       }));
     }
+    fuegeIconLabelHinzu(icon2X + ICON_BREITE / 2, ICON_Y, 'Replay');
   }
 }
 
@@ -260,35 +275,50 @@ const REPLAY_BUTTON_HOEHE = 15.778917;
 const REPLAY_BUTTON_RX = 3.5629838;
 const REPLAY_BUTTON_RY = 4.3264704;
 
-// Feste Zeichen-Obergrenze für die Schritt-Anzeige (User-Vorgabe 2026-08-05:
-// "Wichtig ist: kein Überlauf beim Screen, sondern Anzahl der Charakter auf
-// jedenfall beschränken") - hart abgeschnitten samt "..." statt den Text
-// irgendwie ins winzige Display zu quetschen. Wert per Screenshot-Test
-// ermittelt (siehe ARCHITEKTUR.md "handy.js"), nicht rein rechnerisch.
-const SCHRITT_TEXT_MAX_ZEICHEN = 20;
+// Maximal zwei Anzeige-Zeilen je Textblock im Replay-Screen (sim-e6y), damit
+// auch längere Abschnittstitel und Funktionsnamen gut lesbar sind; zusätzlich
+// zeigt ein <title>-Tooltip den vollständigen Text.
+const REPLAY_ZEILE_MAX_ZEICHEN = 23;
 
-function kuerzeAufMaxZeichen(text) {
-  if (text.length <= SCHRITT_TEXT_MAX_ZEICHEN) return text;
-  return `${text.slice(0, SCHRITT_TEXT_MAX_ZEICHEN - 3)}...`;
+function kuerzeAufMaxZeichen(text, max = REPLAY_ZEILE_MAX_ZEICHEN) {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 3)}...`;
 }
 
-// "N/M: Funktion" (User-Vorgabe 2026-08-05, zweite Runde: "Über der
-// Sanduhr N/M: Funktion.") - N/M = Position/Gesamtzahl INNERHALB des
-// aktuellen Abschnitts (wie zuvor), dahinter aber jetzt der Funktionsname
-// des EINZELNEN Schritts (z.B. "messspitzeSetzen") statt des
-// Abschnittstitels - der Titel wandert in die zweite, neue Zeile unten.
+function teileInZweiZeilen(text) {
+  if (text.length <= REPLAY_ZEILE_MAX_ZEICHEN) return [text];
+  let trenn = text.lastIndexOf(' ', REPLAY_ZEILE_MAX_ZEICHEN);
+  if (trenn <= 4) trenn = REPLAY_ZEILE_MAX_ZEICHEN;
+  const zeile1 = text.slice(0, trenn).trimEnd();
+  const zeile2 = kuerzeAufMaxZeichen(text.slice(trenn).trimStart());
+  return zeile2 ? [zeile1, zeile2] : [zeile1];
+}
+
+function zeichneReplayTextBlock(g, volltext, x, y, fill = '#ffffff') {
+  const gruppe = svgEl('g');
+  const titel = svgEl('title');
+  titel.textContent = volltext;
+  gruppe.appendChild(titel);
+  const el = svgEl('text', { x, y, fill, 'font-size': '3.2px' });
+  const zeilen = teileInZweiZeilen(volltext);
+  zeilen.forEach((zeile, i) => {
+    const tspan = svgEl('tspan', { x, dy: i === 0 ? 0 : 3.9 });
+    // Nachgestelltes Leerzeichen an Zeile 1 trennt Wörter in textContent, ohne Zeile 2 einzurücken.
+    tspan.textContent = i === 0 && zeilen.length > 1 ? `${zeile} ` : zeile;
+    el.appendChild(tspan);
+  });
+  gruppe.appendChild(el);
+  g.appendChild(gruppe);
+}
+
+// "N/M: Funktion" (Schritt-Ebene)
 function formatiereSchrittZeile({ indexInAbschnitt, abschnittGroesse, funktion }) {
-  return kuerzeAufMaxZeichen(`${indexInAbschnitt}/${abschnittGroesse}: ${funktion}`);
+  return `${indexInAbschnitt}/${abschnittGroesse}: ${funktion}`;
 }
 
-// "N/M: Titel" (NEU, User-Vorgabe: "Ich würde aber gerne den Aktuellen
-// Titel und die Anzahl der Titel sehen... Counter Titel/Anzahl Titel:
-// Titel") - N/M sind hier Position/Gesamtzahl des AKTUELLEN ABSCHNITTS
-// selbst im GESAMTEN Fahrplan (nicht mehr innerhalb des Abschnitts) -
-// zeigt, welche Messaufgabe insgesamt gerade läuft und wie weit man im
-// kompletten Fahrplan ist.
+// "N/M: Titel" (Abschnitt-Ebene)
 function formatiereAbschnittZeile({ abschnittIndex, abschnittAnzahl, titel }) {
-  return kuerzeAufMaxZeichen(`${abschnittIndex}/${abschnittAnzahl}: ${titel}`);
+  return `${abschnittIndex}/${abschnittAnzahl}: ${titel}`;
 }
 
 // `onPlayKlick`/`onPauseKlick` HIESSEN früher identisch in
@@ -344,17 +374,8 @@ function zeichneReplayBereit(g, { onSchliessenKlick, onReplayPlayKlick, onReplay
   // (kann bei "replay-bereit" eigentlich nicht vorkommen, da ohne Fahrplan
   // schon das Homescreen-Icon fehlt - trotzdem defensiv geprüft).
   if (schrittInfo) {
-    const schrittText = svgEl('text', {
-      x: SCREEN_X + 2, y: 33, fill: '#ffffff', 'font-size': '3.5px'
-    });
-    schrittText.textContent = formatiereSchrittZeile(schrittInfo);
-    g.appendChild(schrittText);
-
-    const abschnittText = svgEl('text', {
-      x: SCREEN_X + 2, y: 65, fill: '#ffffff', 'font-size': '3.5px'
-    });
-    abschnittText.textContent = formatiereAbschnittZeile(schrittInfo);
-    g.appendChild(abschnittText);
+    zeichneReplayTextBlock(g, formatiereSchrittZeile(schrittInfo), SCREEN_X + 2, 30, '#cbd5e1');
+    zeichneReplayTextBlock(g, formatiereAbschnittZeile(schrittInfo), SCREEN_X + 2, 59, '#ffffff');
   }
 
   if (laeuft) {

@@ -24,60 +24,77 @@ function sorgeFuerCss() {
       box-sizing: border-box;
       width: 100%;
       background: #fff;
-      border: 2px solid #000;
-      padding: 10px;
-      font-family: Arial, sans-serif;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      padding: 14px 16px;
+      font-family: inherit;
       font-size: 11px;
-      color: #000;
+      color: #1e293b;
+    }
+    .pf-blatt + .pf-blatt {
+      margin-top: 16px;
     }
     .pf-titel-zeile {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      border-bottom: 2px solid #000;
+      border-bottom: 2px solid #1e293b;
       padding-bottom: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .pf-titel-zeile h1 { font-size: 16px; margin: 0; }
-    .pf-titel-zeile h2 { font-size: 12px; margin: 2px 0 0; font-weight: normal; }
+    .pf-titel-zeile h1 { font-size: 16px; margin: 0; color: #0f172a; letter-spacing: 0.01em; }
+    .pf-titel-zeile h2 { font-size: 12px; margin: 2px 0 0; font-weight: normal; color: #475569; }
     .pf-abschnitt {
-      border-top: 1px solid #000;
-      padding-top: 6px;
-      margin-top: 8px;
+      border-top: 1.5px solid #475569;
+      padding-top: 8px;
+      margin-top: 12px;
     }
-    .pf-abschnitt-titel { font-weight: bold; margin-bottom: 4px; }
+    .pf-abschnitt-titel {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f1f5f9;
+      padding: 3px 6px;
+      margin-bottom: 6px;
+    }
     .pf-zeile {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px 10px;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
-    .pf-label { color: #333; white-space: nowrap; }
+    .pf-label { color: #334155; white-space: nowrap; }
     .pf-feld {
       border: none;
-      border-bottom: 1px solid #999;
+      border-bottom: 1px solid #94a3b8;
+      background: transparent;
       font-family: inherit;
       font-size: inherit;
+      color: #0f172a;
       padding: 1px 2px;
       min-width: 60px;
       flex: 1 1 auto;
     }
     .pf-feld-schmal { flex: 0 0 50px; min-width: 50px; }
-    .pf-feld:focus { outline: none; border-bottom: 1px solid #000; background: #fffef0; }
+    .pf-feld:focus { outline: none; border-bottom: 1px solid #0f172a; background: #fffef0; }
     /* Prüfprotokoll-Check (sim-0bn, controller/protokoll_check.js): falsches
        oder fehlendes Feld, Ankreuz-Gruppe oder Ankreuz-Zelle. */
     .pf-fehler, .pf-feld.pf-fehler, .pf-feld.pf-fehler:focus { background: #ffd2d2; outline: 2px solid #d00000; }
     .pf-textarea {
       width: 100%;
       box-sizing: border-box;
-      border: 1px solid #999;
+      border: 1px solid #cbd5e1;
+      border-radius: 2px;
+      background: #fcfcfd;
       font-family: inherit;
       font-size: inherit;
-      padding: 3px;
+      color: #0f172a;
+      padding: 4px;
       resize: vertical;
     }
-    .pf-textarea:focus { outline: none; border-color: #000; background: #fffef0; }
+    .pf-textarea:focus { outline: none; border-color: #334155; background: #fffef0; }
     .pf-cbgroup { display: flex; flex-wrap: wrap; gap: 2px 12px; }
     .pf-cboption { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     .pf-cb { cursor: pointer; user-select: none; font-size: 13px; }
@@ -90,21 +107,33 @@ function sorgeFuerCss() {
     .pf-fehler:focus-visible, .pf-feld.pf-fehler:focus-visible { outline: 2px solid #1a5fb4; outline-offset: 1px; box-shadow: 0 0 0 4px #d00000; }
     .pf-tabelle { width: 100%; border-collapse: collapse; }
     .pf-tabelle th, .pf-tabelle td {
-      border: 1px solid #999;
-      padding: 2px 4px;
+      border: 1px solid #cbd5e1;
+      padding: 3px 5px;
       text-align: left;
       vertical-align: middle;
     }
-    .pf-tabelle th { background: #f0f0f0; font-weight: bold; white-space: nowrap; }
+    .pf-tabelle th {
+      background: #e8edf4;
+      color: #0f172a;
+      font-weight: 700;
+      white-space: nowrap;
+      border-bottom: 1.5px solid #64748b;
+    }
+    .pf-tabelle tbody tr:nth-child(even) td { background: #f8fafc; }
+    .pf-tabelle tbody tr:nth-child(even) td.pf-fehler { background: #ffd2d2; }
     .pf-tabelle td.pf-cb-zelle { text-align: center; }
     /* Eingabefelder füllen ihre Zelle, statt mit ihrer Standardbreite die
        Tabelle auf schmalen Bildschirmen zu verbreitern (sim-rng). */
-    .pf-tabelle td > input.pf-feld { width: 100%; min-width: 0; box-sizing: border-box; }
+    .pf-tabelle td > input.pf-feld {
+      width: 100%; min-width: 0; box-sizing: border-box;
+      border-bottom-color: transparent;
+    }
+    .pf-tabelle td > input.pf-feld:focus { border-bottom-color: #334155; }
     .pf-scroll { overflow-x: auto; }
     .pf-scroll .pf-tabelle td { white-space: nowrap; }
     .pf-scroll .pf-tabelle th { white-space: normal; max-width: 90px; }
     .pf-scroll .pf-tabelle input.pf-feld { width: 70px; min-width: 70px; flex: none; }
-    .pf-linienzeile input.pf-feld { border-bottom: 1px solid #ccc; width: 100%; }
+    .pf-linienzeile input.pf-feld { border-bottom: 1px solid #cbd5e1; width: 100%; }
     .pf-seite2-titel { font-size: 13px; font-weight: bold; }
 
     /* Druck-/PDF-Export (siehe tools/pruefprotokoll_erstellung.js): nur das
@@ -118,6 +147,19 @@ function sorgeFuerCss() {
     */
     @media print {
       #steckdosen, #schaltkasten, #messgeraet-zeile { display: none; }
+      /* Druckmaße (kompakt wie vor sim-ahe, damit der 4-Seiten-Umbruch
+         und zusammengehörige Abschnitte im PDF erhalten bleiben). */
+      .pf-blatt {
+        box-shadow: none; border: 2px solid #000; border-radius: 0;
+        padding: 10px; font-family: Arial, sans-serif; color: #000;
+      }
+      .pf-blatt + .pf-blatt { margin-top: 0; }
+      .pf-titel-zeile { margin-bottom: 8px; border-bottom-color: #000; }
+      .pf-abschnitt { border-top: 1px solid #000; padding-top: 6px; margin-top: 8px; }
+      .pf-abschnitt-titel { font-size: inherit; background: none; padding: 0; margin-bottom: 4px; }
+      .pf-zeile { margin-bottom: 3px; }
+      .pf-textarea { padding: 3px; }
+      .pf-tabelle th, .pf-tabelle td { padding: 2px 4px; border-color: #999; }
       .pf-scroll { overflow: visible; }
       .pf-scroll .pf-tabelle { font-size: 6px; }
       .pf-scroll .pf-tabelle th, .pf-scroll .pf-tabelle td { padding: 1px 2px; }

@@ -193,6 +193,30 @@ async function main() {
     await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#schaltkasten svg');
     erwarte(await page.locator('#einstieg').isHidden(), '#einstieg ist sichtbar');
+    erwarte(await page.locator('#zurueck-link').isVisible(), '#zurueck-link fehlt');
+    await page.locator('#zurueck-link').click();
+    await page.waitForSelector('#einstieg .haus-karte');
+    erwarte(await page.locator('#spalte').isHidden(), '#spalte nach Zurück-Klick sichtbar');
+    await page.close();
+  });
+
+  await pruefe('Einstieg: Straßenansicht rendert alle Gebäude-SVGs und Verteiler sind klickbar', async () => {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${port}/index.html`);
+    await page.waitForSelector('#einstieg .haus-svg');
+    const haeuser = await page.locator('#einstieg .haus-karte').count();
+    erwarte(haeuser === katalog.gebaeude.length, `${haeuser} Häuser, erwartet ${katalog.gebaeude.length}`);
+    const erwarteteVerteiler = katalog.gebaeude.reduce((n, g) => n + g.verteiler.length, 0);
+    const verteiler = await page.locator('#einstieg [data-verteiler]').count();
+    erwarte(verteiler === erwarteteVerteiler, `${verteiler} Verteiler, erwartet ${erwarteteVerteiler}`);
+    await page.locator('#einstieg [data-verteiler="efh-eg"]').click();
+    erwarte(await page.locator('#einstieg [data-verteiler-gruppe="efh-eg"].ist-aktiv').count() === 1, 'efh-eg nicht aktiv');
+    await page.locator('#einstieg [data-verteiler="zfh-keller"]').click();
+    erwarte(await page.locator('#einstieg [data-verteiler-gruppe="efh-eg"].ist-aktiv').count() === 0, 'efh-eg bleibt aktiv');
+    erwarte(await page.locator('#einstieg [data-verteiler-gruppe="zfh-keller"].ist-aktiv').count() === 1, 'zfh-keller nicht aktiv');
+    await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
+    await page.waitForSelector('#schaltkasten svg');
+    erwarte(new URL(page.url()).searchParams.get('anlage') === 'demos/demo_10/anlage.json', `URL ${page.url()}`);
     await page.close();
   });
 

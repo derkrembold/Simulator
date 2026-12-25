@@ -17,7 +17,146 @@
        Desktop zentriert und höchstens 780 px breit, auf dem Handy volle
        Breite. Die SVGs skalieren per CSS über ihre viewBox, die gerenderten
        SVGs selbst bleiben unverändert. */
-    #spalte, #einstieg { max-width: 780px; margin: 0 auto; }
+    #spalte { max-width: 780px; margin: 0 auto; }
+    #einstieg { max-width: 1180px; margin: 0 auto; }
+    #zurueck-leiste { margin-bottom: 12px; }
+    #zurueck-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1e293b;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    @media (hover: hover) {
+      #zurueck-link:hover { background: #f8fafc; border-color: #94a3b8; }
+    }
+    .einstieg-kopf { margin-bottom: 16px; }
+    .einstieg-titel { margin: 0 0 4px; font-size: 24px; color: #0f172a; }
+    .einstieg-untertitel { margin: 0; font-size: 14px; color: #475569; }
+    .strasse-bereich {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .strasse-scroll {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px 12px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .strasse-pfeil {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 52px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.9);
+      color: #1e293b;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .strasse-pfeil:disabled { opacity: 0.35; cursor: default; }
+    @media (max-width: 640px) {
+      .strasse-pfeil { display: none; }
+    }
+    .haus-karte {
+      flex: 0 0 340px;
+      scroll-snap-align: start;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 640px) {
+      .haus-karte {
+        flex: 0 0 86%;
+        scroll-snap-align: center;
+      }
+    }
+    .haus-kopf {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .haus-name { margin: 0; font-size: 16px; color: #0f172a; }
+    .haus-typ-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .haus-svg { display: block; width: 100%; height: auto; }
+    .verteiler-kasten { cursor: pointer; outline: none; }
+    @media (hover: hover) {
+      .verteiler-kasten:hover .verteiler-rahmen { stroke: #2563eb; stroke-width: 2.4; fill: #eff6ff; }
+    }
+    .verteiler-kasten:focus-visible .verteiler-rahmen { stroke: #2563eb; stroke-width: 2.6; }
+    .haus-anlagen {
+      padding: 10px 14px 12px;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      flex: 1 1 auto;
+    }
+    .verteiler-gruppe + .verteiler-gruppe { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e2e8f0; }
+    .verteiler-gruppe.ist-aktiv {
+      background: #eff6ff;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin: -2px -8px 0;
+    }
+    .verteiler-gruppe-titel { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .verteiler-anlagen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .anlage-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+    }
+    @media (hover: hover) {
+      .anlage-link:hover { background: #eff6ff; border-color: #93c5fd; }
+    }
+    .anlage-art {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      flex: 0 0 auto;
+    }
+    .anlage-art-demo { background: #dbeafe; color: #1e40af; }
+    .anlage-art-testcase { background: #fef3c7; color: #92400e; }
+    @media print {
+      #einstieg, #zurueck-leiste { display: none !important; }
+    }
     #steckdosen svg, #schaltkasten svg { display: block; width: 100%; height: auto; }
     #steckdosen, #schaltkasten {
       border-radius: 6px;
@@ -181,6 +320,7 @@
 <body>
   <div id="einstieg" hidden></div>
   <div id="spalte">
+    <nav id="zurueck-leiste"><a href="index.html" id="zurueck-link">← Zurück zur Straßenansicht</a></nav>
     <div id="steckdosen"></div>
     <div id="schaltkasten"></div>
     <div id="messgeraet-zeile">

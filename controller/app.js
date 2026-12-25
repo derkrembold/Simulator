@@ -11,6 +11,7 @@ import { hatDrehstromEndstelle, erwartetePunkte, anlageWerte } from '../model/pr
 import { besichtigungSoll } from '../model/besichtigungsregeln.js';
 import { berechneSpannungsfall } from '../model/spannungsfall.js';
 import { Popup } from '../view/popup.js';
+import { EinstiegView } from '../view/einstieg.js';
 import { findePfad, findeErreichbareKanten, berechneWiderstand, istSpannungFuehrend, berechneErsatzwiderstand, peKnoten } from '../model/pfad.js';
 
 // Messspitzen (Messmodus, siehe unten): pro Schrauben-Kreis genau eine Farbe,
@@ -105,9 +106,33 @@ function naechsteMessspitzenFarbe(aktuelleFarbe, belegteFarben) {
   return aktuelleFarbe;
 }
 
+// Weiche: ohne ?anlage= zeigt index.html die Einstiegsseite mit dem
+// Anlagen-Katalog, mit ?anlage=<pfad> startet direkt die Simulation.
+// Schlägt das Laden fehl (Netz, 404, ungültiges JSON), zeigt die
+// Einstiegsseite eine Meldung mit Knopf zum erneuten Laden statt leer zu bleiben.
+async function zeigeEinstieg() {
+  document.getElementById('spalte').hidden = true;
+  const einstieg = document.getElementById('einstieg');
+  einstieg.hidden = false;
+  let katalog;
+  try {
+    const antwort = await fetch('anlagen/katalog.json');
+    if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
+    katalog = await antwort.json();
+  } catch {
+    EinstiegView.renderFehler(einstieg, () => zeigeEinstieg());
+    return;
+  }
+  EinstiegView.render(katalog, einstieg);
+}
+
 async function start() {
+  const pfad = new URLSearchParams(window.location.search).get('anlage');
+  if (!pfad) {
+    await zeigeEinstieg();
+    return;
+  }
   const container = document.getElementById('schaltkasten');
-  const pfad = new URLSearchParams(window.location.search).get('anlage') ?? 'anlagen/beispiel_eg.json';
   const anlage = await Anlage.laden(pfad);
 
   // Verbindungsgraph für die Pfadverfolgung (RLOW, siehe KONZEPT.md

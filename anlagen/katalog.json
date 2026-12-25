@@ -1,0 +1,129 @@
+{
+  "gebaeude": [
+    {
+      "id": "efh",
+      "name": "Einfamilienhaus",
+      "typ": "efh",
+      "etagen": [-1, 0, 1],
+      "verteiler": [
+        {
+          "id": "efh-keller",
+          "art": "uv",
+          "etage": -1,
+          "label": "UV Keller",
+          "anlagen": [
+            { "pfad": "demos/demo_10/anlage.json", "titel": "Keller", "art": "demo" }
+          ]
+        },
+        {
+          "id": "efh-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Erdgeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_17/anlage.json", "titel": "Küche", "art": "demo", "beschreibung": "Herdanschlussdose, Steckdosen, Licht, Essplatz" },
+            { "pfad": "tests/visuell/testcase_08/anlage.json", "titel": "Wohnung mit zwei RCD", "art": "testcase" }
+          ]
+        },
+        {
+          "id": "efh-og",
+          "art": "uv",
+          "etage": 1,
+          "label": "UV Obergeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_11/anlage.json", "titel": "RCD Typ A und B", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zfh",
+      "name": "Zweifamilienhaus",
+      "typ": "zfh",
+      "etagen": [-1, 0, 1],
+      "verteiler": [
+        {
+          "id": "zfh-keller",
+          "art": "uv",
+          "etage": -1,
+          "label": "UV Keller",
+          "anlagen": [
+            { "pfad": "demos/demo_19/anlage.json", "titel": "Hutschienen und PE", "art": "demo" },
+            { "pfad": "demos/demo_22/anlage.json", "titel": "Fehlverdrahtung", "art": "demo" }
+          ]
+        },
+        {
+          "id": "zfh-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Erdgeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_12/anlage.json", "titel": "Drei RCD mit Drehstrom", "art": "demo" }
+          ]
+        },
+        {
+          "id": "zfh-og",
+          "art": "uv",
+          "etage": 1,
+          "label": "UV Obergeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_13/anlage.json", "titel": "RCD Typ F und A", "art": "demo" },
+            { "pfad": "demos/demo_15/anlage.json", "titel": "AFDD", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schreinerei",
+      "name": "Schreinerei",
+      "typ": "gewerbe",
+      "etagen": [0],
+      "verteiler": [
+        {
+          "id": "schreinerei-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Werkstatt",
+          "anlagen": [
+            { "pfad": "demos/demo_16/anlage.json", "titel": "Schreinerwerkstatt", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "werkstatt",
+      "name": "Werkstatt",
+      "typ": "gewerbe",
+      "etagen": [0],
+      "verteiler": [
+        {
+          "id": "werkstatt-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Werkstatt",
+          "anlagen": [
+            { "pfad": "demos/demo_18/anlage.json", "titel": "Drehstrom", "art": "demo" },
+            { "pfad": "demos/demo_20/anlage.json", "titel": "RCD Typ B", "art": "demo" },
+            { "pfad": "demos/demo_21/anlage.json", "titel": "Vier RCBO", "art": "demo" },
+            { "pfad": "demos/demo_23/anlage.json", "titel": "Kennzeichen teilweise fehlend", "art": "demo" }
+          ]
+        }
+      ]
+    }
+  ],
+  "ausgenommen": [
+    "anlagen/beispiel_eg.json",
+    "demos/demo_09/anlage.json",
+    "demos/demo_14/anlage.json",
+    "tests/visuell/testcase_01/anlage.json",
+    "tests/visuell/testcase_02/anlage.json",
+    "tests/visuell/testcase_03/anlage.json",
+    "tests/visuell/testcase_04/anlage.json",
+    "tests/visuell/testcase_05/anlage.json",
+    "tests/visuell/testcase_06/anlage.json",
+    "tests/visuell/testcase_09/anlage.json",
+    "tests/visuell/testcase_10/anlage.json",
+    "tests/visuell/testcase_11/anlage.json",
+    "tests/visuell/testcase_12/anlage.json"
+  ]
+}

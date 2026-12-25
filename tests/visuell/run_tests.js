@@ -108,7 +108,7 @@ async function renderTestcase(page, port, testcaseName) {
 </body>
 </html>`;
 
-  await page.goto(`http://localhost:${port}/`);
+  await page.goto(`http://localhost:${port}/?anlage=anlagen/beispiel_eg.json`);
   await page.setContent(html, { waitUntil: 'load' });
   await page.waitForFunction(() => document.title === 'gerendert', { timeout: 5000 });
   await page.waitForSelector('#schaltkasten svg');

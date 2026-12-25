@@ -113,7 +113,7 @@ async function main() {
   // sich gegenseitig beeinflussen.
   async function neueSeite() {
     const page = await browser.newPage();
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#messgeraet svg');
     await klick(page, 'ON/OFF');
     return page;

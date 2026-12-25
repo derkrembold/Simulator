@@ -55,7 +55,7 @@ async function main() {
 
   async function neueSeite() {
     const page = await browser.newPage();
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#schraubendreher svg');
     return page;
   }
@@ -151,7 +151,7 @@ async function main() {
   // gerenderte Breite, auf dem Handy füllt es die Spalte.
   await pruefe('Layout: Messgerät auf dem Desktop in gerenderter Breite und zentriert unter dem Schaltkasten', async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#messgeraet svg');
     const werte = await page.evaluate(() => {
       const m = document.querySelector('#messgeraet svg');
@@ -170,7 +170,7 @@ async function main() {
 
   await pruefe('Layout: Handybreite 360 px - kein waagrechtes Scrollen, Messgerät in Spaltenbreite', async () => {
     const page = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true });
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#protokoll .pf-blatt');
     const werte = await page.evaluate(() => ({
       seitenBreite: document.documentElement.scrollWidth,

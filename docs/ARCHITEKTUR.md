@@ -44,6 +44,7 @@ Simulator/
 |   +-- regeln.js            <- Grenzwerte, Normvorgaben, Fehlerquellen
 |
 |-- view/
+|   |-- einstieg.js          <- Einstiegsseite (index.html ohne ?anlage=)
 |   |-- schaltkasten.js      <- SVG Visualisierung aus JSON rendern
 |   |-- checkliste.js        <- Pruefschritte anzeigen
 |   |-- protokoll.js         <- Protokoll-Formular anzeigen
@@ -56,6 +57,7 @@ Simulator/
 |
 |-- anlagen/                 <- JSON Anlagenkonfigurationen
 |   |-- beispiel_eg.json
+|   |-- katalog.json         <- Anlagen-Katalog fuer die Einstiegsseite
 |   +-- ...
 |
 |-- demos/                   <- Demo-Anlagen, getrennt von den Testcases (tools/demo_erstellung.js)
@@ -93,13 +95,32 @@ Dies ist der erste Meilenstein. Alles danach wird schrittweise ergänzt.
 
 Das ist ein vollständiger MVC-Zyklus – klein, testbar, funktioniert.
 
-`controller/app.js` ist der Einstiegspunkt und lädt standardmäßig `anlagen/beispiel_eg.json`.
-Über den optionalen URL-Parameter `?anlage=<pfad>` lässt sich stattdessen jede andere
-Anlagen-JSON interaktiv im Browser öffnen, z.B. zum Ansehen eines Testcases:
+`controller/app.js` ist der Einstiegspunkt. Mit dem URL-Parameter `?anlage=<pfad>` startet
+direkt die Simulation der angegebenen Anlagen-JSON, z.B. zum Ansehen eines Testcases:
 
 ```
 http://localhost:3000/?anlage=tests/visuell/testcase_02/anlage.json
 ```
+
+Ohne Parameter zeigt `index.html` die Einstiegsseite (`view/einstieg.js`): Sie lädt
+`anlagen/katalog.json` und verlinkt jede dort einsortierte Anlage per `?anlage=<pfad>`. Die
+handgepflegte Beispiel-Anlage ist nur noch über `?anlage=anlagen/beispiel_eg.json` erreichbar.
+
+#### Anlagen-Katalog (`anlagen/katalog.json`)
+
+Der Katalog enthält nur fachliche Angaben, keine Zeichen-Positionen (die gehören in die View):
+
+- `gebaeude[]`: `id`, `name`, `typ` (`efh`, `zfh` oder `gewerbe`), `etagen` (Liste von -1 für den
+  Keller bis 2), `verteiler[]`.
+- `verteiler[]`: `id` (eindeutig über alle Gebäude), `art` (`uv` oder `hv`), `etage` (eine der
+  `etagen` des Gebäudes), `label`, `anlagen[]`.
+- `anlagen[]`: `pfad` (zur `anlage.json`), `titel`, `art` (`demo` oder `testcase`, passend zum
+  Ordner), optional `beschreibung`. Ein Verteiler kann mehrere Anlagen anbieten.
+- `ausgenommen[]`: Pfade der Anlagen, die bewusst nicht in den Häusern erscheinen.
+
+`tests/visuell/test_katalog.js` prüft das Format und dass jede `anlage.json` unter `demos/`,
+`tests/visuell/` und `anlagen/` genau einmal einsortiert oder ausgenommen ist. Eine neue Demo
+muss also in den Katalog oder in `ausgenommen` eingetragen werden.
 
 ### Testcase Schritt 1
 

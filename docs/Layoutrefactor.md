@@ -128,7 +128,7 @@ Bewusst **schlicht, klar und funktional** – kein Spielkram:
 - **Konzept:**
   - **Einstiegsseite:** Schlichte, handyfähige Auswahl von **Anlage / Challenge** (und später **Messgerät**) → Start öffnet die Simulation per URL-Parametern.
   - **Direkt-URL (`?anlage=...`):** Startet direkt in die Simulation mit Default-Werten (z. B. Standard-Messgerät), optional per URL überschreibbar (`?anlage=...&messgeraet=...`).
-- **Technischer Hinweis (aus `sim-uqo`):** Derzeit lädt `index.html` ohne Parameter direkt `anlagen/beispiel_eg.json`, worauf ~15 Tests (z. B. `tests/visuell/test_messgeraet.js:118`, `test_schraubendreher.js:56-65`) sowie öffentliche GitHub-Pages-Links bauen. Vor Umsetzung ausdrücklich festlegen, ob diese Tests/Links auf `?anlage=...` umgestellt werden oder die Einstiegsseite eine eigene Route bekommt.
+- **Route (entschieden in `sim-78p`, umgesetzt in `sim-78p.1`):** `index.html` ohne Parameter zeigt die Einstiegsseite, `index.html?anlage=...` startet direkt die Simulation. Tests und Werkzeuge, die früher ohne Parameter die Beispiel-Anlage luden, rufen jetzt ausdrücklich `?anlage=anlagen/beispiel_eg.json` auf. Die Einstiegsseite liest `anlagen/katalog.json` (Gebäude, Verteiler, Anlagen); das Format ist in `docs/ARCHITEKTUR.md` beschrieben.
 
 ### P3.3 Weitere Messgeräte (z. B. Benning, Fluke, Gossen, Wiha)
 - **Einordnung:** Größeres, langfristiges Vorhaben – soll aber architektonisch **immer im Blick** bleiben.

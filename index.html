@@ -17,7 +17,7 @@
        Desktop zentriert und höchstens 780 px breit, auf dem Handy volle
        Breite. Die SVGs skalieren per CSS über ihre viewBox, die gerenderten
        SVGs selbst bleiben unverändert. */
-    #spalte { max-width: 780px; margin: 0 auto; }
+    #spalte, #einstieg { max-width: 780px; margin: 0 auto; }
     #steckdosen svg, #schaltkasten svg { display: block; width: 100%; height: auto; }
     #steckdosen, #schaltkasten {
       border-radius: 6px;
@@ -179,6 +179,7 @@
   </style>
 </head>
 <body>
+  <div id="einstieg" hidden></div>
   <div id="spalte">
     <div id="steckdosen"></div>
     <div id="schaltkasten"></div>

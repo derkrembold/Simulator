@@ -55,7 +55,7 @@ async function main() {
 
   async function neueSeite() {
     const page = await browser.newPage();
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#protokoll .pf-blatt');
     return page;
   }
@@ -77,7 +77,7 @@ async function main() {
   // Kante haben.
   await pruefe('Protokoll: linke Kante steht bündig unter der Schaltkasten-Kante', async () => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#protokoll .pf-blatt');
     const positionen = await page.evaluate(() => ({
       schaltkasten: document.getElementById('schaltkasten').getBoundingClientRect().left,

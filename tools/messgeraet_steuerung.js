@@ -85,7 +85,7 @@ async function beendeTestUmgebungen() {
 async function starteTestUmgebung(testcase) {
   const { port, browser } = await gemeinsameUmgebung();
   const page = await browser.newPage();
-  const anlageParam = testcase ? `?anlage=tests/visuell/${testcase}/anlage.json` : '';
+  const anlageParam = testcase ? `?anlage=tests/visuell/${testcase}/anlage.json` : '?anlage=anlagen/beispiel_eg.json';
   await page.goto(`http://localhost:${port}/index.html${anlageParam}`);
   await page.waitForSelector('#schraubendreher svg');
   await page.getByText('ON/OFF', { exact: true }).click();

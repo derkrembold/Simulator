@@ -105,7 +105,7 @@ async function main() {
 
   await pruefe('Steckdosen: ohne Platzierungstabelle (Default-Anlage) bleibt der Container leer und unsichtbar', async () => {
     const page = await browser.newPage();
-    await page.goto(`http://localhost:${port}/index.html`);
+    await page.goto(`http://localhost:${port}/index.html?anlage=anlagen/beispiel_eg.json`);
     await page.waitForSelector('#messgeraet svg');
     const info = await page.evaluate(() => ({
       display: getComputedStyle(document.getElementById('steckdosen')).display,

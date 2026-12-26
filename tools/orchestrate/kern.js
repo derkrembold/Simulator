@@ -46,12 +46,25 @@ function auftragAntwort(ctx) {
   ].join('\n');
 }
 
+// Ticket mit Beschreibung und allen Kommentaren für die Reviewer. Sie laufen
+// nur lesend und kommen an Beads nicht heran (Codex: Sperre der Datenbank in
+// der Sandbox), deshalb gibt das Skript ihnen den Stand mit.
+function ticketText(ticket, kommentare) {
+  return [
+    `--- Ticket ${ticket.id}: ${ticket.titel ?? ''} (Status ${ticket.status}, Labels: ${(ticket.labels ?? []).join(', ') || 'keine'})`,
+    String(ticket.beschreibung ?? '').trim(),
+    ...kommentare.map((k) => `--- Kommentar ${k.created_at ?? ''} von ${k.author}:\n${String(k.text ?? '').trim()}`),
+    '--- Ende des Tickets'
+  ].join('\n');
+}
+
 function auftragReview(ctx, nummer) {
   return [
     `Review ${nummer} für Ticket ${ctx.ticket} nach ${ctx.cfg.regelDatei} ("Ablauf", Schritt 3).`,
-    `Lies das Ticket (bd show ${ctx.ticket}, bd comments ${ctx.ticket}) und den noch nicht committeten Stand (git status, git diff).`,
+    'Das Ticket mit allen Kommentaren steht unten, bd brauchst du nicht. Lies den noch nicht committeten Stand (git status, git diff) und die betroffenen Dateien.',
     'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads.',
-    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.'
+    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.',
+    ctx.ticketText
   ].join('\n');
 }
 
@@ -61,9 +74,10 @@ function auftragZusatzReview(ctx, zusatz) {
     : `${ctx.umsetzer} hat es trotz Rollenbeschreibung umgesetzt, das Ticket gehört eigentlich zu deiner Rolle.`;
   return [
     `Zusatz-Review für Ticket ${ctx.ticket}: ${anlass}`,
-    `Prüfe den noch nicht committeten Stand (git status, git diff) aus Sicht deiner Rolle nach ${ctx.cfg.regelDatei} ("Rollen", "Review-Aufteilung").`,
+    `Prüfe den noch nicht committeten Stand (git status, git diff) aus Sicht deiner Rolle nach ${ctx.cfg.regelDatei} ("Rollen", "Review-Aufteilung"). Das Ticket mit allen Kommentaren steht unten, bd brauchst du nicht.`,
     'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads.',
-    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.'
+    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.',
+    ctx.ticketText
   ].join('\n');
 }
 
@@ -154,7 +168,8 @@ async function lauf(optionen, io) {
   // danach entfernt; der Umsetzer setzt es neu, wenn wieder nötig.
   async function zusatzReview() {
     const zusatz = zustand.zusatz;
-    const z = await schritt(zusatz.reviewer, 'zusatzreview', auftragZusatzReview(ctx(), zusatz), null);
+    const mitTicket = { ...ctx(), ticketText: ticketText(io.beads.zeige(ticket), io.beads.kommentare(ticket)) };
+    const z = await schritt(zusatz.reviewer, 'zusatzreview', auftragZusatzReview(mitTicket, zusatz), null);
     if (z.stopp) return z.stopp;
     const ztext = String(z.e.letzteNachricht ?? '').trim();
     if (!ztext) return `${zusatz.reviewer} hat kein Zusatz-Review ausgegeben`;
@@ -237,7 +252,7 @@ async function lauf(optionen, io) {
         }
       }
       if (io.testRot && io.testRot()) return ende('Test ist rot, kein Review gestartet');
-      const r = await schritt(cfg.reviewer, 'review', auftragReview(ctx(), anzahl + 1), null);
+      const r = await schritt(cfg.reviewer, 'review', auftragReview({ ...ctx(), ticketText: ticketText(t, kommentare) }, anzahl + 1), null);
       if (r.stopp) return ende(r.stopp);
       const text = String(r.e.letzteNachricht ?? '').trim();
       if (!text) return ende(`${cfg.reviewer} hat kein Review ausgegeben`);
@@ -276,4 +291,4 @@ async function lauf(optionen, io) {
   }
 }
 
-module.exports = { lauf, anzahlReviews, kurz, auftragUmsetzen, auftragReview, auftragZusatzReview };
+module.exports = { lauf, ticketText, anzahlReviews, kurz, auftragUmsetzen, auftragReview, auftragZusatzReview };

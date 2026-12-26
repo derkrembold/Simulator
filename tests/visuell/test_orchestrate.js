@@ -57,7 +57,7 @@ function attrappe(verhalten, extra = {}) {
   const protokoll = [];
   const jetzt = () => new Date(Date.UTC(2026, 0, 1, 0, 0, uhr++)).toISOString();
   const beads = {
-    zeige: () => ({ id: ticket.id, status: ticket.status, labels: [...ticket.labels] }),
+    zeige: () => ({ id: ticket.id, titel: ticket.titel, beschreibung: ticket.beschreibung, status: ticket.status, labels: [...ticket.labels] }),
     kommentare: () => ticket.kommentare.slice(),
     kommentiere: (id, text, author) => ticket.kommentare.push({ id: `k${ticket.kommentare.length + 1}`, author, text, created_at: jetzt() }),
     labelEntfernen: (id, label) => ticket.labels.delete(label)
@@ -601,6 +601,36 @@ async function main() {
     });
     await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
     erwarte(abfragen === 0 && protokoll.length === 0, `${abfragen} Kontingentabfragen, ${protokoll.length} Aufrufe`);
+  });
+
+  await pruefe('sim-e43: Reviewer bekommen Ticket und Kommentare im Auftrag, kein bd nötig', async () => {
+    const { io, ticket, protokoll } = attrappe({
+      claude: (art, a, t) => { t.kommentiere('claude', `${art} erledigt mit Merkmal-XY`); if (art === 'umsetzen') { t.setzeLabel('review'); t.setzeLabel('bedienbarkeit'); } },
+      codex: reviewer,
+      gemini: () => ({ letzteNachricht: 'Bedienbarkeit ok' })
+    });
+    ticket.kommentare.push({ id: 'k0', author: 'derk', text: 'Antwort des Menschen ABC' });
+    ticket.beschreibung = 'Beschreibung mit Kennwort QRS';
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    for (const art of ['review', 'zusatzreview']) {
+      const a = protokoll.find((p) => p.art === art).auftrag;
+      erwarte(/Antwort des Menschen ABC/.test(a) && /Merkmal-XY/.test(a) && /Kennwort QRS/.test(a) && /bd brauchst du nicht/.test(a), `${art}: ${a.slice(0, 300)}`);
+      erwarte(!/bd show|bd comments/.test(a), `${art} verlangt bd`);
+    }
+    const zusatz = protokoll.find((p) => p.art === 'zusatzreview').auftrag;
+    erwarte(/Bedienbarkeit ok|Review: alles gut/.test(zusatz), 'Zusatz-Review sieht das Codex-Review nicht');
+  });
+
+  await pruefe('sim-e43: agy im Lese-Modus mit Freigabe nur für lesende git-Befehle, ohne Lese-Modus ohne', () => {
+    const lesen = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a', nurLesen: true }).args;
+    const i = lesen.indexOf('--settings');
+    erwarte(i >= 0, `keine --settings: ${lesen.join(' ')}`);
+    const erlaubt = JSON.parse(lesen[i + 1]).permissions.allow;
+    erwarte(erlaubt.join(',') === 'command(git status),command(git diff),command(git log),command(git show)', erlaubt.join(','));
+    const umsetzen = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a' }).args;
+    erwarte(!umsetzen.includes('--settings'), 'Umsetzer bekommt Freigaben');
+    const claudeLesen = baueAufruf('claude', { cli: 'claude' }, { auftrag: 'a', nurLesen: true }).args.join(' ');
+    erwarte(!/bd show|bd comments/.test(claudeLesen) && /Bash\(git show:\*\)/.test(claudeLesen), claudeLesen);
   });
 
   await pruefe('Sperre: aus einem Agenten heraus (ORCHESTRATE_LAUF gesetzt) bricht das Skript ab', () => {

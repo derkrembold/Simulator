@@ -17,7 +17,7 @@ function erstelleBeads({ befehl = 'bd', cwd, env = process.env } = {}) {
     zeige(id) {
       const daten = JSON.parse(bd(['show', id, '--json']));
       const ticket = Array.isArray(daten) ? daten[0] : daten;
-      return { id: ticket.id, titel: ticket.title, status: ticket.status, labels: ticket.labels ?? [] };
+      return { id: ticket.id, titel: ticket.title, beschreibung: ticket.description ?? '', status: ticket.status, labels: ticket.labels ?? [] };
     },
     kommentare(id) {
       return JSON.parse(bd(['comments', id, '--json']) || '[]');

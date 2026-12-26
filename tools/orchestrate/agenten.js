@@ -64,6 +64,11 @@ function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = 
   };
 }
 
+// Befehle, die ein Agent im Lese-Modus ausführen darf. agy lehnt ohne
+// Terminal jeden nicht freigegebenen Befehl ab; die Freigabe kommt per
+// --settings und gilt nur für diesen einen Aufruf.
+const LESE_BEFEHLE = ['git status', 'git diff', 'git log', 'git show'];
+
 // Baut die Kommandozeile je Agent. `sitzung` setzt eine frühere Sitzung fort
 // (nur Umsetzer). Codex läuft immer neu und nur lesend; `nurLesen` schaltet
 // Claude und agy für ein Zusatz-Review ebenfalls auf Lesen (Modus plan).
@@ -77,7 +82,7 @@ function baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei, nurLe
         '-p', auftrag,
         '--output-format', 'stream-json', '--verbose',
         '--permission-mode', nurLesen ? 'plan' : 'acceptEdits',
-        '--allowedTools', ...(nurLesen ? ['Read', 'Glob', 'Grep', 'Bash(git diff:*)', 'Bash(git status:*)', 'Bash(bd show:*)', 'Bash(bd comments:*)'] : (agent.erlaubt ?? [])),
+        '--allowedTools', ...(nurLesen ? ['Read', 'Glob', 'Grep', ...LESE_BEFEHLE.map((b) => `Bash(${b}:*)`)] : (agent.erlaubt ?? [])),
         '--disallowedTools', ...(agent.gesperrt ?? []),
         ...modell,
         ...(sitzung ? ['--resume', sitzung] : [])
@@ -104,6 +109,7 @@ function baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei, nurLe
         // auto: ohne Terminal kann niemand Rückfragen beantworten. Verbote
         // erzwingen die Wächter, nicht agy.
         '--mode', nurLesen ? 'plan' : 'auto',
+        ...(nurLesen ? ['--settings', JSON.stringify({ permissions: { allow: LESE_BEFEHLE.map((b) => `command(${b})`) } })] : []),
         ...modell,
         ...(sitzung ? ['--conversation', sitzung] : [])
       ]
@@ -210,4 +216,4 @@ function codexKontingent(limits) {
   return { fuenfStundenFrei: frei(limits.primary), wocheFrei: frei(limits.secondary) };
 }
 
-module.exports = { CODEX_ABO, umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, codexKontingent, jsonZeilen };
+module.exports = { CODEX_ABO, LESE_BEFEHLE, umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, codexKontingent, jsonZeilen };

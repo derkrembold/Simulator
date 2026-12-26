@@ -6063,6 +6063,12 @@ wenn trotz Rolle umgesetzt wurde (`zusatzReviewBeiTrotzRolle`) oder der Umsetzer
 Bedienbarkeits-Review aus `AGENTS.md`, ausgelöst durch das Label `bedienbarkeit`, das der
 Umsetzungsauftrag erklärt und das Skript nach dem Zusatz-Review wieder entfernt.
 
+Reviewer und Zusatz-Reviewer bekommen Ticket, Beschreibung und alle Kommentare im Auftrag
+mit (`ticketText` in `kern.js`), denn im Lese-Modus kommen sie an Beads nicht heran (Codex
+scheitert in der Sandbox an der Sperre der Datenbank). agy lehnt im Lese-Modus ohne Terminal
+jeden Befehl ab; das Skript gibt deshalb per `--settings` (gilt nur für diesen Aufruf) nur
+`git status/diff/log/show` frei (`LESE_BEFEHLE` in `agenten.js`, sim-e43).
+
 Codex läuft mit `--sandbox read-only` und kann deshalb auch nicht in `.beads/` schreiben. Er gibt
 sein Review als letzte Nachricht aus (`-o`), das Skript schreibt sie unter der Kennung `codex`
 ans Ticket und entfernt das Label `review`.

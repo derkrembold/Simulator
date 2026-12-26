@@ -203,7 +203,7 @@ async function main() {
     await page.close();
   });
 
-  await pruefe('Einstieg: Straßenansicht, Popover-Wechsel, Hover-Info, Filter und 1-Klick-Start', async () => {
+  await pruefe('Einstieg: Straßenansicht, Popover-Wechsel, Hover-Info und 1-Klick-Start', async () => {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
     await page.waitForSelector('#einstieg .haus-svg');
@@ -212,14 +212,7 @@ async function main() {
     const erwarteteVerteiler = katalog.gebaeude.reduce((n, g) => n + g.verteiler.length, 0);
     const verteiler = await page.locator('#einstieg [data-verteiler]').count();
     erwarte(verteiler === erwarteteVerteiler, `${verteiler} Verteiler, erwartet ${erwarteteVerteiler}`);
-
-    // Filter testen
-    await page.locator('#einstieg [data-filter="gewerbe"]').click();
-    erwarte(await page.locator('#einstieg .haus-karte:not([hidden])').count() === 2, 'Gewerbe-Filter erwartet 2 Häuser');
-    await page.locator('#einstieg [data-filter="wohnen"]').click();
-    erwarte(await page.locator('#einstieg .haus-karte:not([hidden])').count() === 2, 'Wohnen-Filter erwartet 2 Häuser');
-    await page.locator('#einstieg [data-filter="alle"]').click();
-    erwarte(await page.locator('#einstieg .haus-karte:not([hidden])').count() === katalog.gebaeude.length, 'Alle-Filter falsch');
+    erwarte(await page.locator('#einstieg [data-filter]').count() === 0, 'Filter-Buttons noch vorhanden');
 
     // Popover über Hausgrenzen wechseln und Tastatur-Fokus (Enter -> Escape) prüfen
     await page.locator('#einstieg [data-verteiler="efh-eg"]').click();

@@ -6069,6 +6069,11 @@ scheitert in der Sandbox an der Sperre der Datenbank). agy lehnt im Lese-Modus o
 jeden Befehl ab; das Skript gibt deshalb per `--settings` (gilt nur für diesen Aufruf) nur
 `git status/diff/log/show` frei (`LESE_BEFEHLE` in `agenten.js`, sim-e43).
 
+Vor dem Lauf holt das Skript den Stand mit `git pull --ff-only --no-rebase` (sim-2qw):
+Mitten in einem Ticket liegen immer nicht committete Änderungen, an denen ein Pull per Rebase
+(`pull.rebase=true`) scheitern würde. Neues in anderen Dateien wird vorgespult; bei einer
+Überschneidung hält das Skript an und nennt den Befehl (`tools/orchestrate/befehle.js`).
+
 Codex läuft mit `--sandbox read-only` und kann deshalb auch nicht in `.beads/` schreiben. Er gibt
 sein Review als letzte Nachricht aus (`-o`), das Skript schreibt sie unter der Kennung `codex`
 ans Ticket und entfernt das Label `review`.

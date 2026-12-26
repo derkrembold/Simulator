@@ -13,6 +13,7 @@ const { anzahlReviews } = require('../../tools/orchestrate/kern.js');
 const { lauf } = require('../../tools/orchestrate/kern.js');
 const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO } = require('../../tools/orchestrate/agenten.js');
 const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
+const { fuehreBefehleAus } = require('../../tools/orchestrate/befehle.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 let alleBestanden = true;
@@ -631,6 +632,42 @@ async function main() {
     erwarte(!umsetzen.includes('--settings'), 'Umsetzer bekommt Freigaben');
     const claudeLesen = baueAufruf('claude', { cli: 'claude' }, { auftrag: 'a', nurLesen: true }).args.join(' ');
     erwarte(!/bd show|bd comments/.test(claudeLesen) && /Bash\(git show:\*\)/.test(claudeLesen), claudeLesen);
+  });
+
+  await pruefe('sim-2qw: git pull aus der Konfiguration klappt mit offenen Änderungen, Überschneidung gibt klare Meldung', () => {
+    const vorher = JSON.parse(fs.readFileSync(path.join(PROJEKT_ROOT, 'orchestrate.config.json'), 'utf8')).vorher;
+    const pull = vorher.filter((b) => b[0] === 'git' && b[1] === 'pull');
+    erwarte(pull.length === 1, JSON.stringify(vorher));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+    const ziel = path.join(tmp, 'ziel.git');
+    const repo = path.join(tmp, 'repo');
+    const anderer = path.join(tmp, 'anderer');
+    git(tmp, 'init', '-q', '--bare', '-b', 'main', ziel);
+    git(tmp, 'clone', '-q', ziel, repo);
+    git(repo, 'config', 'pull.rebase', 'true');
+    for (const d of ['a.txt', 'b.txt']) fs.writeFileSync(path.join(repo, d), 'eins\n');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-q', '-m', 'start');
+    git(repo, 'push', '-q', 'origin', 'HEAD:main');
+    git(repo, 'branch', '-q', '--set-upstream-to', 'origin/main');
+    git(tmp, 'clone', '-q', ziel, anderer);
+    fs.writeFileSync(path.join(anderer, 'b.txt'), 'zwei\n');
+    git(anderer, 'commit', '-q', '-am', 'b');
+    git(anderer, 'push', '-q', 'origin', 'HEAD:main');
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'offen\n');
+    fuehreBefehleAus(pull, repo, env, () => {});
+    erwarte(fs.readFileSync(path.join(repo, 'b.txt'), 'utf8') === 'zwei\n', 'nicht vorgespult');
+    erwarte(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8') === 'offen\n', 'offene Änderung verloren');
+    fs.writeFileSync(path.join(anderer, 'a.txt'), 'remote\n');
+    git(anderer, 'commit', '-q', '-am', 'a');
+    git(anderer, 'push', '-q', 'origin', 'HEAD:main');
+    let meldung = '';
+    try { fuehreBefehleAus(pull, repo, env, () => {}); } catch (err) { meldung = err.message; }
+    erwarte(/'git pull --ff-only --no-rebase' ist gescheitert/.test(meldung), `keine klare Meldung: ${meldung}`);
+    erwarte(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8') === 'offen\n', 'offene Änderung bei Überschneidung verloren');
+    fs.rmSync(tmp, { recursive: true, force: true });
   });
 
   await pruefe('Sperre: aus einem Agenten heraus (ORCHESTRATE_LAUF gesetzt) bricht das Skript ab', () => {

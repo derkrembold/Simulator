@@ -13,11 +13,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
-const { execFileSync, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const { erstelleBeads } = require('./orchestrate/beads.js');
 const { umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus } = require('./orchestrate/agenten.js');
 const { aboFehler, erstelleKontingent } = require('./orchestrate/kontingent.js');
 const { lauf } = require('./orchestrate/kern.js');
+const { fuehreBefehleAus } = require('./orchestrate/befehle.js');
 const { richteWaechterEin, stand, pruefeVerstoss } = require('./orchestrate/waechter.js');
 
 const SPERRE = 'ORCHESTRATE_LAUF';
@@ -53,13 +54,6 @@ function uhrzeit() {
 function benachrichtige(text) {
   if (process.platform !== 'linux') return;
   spawnSync('notify-send', ['Orchestrate-Skript', text], { stdio: 'ignore' });
-}
-
-function fuehreBefehleAus(befehle, cwd, env) {
-  for (const [befehl, ...args] of befehle ?? []) {
-    console.log(`  $ ${befehl} ${args.join(' ')}`);
-    execFileSync(befehl, args, { cwd, env, stdio: 'inherit' });
-  }
 }
 
 async function main() {

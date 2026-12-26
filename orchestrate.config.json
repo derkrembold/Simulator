@@ -57,7 +57,9 @@
   "vorher": [
     [
       "git",
-      "pull"
+      "pull",
+      "--ff-only",
+      "--no-rebase"
     ],
     [
       "bd",

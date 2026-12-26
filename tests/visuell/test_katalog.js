@@ -147,11 +147,12 @@ async function main() {
     const fehler = [];
     page.on('pageerror', (err) => fehler.push(err.message));
     await page.goto(`http://localhost:${port}/index.html`);
-    await page.waitForSelector('#einstieg a[data-anlage]');
+    await page.waitForSelector('#einstieg .haus-svg');
     erwarte(await page.locator('#spalte').isHidden(), '#spalte ist sichtbar');
     erwarte(await page.locator('#schaltkasten svg').count() === 0, 'Schaltkasten wurde gerendert');
-    const links = await page.locator('#einstieg a[data-anlage]').count();
-    erwarte(links === katalogAnlagen(katalog).length, `${links} Links, erwartet ${katalogAnlagen(katalog).length}`);
+    erwarte(await page.locator('#einstieg .haus-anlagen').count() === 0, 'alte Haus-Anlagenliste noch vorhanden');
+    const optionen = await page.locator('#einstieg [data-schnellzugriff] option[data-anlage]').count();
+    erwarte(optionen === katalogAnlagen(katalog).length, `${optionen} Schnellzugriff-Einträge, erwartet ${katalogAnlagen(katalog).length}`);
     erwarte(fehler.length === 0, `Fehler auf der Seite: ${fehler.join('; ')}`);
     await page.close();
   });
@@ -171,17 +172,19 @@ async function main() {
       erwarte(fehler.length === 0, `unbehandelter Fehler: ${fehler.join('; ')}`);
       await page.unroute('**/anlagen/katalog.json');
       await page.locator('#einstieg [data-einstieg-nochmal]').click();
-      await page.waitForSelector('#einstieg a[data-anlage]');
+      await page.waitForSelector('#einstieg .haus-karte');
       erwarte(await page.locator('#einstieg [data-einstieg-fehler]').count() === 0, 'Meldung bleibt stehen');
       await page.close();
     });
   }
 
-  await pruefe('Einstieg: Link einer Anlage startet die Simulation per ?anlage=', async () => {
+  await pruefe('Einstieg: Popover-Link einer Anlage startet die Simulation per ?anlage=', async () => {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
-    const pfad = katalogAnlagen(katalog)[0].pfad;
-    await page.locator(`#einstieg a[data-anlage="${pfad}"]`).click();
+    await page.locator('#einstieg [data-verteiler="efh-eg"]').click();
+    await page.waitForSelector('#einstieg [data-verteiler-popover="efh-eg"]');
+    const pfad = 'demos/demo_17/anlage.json';
+    await page.locator(`#einstieg [data-verteiler-popover="efh-eg"] a[data-anlage="${pfad}"]`).click();
     await page.waitForSelector('#schaltkasten svg');
     erwarte(new URL(page.url()).searchParams.get('anlage') === pfad, `URL ${page.url()}`);
     erwarte(await page.locator('#einstieg').isHidden(), '#einstieg ist sichtbar');
@@ -200,7 +203,7 @@ async function main() {
     await page.close();
   });
 
-  await pruefe('Einstieg: Straßenansicht rendert alle Gebäude-SVGs und Verteiler sind klickbar', async () => {
+  await pruefe('Einstieg: Straßenansicht, Popover-Wechsel, Hover-Info, Filter und 1-Klick-Start', async () => {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
     await page.waitForSelector('#einstieg .haus-svg');
@@ -209,15 +212,56 @@ async function main() {
     const erwarteteVerteiler = katalog.gebaeude.reduce((n, g) => n + g.verteiler.length, 0);
     const verteiler = await page.locator('#einstieg [data-verteiler]').count();
     erwarte(verteiler === erwarteteVerteiler, `${verteiler} Verteiler, erwartet ${erwarteteVerteiler}`);
+
+    // Filter testen
+    await page.locator('#einstieg [data-filter="gewerbe"]').click();
+    erwarte(await page.locator('#einstieg .haus-karte:not([hidden])').count() === 2, 'Gewerbe-Filter erwartet 2 Häuser');
+    await page.locator('#einstieg [data-filter="wohnen"]').click();
+    erwarte(await page.locator('#einstieg .haus-karte:not([hidden])').count() === 2, 'Wohnen-Filter erwartet 2 Häuser');
+    await page.locator('#einstieg [data-filter="alle"]').click();
+    erwarte(await page.locator('#einstieg .haus-karte:not([hidden])').count() === katalog.gebaeude.length, 'Alle-Filter falsch');
+
+    // Popover über Hausgrenzen wechseln und Tastatur-Fokus (Enter -> Escape) prüfen
     await page.locator('#einstieg [data-verteiler="efh-eg"]').click();
-    erwarte(await page.locator('#einstieg [data-verteiler-gruppe="efh-eg"].ist-aktiv').count() === 1, 'efh-eg nicht aktiv');
+    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-eg"]').isVisible(), 'efh-eg Popover fehlt');
     await page.locator('#einstieg [data-verteiler="zfh-keller"]').click();
-    erwarte(await page.locator('#einstieg [data-verteiler-gruppe="efh-eg"].ist-aktiv').count() === 0, 'efh-eg bleibt aktiv');
-    erwarte(await page.locator('#einstieg [data-verteiler-gruppe="zfh-keller"].ist-aktiv').count() === 1, 'zfh-keller nicht aktiv');
+    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-eg"]').count() === 0, 'efh-eg Popover bleibt offen');
+    erwarte(await page.locator('#einstieg [data-verteiler-popover="zfh-keller"]').isVisible(), 'zfh-keller Popover fehlt');
+    await page.keyboard.press('Escape');
+    erwarte(await page.locator('#einstieg [data-verteiler-popover]').count() === 0, 'Popover schließt mit Escape nicht');
+    const fokusNachEscape = await page.evaluate(() => document.activeElement?.getAttribute('data-verteiler'));
+    erwarte(fokusNachEscape === 'zfh-keller', `Fokus nach Escape auf ${fokusNachEscape}, erwartet zfh-keller`);
+
+    await page.locator('#einstieg [data-verteiler="efh-eg"]').focus();
+    await page.keyboard.press('Enter');
+    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-eg"]').isVisible(), 'Enter öffnet Popover nicht');
+    const fokusImPopover = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-verteiler-popover="efh-eg"]')));
+    erwarte(fokusImPopover, 'Fokus nach Enter nicht im Popover');
+    await page.keyboard.press('Escape');
+
+    // Hover-Tooltip + 1-Klick-Start bei Einzelanlage
+    await page.locator('#einstieg [data-verteiler="efh-keller"]').hover();
+    erwarte(await page.locator('#einstieg .verteiler-tooltip').isVisible(), 'Hover-Tooltip fehlt');
     await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
     await page.waitForSelector('#schaltkasten svg');
     erwarte(new URL(page.url()).searchParams.get('anlage') === 'demos/demo_10/anlage.json', `URL ${page.url()}`);
     await page.close();
+  });
+
+  await pruefe('Einstieg: Touch-Gerät ohne Hover öffnet auch bei 1 Anlage das Info-Popover und schließt bei Resize', async () => {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.goto(`http://localhost:${port}/index.html`);
+    await page.waitForSelector('#einstieg [data-verteiler="efh-keller"]');
+    await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
+    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-keller"]').isVisible(), 'Touch-Popover bei 1 Anlage fehlt');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.locator('#einstieg [data-verteiler-popover]').waitFor({ state: 'detached' });
+    erwarte(await page.locator('#einstieg .verteiler-popover-backdrop').isHidden(), 'Backdrop nach Resize noch sichtbar');
+    await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
+    await page.locator('#einstieg [data-verteiler-popover="efh-keller"] a[data-anlage="demos/demo_10/anlage.json"]').click();
+    await page.waitForSelector('#schaltkasten svg');
+    await context.close();
   });
 
   await browser.close();

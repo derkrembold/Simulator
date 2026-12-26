@@ -198,7 +198,7 @@ function zeichneSteigleitung(svg, punkte) {
   }));
 }
 
-function zeichneVerteilerKasten(svg, verteiler, x, mitteY, waehleVerteiler) {
+function zeichneVerteilerKasten(svg, verteiler, x, mitteY, callbacks) {
   const istHV = verteiler.art === 'hv';
   const kastenW = istHV ? 44 : 40;
   const kastenH = istHV ? 40 : 32;
@@ -282,17 +282,22 @@ function zeichneVerteilerKasten(svg, verteiler, x, mitteY, waehleVerteiler) {
 
   const aktivieren = (e) => {
     e.preventDefault();
-    waehleVerteiler(verteiler);
+    e.stopPropagation();
+    callbacks.onKlick(verteiler, gruppe);
   };
   gruppe.addEventListener('click', aktivieren);
   gruppe.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') aktivieren(e);
   });
+  gruppe.addEventListener('pointerenter', () => callbacks.onHover(verteiler, gruppe));
+  gruppe.addEventListener('pointerleave', () => callbacks.onLeave());
+  gruppe.addEventListener('focus', () => callbacks.onHover(verteiler, gruppe));
+  gruppe.addEventListener('blur', () => callbacks.onLeave());
 
   svg.appendChild(gruppe);
 }
 
-function baueHausKarte(gebaeude, aktiviereGruppe) {
+function baueHausKarte(gebaeude, callbacks) {
   const karte = htmlEl('article', {
     class: 'haus-karte',
     'data-gebaeude': gebaeude.id,
@@ -325,54 +330,29 @@ function baueHausKarte(gebaeude, aktiviereGruppe) {
   });
   zeichneSteigleitung(svg, leitungsPunkte);
 
-  // Anlagen-Liste unter dem Haus (pro Verteiler gruppiert; in sim-78p.3 durch Popover ergänzt)
-  const anlagenBereich = htmlEl('div', { class: 'haus-anlagen' });
-  const gruppenMap = new Map();
-
-  for (const verteiler of gebaeude.verteiler) {
-    const gruppeDiv = htmlEl('div', {
-      class: 'verteiler-gruppe',
-      'data-verteiler-gruppe': verteiler.id
-    });
-    gruppeDiv.appendChild(htmlEl('div', { class: 'verteiler-gruppe-titel' }, verteiler.label));
-
-    const liste = htmlEl('ul', { class: 'verteiler-anlagen-liste' });
-    for (const anlage of verteiler.anlagen) {
-      const eintrag = htmlEl('li');
-      const link = htmlEl('a', {
-        href: anlagenLink(anlage.pfad),
-        'data-anlage': anlage.pfad,
-        class: 'anlage-link'
-      });
-      link.appendChild(htmlEl('span', { class: 'anlage-titel' }, anlage.titel));
-      link.appendChild(htmlEl('span', {
-        class: `anlage-art anlage-art-${anlage.art}`
-      }, anlage.art === 'demo' ? 'Demo' : 'Testcase'));
-      eintrag.appendChild(link);
-      liste.appendChild(eintrag);
-    }
-    gruppeDiv.appendChild(liste);
-    anlagenBereich.appendChild(gruppeDiv);
-    gruppenMap.set(verteiler.id, gruppeDiv);
-  }
-
-  const waehleVerteiler = (verteiler) => {
-    if (verteiler.anlagen.length === 1) {
-      window.location.assign(anlagenLink(verteiler.anlagen[0].pfad));
-      return;
-    }
-    const ziel = gruppenMap.get(verteiler.id);
-    if (ziel) aktiviereGruppe(ziel);
-  };
-
   for (const verteiler of gebaeude.verteiler) {
     const { oben, unten } = etagenY(verteiler.etage);
-    zeichneVerteilerKasten(svg, verteiler, verteilerX, (oben + unten) / 2, waehleVerteiler);
+    zeichneVerteilerKasten(svg, verteiler, verteilerX, (oben + unten) / 2, {
+      onKlick: (v, el) => callbacks.onKlick(gebaeude, v, el),
+      onHover: (v, el) => callbacks.onHover(gebaeude, v, el),
+      onLeave: () => callbacks.onLeave()
+    });
   }
 
   karte.appendChild(svg);
-  karte.appendChild(anlagenBereich);
   return karte;
+}
+
+function positioniereSchwebend(panel, ankerEl) {
+  const rect = ankerEl.getBoundingClientRect();
+  const panelRect = panel.getBoundingClientRect();
+  const abstand = 8;
+  let left = rect.left + rect.width / 2 - panelRect.width / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - panelRect.width - 8));
+  let top = rect.top - panelRect.height - abstand;
+  if (top < 8) top = Math.min(rect.bottom + abstand, window.innerHeight - panelRect.height - 8);
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(top)}px`;
 }
 
 export const EinstiegView = {
@@ -382,8 +362,53 @@ export const EinstiegView = {
     const kopf = htmlEl('header', { class: 'einstieg-kopf' });
     kopf.appendChild(htmlEl('h1', { class: 'einstieg-titel' }, 'TREI Prüfungs-Simulator'));
     kopf.appendChild(htmlEl('p', { class: 'einstieg-untertitel' },
-      'Straße entlangwischen und einen Verteiler oder eine Anlage auswählen.'));
+      'Straße entlangwischen und einen Verteiler im Gebäude auswählen.'));
     container.appendChild(kopf);
+
+    // Filter-Chips + kompakter Schnellzugriff
+    const werkzeuge = htmlEl('div', { class: 'einstieg-werkzeuge' });
+    const filterLeiste = htmlEl('div', { class: 'einstieg-filter', role: 'group', 'aria-label': 'Gebäude filtern' });
+    const filterOptionen = [
+      ['alle', 'Alle'],
+      ['wohnen', 'Wohnen'],
+      ['gewerbe', 'Gewerbe']
+    ];
+    const filterKnoepfe = new Map();
+    for (const [key, text] of filterOptionen) {
+      const btn = htmlEl('button', {
+        type: 'button',
+        class: `filter-knopf${key === 'alle' ? ' ist-aktiv' : ''}`,
+        'data-filter': key,
+        'aria-pressed': key === 'alle' ? 'true' : 'false'
+      }, text);
+      filterLeiste.appendChild(btn);
+      filterKnoepfe.set(key, btn);
+    }
+    werkzeuge.appendChild(filterLeiste);
+
+    const schnellSelect = htmlEl('select', {
+      class: 'schnellzugriff-select',
+      'data-schnellzugriff': '1',
+      'aria-label': 'Anlage direkt öffnen'
+    });
+    schnellSelect.appendChild(htmlEl('option', { value: '' }, 'Direkt öffnen …'));
+    for (const g of katalog.gebaeude) {
+      for (const v of g.verteiler) {
+        const gruppe = htmlEl('optgroup', { label: `${g.name} · ${v.label}` });
+        for (const a of v.anlagen) {
+          gruppe.appendChild(htmlEl('option', {
+            value: anlagenLink(a.pfad),
+            'data-anlage': a.pfad
+          }, `${a.titel} (${a.art === 'demo' ? 'Demo' : 'Testcase'})`));
+        }
+        schnellSelect.appendChild(gruppe);
+      }
+    }
+    schnellSelect.addEventListener('change', () => {
+      if (schnellSelect.value) window.location.assign(schnellSelect.value);
+    });
+    werkzeuge.appendChild(schnellSelect);
+    container.appendChild(werkzeuge);
 
     const bereich = htmlEl('div', { class: 'strasse-bereich' });
     const linksBtn = htmlEl('button', {
@@ -402,21 +427,135 @@ export const EinstiegView = {
       tabindex: '0',
       'aria-label': 'Gebäude in der Straßenansicht'
     });
-    let aktiveGruppe = null;
-    const aktiviereGruppe = (gruppeDiv) => {
-      if (aktiveGruppe && aktiveGruppe !== gruppeDiv) {
-        aktiveGruppe.classList.remove('ist-aktiv');
-      }
-      aktiveGruppe = gruppeDiv;
-      gruppeDiv.classList.add('ist-aktiv');
-      gruppeDiv.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+    // Hover-Tooltip (Desktop) + Auswahl-Popover
+    const tooltip = htmlEl('div', { class: 'verteiler-tooltip', hidden: '' });
+    const popoverBackdrop = htmlEl('div', { class: 'verteiler-popover-backdrop', hidden: '' });
+    const popover = htmlEl('div', {
+      class: 'verteiler-popover',
+      role: 'dialog',
+      'aria-modal': 'false',
+      hidden: ''
+    });
+
+    let popoverAusloeser = null;
+    const versteckeTooltip = () => {
+      tooltip.hidden = true;
+      tooltip.replaceChildren();
     };
+    const schliessePopover = (fokusZurueck = false) => {
+      const ausloeser = popoverAusloeser;
+      popoverAusloeser = null;
+      popover.hidden = true;
+      popoverBackdrop.hidden = true;
+      popover.removeAttribute('data-verteiler-popover');
+      popover.replaceChildren();
+      if (fokusZurueck && ausloeser && ausloeser.isConnected) {
+        ausloeser.focus();
+      }
+    };
+
+    const hatHover = () => window.matchMedia('(hover: hover)').matches;
+
+    const zeigeTooltip = (gebaeude, verteiler, ankerEl) => {
+      if (!hatHover() || !popover.hidden) return;
+      tooltip.replaceChildren();
+      tooltip.appendChild(htmlEl('div', { class: 'tooltip-titel' }, `${gebaeude.name} · ${verteiler.label}`));
+      if (verteiler.anlagen.length === 1) {
+        const a = verteiler.anlagen[0];
+        const zeile = htmlEl('div', { class: 'tooltip-info' },
+          `${a.titel} (${a.art === 'demo' ? 'Demo' : 'Testcase'})`);
+        tooltip.appendChild(zeile);
+        if (a.beschreibung) {
+          tooltip.appendChild(htmlEl('div', { class: 'tooltip-beschreibung' }, a.beschreibung));
+        }
+        tooltip.appendChild(htmlEl('div', { class: 'tooltip-hinweis' }, 'Klicken zum Starten'));
+      } else {
+        tooltip.appendChild(htmlEl('div', { class: 'tooltip-info' },
+          `${verteiler.anlagen.length} Anlagen hinterlegt`));
+        tooltip.appendChild(htmlEl('div', { class: 'tooltip-hinweis' }, 'Klicken zum Auswählen'));
+      }
+      tooltip.hidden = false;
+      positioniereSchwebend(tooltip, ankerEl);
+    };
+
+    const oeffnePopover = (gebaeude, verteiler, ankerEl) => {
+      versteckeTooltip();
+      popoverAusloeser = ankerEl;
+      popover.replaceChildren();
+      popover.setAttribute('data-verteiler-popover', verteiler.id);
+
+      const pKopf = htmlEl('div', { class: 'popover-kopf' });
+      const pTitel = htmlEl('div');
+      pTitel.appendChild(htmlEl('div', { class: 'popover-ort' }, gebaeude.name));
+      pTitel.appendChild(htmlEl('h3', { class: 'popover-titel' }, verteiler.label));
+      pKopf.appendChild(pTitel);
+
+      const zuBtn = htmlEl('button', {
+        type: 'button',
+        class: 'popover-schliessen',
+        'aria-label': 'Auswahl schließen'
+      }, '×');
+      zuBtn.addEventListener('click', () => schliessePopover(true));
+      pKopf.appendChild(zuBtn);
+      popover.appendChild(pKopf);
+
+      const liste = htmlEl('ul', { class: 'popover-anlagen-liste' });
+      for (const anlage of verteiler.anlagen) {
+        const eintrag = htmlEl('li');
+        const link = htmlEl('a', {
+          href: anlagenLink(anlage.pfad),
+          'data-anlage': anlage.pfad,
+          class: 'anlage-link'
+        });
+        const textWrap = htmlEl('div', { class: 'anlage-text' });
+        textWrap.appendChild(htmlEl('span', { class: 'anlage-titel' }, anlage.titel));
+        if (anlage.beschreibung) {
+          textWrap.appendChild(htmlEl('span', { class: 'anlage-beschreibung' }, anlage.beschreibung));
+        }
+        link.appendChild(textWrap);
+        link.appendChild(htmlEl('span', {
+          class: `anlage-art anlage-art-${anlage.art}`
+        }, anlage.art === 'demo' ? 'Demo' : 'Testcase'));
+        eintrag.appendChild(link);
+        liste.appendChild(eintrag);
+      }
+      popover.appendChild(liste);
+
+      popover.hidden = false;
+      popoverBackdrop.hidden = window.innerWidth > 640;
+      if (window.innerWidth > 640) {
+        popover.style.position = 'fixed';
+        positioniereSchwebend(popover, ankerEl);
+      } else {
+        popover.style.left = '';
+        popover.style.top = '';
+      }
+      const ersterLink = popover.querySelector('a[data-anlage]');
+      (ersterLink || zuBtn).focus();
+    };
+
+    const callbacks = {
+      onKlick: (gebaeude, verteiler, ankerEl) => {
+        if (verteiler.anlagen.length === 1 && hatHover()) {
+          window.location.assign(anlagenLink(verteiler.anlagen[0].pfad));
+          return;
+        }
+        oeffnePopover(gebaeude, verteiler, ankerEl);
+      },
+      onHover: zeigeTooltip,
+      onLeave: versteckeTooltip
+    };
+
+    const hausKarten = [];
     for (const gebaeude of katalog.gebaeude) {
-      scrollLeiste.appendChild(baueHausKarte(gebaeude, aktiviereGruppe));
+      const karte = baueHausKarte(gebaeude, callbacks);
+      hausKarten.push({ gebaeude, karte });
+      scrollLeiste.appendChild(karte);
     }
 
     const schrittweite = () => {
-      const karte = scrollLeiste.querySelector('.haus-karte');
+      const karte = scrollLeiste.querySelector('.haus-karte:not([hidden])');
       return karte ? karte.getBoundingClientRect().width + 16 : 360;
     };
     const aktualisierePfeile = () => {
@@ -424,6 +563,26 @@ export const EinstiegView = {
       linksBtn.disabled = scrollLeiste.scrollLeft <= 4;
       rechtsBtn.disabled = scrollLeiste.scrollLeft >= maxScroll - 4;
     };
+
+    for (const [key, btn] of filterKnoepfe.entries()) {
+      btn.addEventListener('click', () => {
+        schliessePopover();
+        versteckeTooltip();
+        for (const [k, b] of filterKnoepfe.entries()) {
+          const aktiv = k === key;
+          b.classList.toggle('ist-aktiv', aktiv);
+          b.setAttribute('aria-pressed', aktiv ? 'true' : 'false');
+        }
+        for (const { gebaeude, karte } of hausKarten) {
+          const sichtbar = key === 'alle'
+            || (key === 'wohnen' && (gebaeude.typ === 'efh' || gebaeude.typ === 'zfh'))
+            || (key === 'gewerbe' && gebaeude.typ === 'gewerbe');
+          karte.hidden = !sichtbar;
+        }
+        scrollLeiste.scrollLeft = 0;
+        requestAnimationFrame(aktualisierePfeile);
+      });
+    }
 
     linksBtn.addEventListener('click', () => {
       scrollLeiste.scrollBy({ left: -schrittweite(), behavior: 'smooth' });
@@ -440,13 +599,32 @@ export const EinstiegView = {
         scrollLeiste.scrollBy({ left: schrittweite(), behavior: 'smooth' });
       }
     });
-    scrollLeiste.addEventListener('scroll', aktualisierePfeile, { passive: true });
-    window.addEventListener('resize', aktualisierePfeile, { passive: true });
+    scrollLeiste.addEventListener('scroll', () => {
+      versteckeTooltip();
+      if (!popover.hidden) schliessePopover();
+      aktualisierePfeile();
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      versteckeTooltip();
+      if (!popover.hidden) schliessePopover();
+      aktualisierePfeile();
+    }, { passive: true });
+
+    popoverBackdrop.addEventListener('click', () => schliessePopover());
+    document.addEventListener('click', (e) => {
+      if (!popover.hidden && !popover.contains(e.target)) schliessePopover();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !popover.hidden) schliessePopover(true);
+    });
 
     bereich.appendChild(linksBtn);
     bereich.appendChild(scrollLeiste);
     bereich.appendChild(rechtsBtn);
     container.appendChild(bereich);
+    container.appendChild(tooltip);
+    container.appendChild(popoverBackdrop);
+    container.appendChild(popover);
 
     requestAnimationFrame(aktualisierePfeile);
   },

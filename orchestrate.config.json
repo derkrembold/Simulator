@@ -1,0 +1,77 @@
+{
+  "regelDatei": "AGENTS.md",
+  "reviewer": "codex",
+  "agenten": {
+    "claude": {
+      "cli": "claude",
+      "rolle": "umsetzer",
+      "modell": "opus",
+      "erlaubt": [
+        "Bash",
+        "Read",
+        "Edit",
+        "Write",
+        "Glob",
+        "Grep"
+      ],
+      "gesperrt": [
+        "Bash(git commit:*)",
+        "Bash(git push:*)",
+        "Bash(bd close:*)",
+        "Bash(bd dolt push:*)"
+      ]
+    },
+    "gemini": {
+      "cli": "agy",
+      "rolle": "umsetzer",
+      "modell": "gemini-4-hydrogen-medium"
+    },
+    "codex": {
+      "cli": "codex",
+      "rolle": "reviewer",
+      "modell": null
+    }
+  },
+  "labels": {
+    "review": "review",
+    "frage": "frage",
+    "falscherAgent": "falscher-agent"
+  },
+  "zusatzReviewBeiTrotzRolle": {
+    "claude": "gemini"
+  },
+  "zusatzReviewLabels": {
+    "bedienbarkeit": {
+      "reviewer": "gemini",
+      "wann": "die Änderung Bedienung oder Darstellung betrifft (AGENTS.md, Review-Aufteilung)"
+    }
+  },
+  "reviewsBisRueckfrage": 3,
+  "maxSchritte": 10,
+  "zeitgrenzeMinuten": 30,
+  "kontingentSchwelleProzent": 10,
+  "test": [
+    "npm",
+    "test"
+  ],
+  "vorher": [
+    [
+      "git",
+      "pull"
+    ],
+    [
+      "bd",
+      "dolt",
+      "pull"
+    ]
+  ],
+  "nachher": [
+    [
+      "bd",
+      "dolt",
+      "push"
+    ]
+  ],
+  "logOrdner": "~/.cache/orchestrate/simulator",
+  "skriptKennung": "orchestrate"
+}

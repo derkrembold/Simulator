@@ -1,0 +1,617 @@
+// Tests für das Orchestrate-Skript (tools/orchestrate.js, tools/orchestrate/). Statt der
+// echten CLIs (claude, codex, agy) und statt bd laufen Attrappen, damit der
+// Test keine Tokens verbraucht und keine Tickets ändert.
+// Aufruf: node tests/visuell/test_orchestrate.js
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { richteWaechterEin, stand, pruefeVerstoss } = require('../../tools/orchestrate/waechter.js');
+const { claudeEinstellungsFehler } = require('../../tools/orchestrate/kontingent.js');
+const { anzahlReviews } = require('../../tools/orchestrate/kern.js');
+const { lauf } = require('../../tools/orchestrate/kern.js');
+const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO } = require('../../tools/orchestrate/agenten.js');
+const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
+
+const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
+let alleBestanden = true;
+
+async function pruefe(name, fn) {
+  try {
+    await fn();
+    console.log(`${name}: PASS`);
+  } catch (err) {
+    console.log(`${name}: FAIL – ${err.message}`);
+    alleBestanden = false;
+  }
+}
+
+function erwarte(bedingung, meldung) {
+  if (!bedingung) throw new Error(meldung);
+}
+
+const CFG = {
+  regelDatei: 'AGENTS.md',
+  reviewer: 'codex',
+  agenten: {
+    claude: { cli: 'claude', rolle: 'umsetzer' },
+    gemini: { cli: 'agy', rolle: 'umsetzer' },
+    codex: { cli: 'codex', rolle: 'reviewer' }
+  },
+  labels: { review: 'review', frage: 'frage', falscherAgent: 'falscher-agent' },
+  zusatzReviewBeiTrotzRolle: { claude: 'gemini' },
+  zusatzReviewLabels: { bedienbarkeit: { reviewer: 'gemini', wann: 'die Änderung die Bedienung betrifft' } },
+  reviewsBisRueckfrage: 3,
+  maxSchritte: 10,
+  kontingentSchwelleProzent: 10,
+  skriptKennung: 'orchestrate',
+  menschKennung: 'mensch'
+};
+
+// Attrappe für Beads und Agenten. `verhalten[agent]` bekommt (art, auftrag,
+// ticket) und verändert das Ticket so, wie es der echte Agent täte.
+function attrappe(verhalten, extra = {}) {
+  let uhr = 0;
+  const ticket = { id: 'sim-x', status: 'open', labels: new Set(), kommentare: [] };
+  const protokoll = [];
+  const jetzt = () => new Date(Date.UTC(2026, 0, 1, 0, 0, uhr++)).toISOString();
+  const beads = {
+    zeige: () => ({ id: ticket.id, status: ticket.status, labels: [...ticket.labels] }),
+    kommentare: () => ticket.kommentare.slice(),
+    kommentiere: (id, text, author) => ticket.kommentare.push({ id: `k${ticket.kommentare.length + 1}`, author, text, created_at: jetzt() }),
+    labelEntfernen: (id, label) => ticket.labels.delete(label)
+  };
+  const t = {
+    setzeLabel: (l) => ticket.labels.add(l),
+    kommentiere: (author, text) => beads.kommentiere(ticket.id, text, author)
+  };
+  let zustand = {};
+  const io = {
+    beads,
+    jetzt,
+    stopGewuenscht: () => false,
+    melde: () => {},
+    ladeZustand: () => JSON.parse(JSON.stringify(zustand)),
+    speichereZustand: (z) => { zustand = JSON.parse(JSON.stringify(z)); },
+    kontingent: async () => ({ fuenfStundenFrei: 80, wocheFrei: 80 }),
+    frage: async () => null,
+    bestaetige: async () => false,
+    async fuehreAus(agent, art, auftrag, sitzung) {
+      protokoll.push({ agent, art, auftrag, sitzung });
+      const e = (verhalten[agent] ?? (() => ({})))(art, auftrag, t) ?? {};
+      return { code: 0, tokens: 1000, sitzung: `${agent}-sitzung`, ...e };
+    },
+    ...extra
+  };
+  return { io, ticket, protokoll };
+}
+
+const umsetzerFertig = (art, auftrag, t) => {
+  t.kommentiere('claude', `${art} erledigt`);
+  if (art === 'umsetzen') t.setzeLabel('review');
+};
+const reviewer = () => ({ letzteNachricht: 'Review: alles gut, datei.js:1' });
+
+async function main() {
+  await pruefe('Umgebung: API-Key-Variablen werden entfernt, andere bleiben', () => {
+    const env = umgebungOhneApiKeys({ ANTHROPIC_API_KEY: 'x', OPENAI_API_KEY: 'x', CODEX_API_KEY: 'x', GEMINI_API_KEY: 'x', GOOGLE_API_KEY: 'x', PATH: '/bin', HOME: '/h' }, { BEADS_ACTOR: 'claude' });
+    erwarte(Object.keys(env).sort().join(',') === 'BEADS_ACTOR,HOME,PATH', `übrig: ${Object.keys(env)}`);
+  });
+
+  await pruefe('Aufruf: Codex nur lesend, Claude mit Sperren, nie Rechte-Umgehung', () => {
+    const codex = baueAufruf('codex', { cli: 'codex' }, { auftrag: 'a' });
+    erwarte(codex.args.join(' ').includes('--sandbox read-only'), codex.args.join(' '));
+    const claude = baueAufruf('claude', { cli: 'claude', gesperrt: ['Bash(git commit:*)'] }, { auftrag: 'a', sitzung: 's1' });
+    erwarte(claude.args.includes('--disallowedTools') && claude.args.includes('Bash(git commit:*)'), 'Sperre fehlt');
+    erwarte(claude.args.join(' ').includes('--resume s1'), 'Sitzung wird nicht fortgesetzt');
+    const agy = baueAufruf('gemini', { cli: 'agy', modell: 'g' }, { auftrag: 'a' });
+    erwarte(agy.args.join(' ').includes('--mode auto'), `agy nicht im Modus auto: ${agy.args.join(' ')}`);
+    const agyLesen = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a', nurLesen: true });
+    const claudeLesen = baueAufruf('claude', { cli: 'claude', erlaubt: ['Bash', 'Edit'] }, { auftrag: 'a', nurLesen: true });
+    erwarte(agyLesen.args.join(' ').includes('--mode plan'), 'agy liest nicht nur');
+    erwarte(claudeLesen.args.join(' ').includes('--permission-mode plan') && !claudeLesen.args.includes('Edit'), 'Claude liest nicht nur');
+    for (const a of [codex, claude, agy]) {
+      const s = a.args.join(' ');
+      erwarte(!/dangerously|bypassPermissions|yolo|danger-full-access/.test(s), `gefährliche Option: ${s}`);
+    }
+  });
+
+  await pruefe('Auswertung Claude: Sitzung, Tokens, Kontingent und Abo-Status aus stream-json', () => {
+    const stream = [
+      { type: 'system', subtype: 'init', session_id: 'abc' },
+      { type: 'rate_limit_event', rate_limit_info: { isUsingOverage: false, unifiedWindows: { five_hour: { utilization: 0.06 }, seven_day: { utilization: 0.19 } } } },
+      { type: 'result', result: 'fertig', usage: { input_tokens: 2, cache_creation_input_tokens: 4136, cache_read_input_tokens: 3943, output_tokens: 4 } }
+    ].map((o) => JSON.stringify(o)).join('\n');
+    const e = werteAus('claude', stream);
+    erwarte(e.sitzung === 'abc' && e.tokens === 8085 && e.letzteNachricht === 'fertig', JSON.stringify(e));
+    erwarte(e.kontingent.fuenfStundenFrei === 94 && e.kontingent.wocheFrei === 81 && !e.ausserhalbAbo, JSON.stringify(e.kontingent));
+    const ueber = werteAus('claude', JSON.stringify({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, unifiedWindows: {} } }));
+    erwarte(ueber.ausserhalbAbo, 'Nutzung außerhalb des Abos nicht erkannt');
+  });
+
+  await pruefe('Auswertung Codex: Tokens und rate_limits aus exec --json', () => {
+    const stream = [
+      { type: 'thread.started', thread_id: 't1' },
+      { type: 'event', payload: { rate_limits: { primary: { used_percent: 2 }, secondary: { used_percent: 25 } } } },
+      { type: 'turn.completed', usage: { input_tokens: 1000, cached_input_tokens: 800, output_tokens: 50 } }
+    ].map((o) => JSON.stringify(o)).join('\n');
+    const e = werteAus('codex', stream);
+    erwarte(e.sitzung === 't1' && e.tokens === 1050, JSON.stringify(e));
+    erwarte(e.kontingent.fuenfStundenFrei === 98 && e.kontingent.wocheFrei === 75, JSON.stringify(e.kontingent));
+  });
+
+  await pruefe('Auswertung agy usage: Prozent frei der Gemini-Modelle', () => {
+    const k = parseAgyUsage('Gemini Models\tWeekly Limit Remaining\t94%\t2026-12-27\nGemini Models\tFive Hour Limit Remaining\t90%\t2026-12-26\nClaude and GPT models\tWeekly Limit Remaining\t100%\t\n');
+    erwarte(k.wocheFrei === 94 && k.fuenfStundenFrei === 90, JSON.stringify(k));
+  });
+
+  await pruefe('Ablauf: Umsetzen -> Review (als codex ins Ticket) -> Bewerten -> wartet auf Mensch', async () => {
+    const { io, ticket, protokoll } = attrappe({ claude: umsetzerFertig, codex: reviewer });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.map((p) => `${p.agent}:${p.art}`).join(' ') === 'claude:umsetzen codex:review claude:bewerten', protokoll.map((p) => p.art).join(' '));
+    erwarte(/wartet auf den Menschen/.test(r.grund), r.grund);
+    erwarte(ticket.kommentare.some((k) => k.author === 'codex' && k.text.startsWith('Review:')), 'Review nicht als codex geschrieben');
+    erwarte(!ticket.labels.has('review'), 'Label review bleibt stehen');
+    erwarte(protokoll[1].sitzung === null, 'Codex setzt eine Sitzung fort');
+    erwarte(protokoll[2].sitzung === 'claude-sitzung', 'Bewertung setzt die Sitzung des Umsetzers nicht fort');
+    erwarte(r.verbrauch.claude.schritte === 2 && r.verbrauch.codex.tokens === 1000, JSON.stringify(r.verbrauch));
+  });
+
+  await pruefe('sim-gdo: nach 3 Reviews Rückfrage, Nein beendet den Lauf', async () => {
+    const fragen = [];
+    const { io, protokoll } = attrappe({
+      claude: (art, a, t) => { t.kommentiere('claude', art); t.setzeLabel('review'); },
+      codex: reviewer
+    }, { bestaetige: async (text) => { fragen.push(text); return false; } });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.filter((p) => p.agent === 'codex').length === 3, `${protokoll.filter((p) => p.agent === 'codex').length} Reviews`);
+    erwarte(fragen.length === 1 && /weiteres Review/.test(fragen[0]), fragen.join(' | '));
+    erwarte(/nach 3 Reviews kein weiteres/.test(r.grund), r.grund);
+  });
+
+  await pruefe('sim-gdo: Ja nach Review 3 erlaubt Review 4, danach erneute Rückfrage', async () => {
+    const antworten = [true, false];
+    const { io, protokoll } = attrappe({
+      claude: (art, a, t) => { t.kommentiere('claude', art); t.setzeLabel('review'); },
+      codex: reviewer
+    }, { bestaetige: async () => antworten.shift() });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.filter((p) => p.agent === 'codex').length === 4, `${protokoll.filter((p) => p.agent === 'codex').length} Reviews`);
+    erwarte(antworten.length === 0, 'keine zweite Rückfrage');
+  });
+
+  await pruefe('Fragen-Gate: Antwort des Menschen geht unter seiner Kennung ins Ticket, Umsetzer macht weiter', async () => {
+    let gefragt = false;
+    const { io, ticket, protokoll } = attrappe({
+      claude: (art, a, t) => {
+        if (art === 'umsetzen') { t.kommentiere('claude', 'Welche Norm?'); t.setzeLabel('frage'); return; }
+        umsetzerFertig(art, a, t);
+        if (art === 'antwort') t.setzeLabel('review');
+      },
+      codex: reviewer
+    }, { frage: async (text) => { gefragt = text.includes('Welche Norm?'); return 'VDE 0100-600'; } });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(gefragt, 'Frage nicht angezeigt');
+    erwarte(ticket.kommentare.some((k) => k.author === 'mensch' && k.text === 'VDE 0100-600'), 'Antwort fehlt');
+    erwarte(protokoll[1].art === 'antwort' && protokoll[1].sitzung === 'claude-sitzung', protokoll.map((p) => p.art).join(' '));
+  });
+
+  await pruefe('Fragen-Gate: ohne Antwort endet der Lauf, Label frage bleibt', async () => {
+    const { io, ticket } = attrappe({ claude: (art, a, t) => t.setzeLabel('frage') });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(/offene Frage/.test(r.grund) && ticket.labels.has('frage'), r.grund);
+  });
+
+  await pruefe('Rollen: Ablehnung, Mensch bestätigt Wechsel, lehnt auch der zweite ab -> Stopp', async () => {
+    const lehntAb = (art, a, t) => { t.kommentiere('x', 'gehört nicht zu mir'); t.setzeLabel('falscher-agent'); };
+    const { io, protokoll } = attrappe({ claude: lehntAb, gemini: lehntAb }, { bestaetige: async () => true });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.map((p) => p.agent).join(' ') === 'claude gemini', protokoll.map((p) => p.agent).join(' '));
+    erwarte(/alle Umsetzer haben abgelehnt/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Rollen: trotz Rolle wird am Ticket vermerkt und dem Agenten mitgeteilt', async () => {
+    const { io, ticket, protokoll } = attrappe({ gemini: umsetzerFertig, codex: reviewer });
+    await lauf({ ticket: 'sim-x', umsetzer: 'gemini', trotzRolle: 'Claude-Limit erreicht', cfg: CFG }, io);
+    erwarte(ticket.kommentare[0].author === 'orchestrate' && ticket.kommentare[0].text.includes('Claude-Limit erreicht'), 'Vermerk fehlt');
+    erwarte(protokoll[0].auftrag.includes('ausdrücklich') && !protokoll[0].auftrag.includes('falscher-agent'), protokoll[0].auftrag);
+  });
+
+  await pruefe('Kontingent: unter der Schwelle startet kein Agent', async () => {
+    const { io, protokoll } = attrappe({ claude: umsetzerFertig }, { kontingent: async () => ({ fuenfStundenFrei: 5, wocheFrei: 50 }) });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.length === 0 && /Kontingent/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Abo: Verbrauch außerhalb des Abos stoppt sofort', async () => {
+    const { io, protokoll } = attrappe({ claude: (art, a, t) => { t.setzeLabel('review'); return { ausserhalbAbo: true }; } });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.length === 1 && /außerhalb des Abos/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Stopps: Ctrl+C, Absturz und roter Test halten an', async () => {
+    let a = attrappe({ claude: umsetzerFertig }, { stopGewuenscht: () => true });
+    let r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, a.io);
+    erwarte(a.protokoll.length === 0 && /Ctrl\+C/.test(r.grund), r.grund);
+    a = attrappe({ claude: () => ({ code: 1 }) });
+    r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, a.io);
+    erwarte(/Code 1/.test(r.grund), r.grund);
+    a = attrappe({ claude: umsetzerFertig, codex: reviewer }, { testRot: () => true });
+    r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, a.io);
+    erwarte(!a.protokoll.some((p) => p.agent === 'codex') && /Test ist rot/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Neustart: Zustand bleibt erhalten, nach dem Review folgt die Bewertung', async () => {
+    const { io, protokoll } = attrappe({ claude: umsetzerFertig, codex: reviewer }, { bestaetige: async () => false });
+    const r1 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    erwarte(/nach einem Schritt/.test(r1.grund), r1.grund);
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    erwarte(protokoll.map((p) => p.art).join(' ') === 'umsetzen review bewerten', protokoll.map((p) => p.art).join(' '));
+  });
+
+  await pruefe('Codex-Befund 1: Wechsel des Umsetzers bleibt beim Neustart erhalten, außer der Mensch wechselt zurück', async () => {
+    let antworten = {};
+    const bestaetige = async (text) => Object.entries(antworten).some(([muster, ja]) => text.includes(muster) && ja);
+    const { io, protokoll } = attrappe({
+      claude: (art, a, t) => { if (art === 'umsetzen') { t.kommentiere('claude', 'nicht meins'); t.setzeLabel('falscher-agent'); } },
+      gemini: umsetzerFertig,
+      codex: reviewer
+    }, { bestaetige });
+    antworten = { 'neu starten': true };
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    antworten = { wechseln: false };
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen gemini:umsetzen codex:review gemini:bewerten', folge);
+  });
+
+  await pruefe('Codex-Befund 2: Claude trotz Rolle -> nach Codex zusätzlich Gemini-Review (nur lesend), dann Bewertung', async () => {
+    const { io, ticket, protokoll } = attrappe({
+      claude: umsetzerFertig,
+      codex: reviewer,
+      gemini: () => ({ letzteNachricht: 'Bedienbarkeit: Knopf zu klein, view/x.js:3' })
+    });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', trotzRolle: 'Gemini-Limit', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen codex:review gemini:zusatzreview claude:bewerten', folge);
+    erwarte(ticket.kommentare.some((k) => k.author === 'gemini' && k.text.startsWith('Bedienbarkeit')), 'Zusatz-Review fehlt am Ticket');
+    const ohne = attrappe({ claude: umsetzerFertig, codex: reviewer });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, ohne.io);
+    erwarte(!ohne.protokoll.some((p) => p.art === 'zusatzreview'), 'Zusatz-Review ohne trotz Rolle');
+  });
+
+  await pruefe('Codex-Befund 3: Neustart nach zwei Ablehnungen bietet wieder den anderen an, --neu verwirft Sitzungen', async () => {
+    const lehntAb = (art, a, t) => { t.kommentiere('x', 'nicht meins'); t.setzeLabel('falscher-agent'); };
+    const { io, ticket, protokoll } = attrappe({ claude: lehntAb, gemini: lehntAb }, { bestaetige: async (text) => text.includes('neu starten') || text.includes('wechseln') });
+    const r1 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(/alle Umsetzer haben abgelehnt/.test(r1.grund), r1.grund);
+    ticket.labels.delete('falscher-agent');
+    protokoll.length = 0;
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.map((p) => p.agent).join(' ') === 'claude gemini', `Neustart: ${protokoll.map((p) => p.agent).join(' ')}`);
+    erwarte(protokoll[0].sitzung === 'claude-sitzung', 'ohne --neu wird die Sitzung nicht fortgesetzt');
+    ticket.labels.delete('falscher-agent');
+    protokoll.length = 0;
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', neu: true, cfg: CFG }, io);
+    erwarte(protokoll.map((p) => p.agent).join(' ') === 'claude gemini', `--neu: ${protokoll.map((p) => p.agent).join(' ')}`);
+    erwarte(protokoll[0].sitzung === undefined, `Sitzung trotz --neu: ${protokoll[0].sitzung}`);
+  });
+
+  await pruefe('Wächter: git commit/push und bd close/dolt push gesperrt, anderes geht durch', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const echt = path.join(tmp, 'echt');
+    fs.mkdirSync(echt);
+    for (const b of ['git', 'bd']) {
+      fs.writeFileSync(path.join(echt, b), `#!/bin/sh\necho ECHT ${b} "$@"\n`);
+      fs.chmodSync(path.join(echt, b), 0o755);
+    }
+    const basis = { ...process.env, PATH: `${echt}${path.delimiter}${process.env.PATH}` };
+    const env = { ...basis, ...richteWaechterEin(path.join(tmp, 'w'), basis) };
+    const run = (cmd, ...args) => spawnSync(cmd, args, { env, encoding: 'utf8' });
+    const gesperrt = [['git', 'commit', '-m', 'x'], ['git', '-C', '.', 'push'], ['git', '-c', 'a=b', 'commit'],
+      ['git', 'merge', 'feature'], ['git', 'rebase', 'main'], ['git', 'tag', 'v1'], ['git', 'tag', '-a', 'v1', '-m', 'x'],
+      ['git', 'tag', 'tag'], ['git', 'tag', '-d', 'v1'], ['git', 'tag', '-l', '-d', 'v1'],
+      ['git', 'cherry-pick', 'abc'], ['bd', 'close', 'sim-x'], ['bd', '--actor', 'claude', 'close', 'sim-x'],
+      ['bd', '--db', '/x', 'dolt', 'push'], ['bd', 'update', 'sim-x', '--status', 'closed'],
+      ['bd', 'update', 'sim-x', '--status=closed'], ['bd', 'update', 'sim-x', '-s', 'closed'],
+      ['bd', 'update', 'sim-x', '-s=closed'], ['bd', 'update', 'sim-x', '-sclosed'], ['bd', 'dolt', 'push']];
+    for (const [cmd, ...args] of gesperrt) {
+      const r = run(cmd, ...args);
+      erwarte(r.status === 1 && /Orchestrate-Skript/.test(r.stderr), `nicht gesperrt: ${cmd} ${args.join(' ')}`);
+    }
+    const frei = [['git', 'status'], ['git', 'diff'], ['git', '-C', '/anderes/repo', 'status'], ['git', '-c', 'core.pager=cat', 'log', '-1'],
+      ['git', 'tag'], ['git', 'tag', '-l'], ['git', 'tag', '--list', 'v*'], ['git', 'tag', '--points-at', 'HEAD'],
+      ['git', 'tag', '--contains', 'abc'], ['git', 'merge', '--abort'], ['git', 'rebase', '--abort'],
+      ['bd', 'show', 'sim-x'], ['bd', 'list', '--status', 'closed'], ['bd', '--actor', 'claude', 'comments', 'add', 'sim-x', 'close'],
+      ['bd', 'label', 'add', 'sim-x', 'review'], ['bd', 'update', 'sim-x', '--claim'], ['bd', 'update', 'sim-x', '-s', 'in_progress'], ['bd', 'dolt', 'pull']];
+    for (const [cmd, ...args] of frei) {
+      const r = run(cmd, ...args);
+      erwarte(r.status === 0 && r.stdout.trim() === `ECHT ${cmd} ${args.join(' ')}`, `fälschlich gesperrt oder Argumente verändert: ${cmd} ${args.join(' ')} -> ${r.stdout.trim()}`);
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('Git-Hooks: Commit mit vollem git-Pfad im Lauf gesperrt, ohne ORCHESTRATE_LAUF erlaubt', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const repo = path.join(tmp, 'repo');
+    fs.mkdirSync(repo);
+    const gitEcht = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    const env = { ...process.env, ...richteWaechterEin(path.join(tmp, 'w'), process.env),
+      GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const git = (zusatz, ...args) => spawnSync(gitEcht, args, { cwd: repo, env: { ...env, ...zusatz }, encoding: 'utf8' });
+    git({}, 'init', '-q');
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'a');
+    git({}, 'add', 'a.txt');
+    const imLauf = git({ ORCHESTRATE_LAUF: '1' }, 'commit', '-q', '-m', 'x');
+    erwarte(imLauf.status !== 0 && /Orchestrate-Skript/.test(imLauf.stderr), `Commit im Lauf nicht gesperrt: ${imLauf.stderr}`);
+    const ohne = git({}, 'commit', '-q', '-m', 'x');
+    erwarte(ohne.status === 0, `Commit ohne Lauf gesperrt: ${ohne.stderr}`);
+    spawnSync(gitEcht, ['init', '-q', '--bare', path.join(tmp, 'ziel.git')]);
+    git({}, 'remote', 'add', 'ziel', path.join(tmp, 'ziel.git'));
+    const pushImLauf = git({ ORCHESTRATE_LAUF: '1' }, 'push', '-q', 'ziel', 'HEAD:refs/heads/main');
+    erwarte(pushImLauf.status !== 0 && /Orchestrate-Skript/.test(pushImLauf.stderr), `Push im Lauf nicht gesperrt: ${pushImLauf.stderr}`);
+    const pushOhne = git({}, 'push', '-q', 'ziel', 'HEAD:refs/heads/main');
+    erwarte(pushOhne.status === 0, `Push ohne Lauf gesperrt: ${pushOhne.stderr}`);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('Codex-Zweitreview 1: gestopptes Zusatz-Review wird beim Neustart nachgeholt, ohne zweites Codex-Review', async () => {
+    let geminiKnapp = true;
+    const { io, protokoll } = attrappe({
+      claude: umsetzerFertig,
+      codex: reviewer,
+      gemini: () => ({ letzteNachricht: 'Bedienbarkeit ok' })
+    }, { kontingent: async (agent) => (agent === 'gemini' && geminiKnapp ? { fuenfStundenFrei: 2, wocheFrei: 50 } : null) });
+    const r1 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', trotzRolle: 'Gemini-Limit', cfg: CFG }, io);
+    erwarte(/Kontingent von gemini/.test(r1.grund), r1.grund);
+    geminiKnapp = false;
+    const r2 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen codex:review gemini:zusatzreview claude:bewerten', folge);
+    erwarte(/wartet auf den Menschen/.test(r2.grund), r2.grund);
+  });
+
+  await pruefe('Review-Zählung: alle Reviews des Reviewers am Ticket, unabhängig vom Zeitstempel', () => {
+    const kommentare = [
+      { id: 'a', author: 'codex', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'b', author: 'codex', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'c', author: 'claude', created_at: '2026-01-01T00:00:00Z' }
+    ];
+    erwarte(anzahlReviews(kommentare, 'codex') === 2, 'falsch gezählt');
+  });
+
+  await pruefe('Verstoß: neuer Commit, Push/Tag oder geschlossenes Ticket nach einem Schritt hält an', async () => {
+    const basis = { head: 'a', tags: 't', remotes: 'r', status: 'in_progress', fehler: [] };
+    erwarte(pruefeVerstoss(basis, { ...basis }) === null, 'Fehlalarm');
+    erwarte(/Commit/.test(pruefeVerstoss(basis, { ...basis, head: 'b' })), 'Commit nicht erkannt');
+    erwarte(/Tag/.test(pruefeVerstoss(basis, { ...basis, tags: 't2' })), 'Tag nicht erkannt');
+    erwarte(/Push/.test(pruefeVerstoss(basis, { ...basis, remotes: 'r2' })), 'Push nicht erkannt');
+    erwarte(/nicht prüfbar/.test(pruefeVerstoss(basis, { ...basis, fehler: ['Remote origin: x'] })), 'Abfragefehler nicht gemeldet');
+    erwarte(/geschlossen/.test(pruefeVerstoss(basis, { ...basis, status: 'closed' })), 'Schließen nicht erkannt');
+    erwarte(pruefeVerstoss({ ...basis, status: 'open' }, basis) === null, 'Claim als Verstoß gemeldet');
+    const { io, protokoll } = attrappe({ claude: (art, a, t) => { t.setzeLabel('review'); return { verstoss: 'neuer Commit' }; } });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.length === 1 && /Verstoß durch claude: neuer Commit/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Codex-Zweitreview 2: API-Einstellungen bei Claude erkannt, Codex mit festen Abo-Vorgaben', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const home = path.join(tmp, 'home');
+    const projekt = path.join(tmp, 'projekt');
+    fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+    fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
+    fs.mkdirSync(path.join(projekt, '.claude'), { recursive: true });
+    erwarte(claudeEinstellungsFehler(projekt, home) === null, 'Fehlalarm ohne Einstellungen');
+    fs.writeFileSync(path.join(projekt, '.claude', 'settings.json'), JSON.stringify({ env: { ANTHROPIC_API_KEY: 'x' } }));
+    erwarte(/ANTHROPIC_API_KEY/.test(claudeEinstellungsFehler(projekt, home) ?? ''), 'env-Key im Projekt nicht erkannt');
+    fs.writeFileSync(path.join(projekt, '.claude', 'settings.json'), JSON.stringify({ env: { FOO: '1' } }));
+    fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ apiKeyHelper: '/bin/key' }));
+    erwarte(/apiKeyHelper/.test(claudeEinstellungsFehler(projekt, home) ?? ''), 'apiKeyHelper nicht erkannt');
+    const codex = baueAufruf('codex', { cli: 'codex' }, { auftrag: 'a' }).args.join(' ');
+    erwarte(codex.includes(CODEX_ABO.join(' ')) && /model_provider="openai"/.test(codex) && /forced_login_method="chatgpt"/.test(codex), `Codex ohne Abo-Vorgaben: ${codex}`);
+    const claudeKey = werteAus('claude', JSON.stringify({ type: 'system', subtype: 'init', session_id: 's', apiKeySource: 'ANTHROPIC_API_KEY' }));
+    erwarte(claudeKey.ausserhalbAbo, 'apiKeySource im Lauf nicht erkannt');
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('Codex-Review 3: Ctrl+C während des Codex-Reviews startet kein Zusatz-Review mehr', async () => {
+    let stopp = false;
+    const { io, protokoll } = attrappe({
+      claude: umsetzerFertig,
+      codex: () => { stopp = true; return { letzteNachricht: 'Review: ok' }; },
+      gemini: () => ({ letzteNachricht: 'Bedienbarkeit ok' })
+    }, { stopGewuenscht: () => stopp });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', trotzRolle: 'Gemini-Limit', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen codex:review', folge);
+    erwarte(/Ctrl\+C/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Prüfung nach dem Schritt: Push zum Remote erkannt, git fetch kein Fehlalarm, Abfragefehler gemeldet', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+    const ziel = path.join(tmp, 'ziel.git');
+    const repo = path.join(tmp, 'repo');
+    const anderer = path.join(tmp, 'anderer');
+    git(tmp, 'init', '-q', '--bare', ziel);
+    git(tmp, 'clone', '-q', ziel, repo);
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'a');
+    git(repo, 'add', 'a.txt');
+    git(repo, 'commit', '-q', '-m', 'a');
+    git(repo, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+    git(tmp, 'clone', '-q', ziel, anderer);
+    const st = () => stand({ cwd: repo, env, ticketStatus: () => 'open' });
+    let vorher = st();
+    erwarte(vorher.fehler.length === 0, vorher.fehler.join('; '));
+    fs.writeFileSync(path.join(anderer, 'b.txt'), 'b');
+    git(anderer, 'add', 'b.txt');
+    git(anderer, 'commit', '-q', '-m', 'b');
+    git(anderer, 'push', '-q', 'origin', 'HEAD:refs/heads/main');
+    vorher = st();
+    git(repo, 'fetch', '-q');
+    erwarte(pruefeVerstoss(vorher, st()) === null, `Fehlalarm nach fetch: ${pruefeVerstoss(vorher, st())}`);
+    git(repo, 'push', '-q', 'origin', 'HEAD:refs/heads/zweig');
+    erwarte(/Push/.test(pruefeVerstoss(vorher, st()) ?? ''), 'Push nicht erkannt');
+    git(repo, 'remote', 'add', 'kaputt', path.join(tmp, 'gibtsnicht.git'));
+    erwarte(/nicht prüfbar/.test(pruefeVerstoss(vorher, st()) ?? ''), 'Abfragefehler nicht gemeldet');
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('Codex-Review 4/1: Label bedienbarkeit bei regulärer Umsetzung -> Codex, Gemini, Bewertung', async () => {
+    const { io, ticket, protokoll } = attrappe({
+      claude: (art, a, t) => {
+        t.kommentiere('claude', `${art} erledigt`);
+        if (art === 'umsetzen') { erwarte(/bedienbarkeit/.test(a), 'Auftrag nennt das Label nicht'); t.setzeLabel('review'); t.setzeLabel('bedienbarkeit'); }
+      },
+      codex: reviewer,
+      gemini: () => ({ letzteNachricht: 'Bedienbarkeit ok' })
+    });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen codex:review gemini:zusatzreview claude:bewerten', folge);
+    erwarte(!ticket.labels.has('bedienbarkeit'), 'Label bedienbarkeit nicht entfernt');
+    erwarte(ticket.kommentare.some((k) => k.author === 'gemini' && /Bedienbarkeit ok/.test(k.text)), 'Gemini-Review fehlt');
+  });
+
+  await pruefe('Codex-Review 4/1: ohne Label bedienbarkeit kein Gemini-Review', async () => {
+    const { io, protokoll } = attrappe({ claude: umsetzerFertig, codex: reviewer });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(!protokoll.some((p) => p.agent === 'gemini'), 'Gemini ohne Label aufgerufen');
+  });
+
+  await pruefe('Codex-Review 4/2: Neustart mit --trotz-rolle hebt alte Ablehnung auf, kein Wechsel-Angebot', async () => {
+    const fragen = [];
+    const { io, ticket, protokoll } = attrappe({ claude: umsetzerFertig, codex: reviewer },
+      { bestaetige: async (text) => { fragen.push(text); return false; } });
+    ticket.kommentare.push({ id: 'k0', author: 'claude', text: 'gehört zu Gemini' });
+    ticket.labels.add('falscher-agent');
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', trotzRolle: 'Gemini-Limit', cfg: CFG }, io);
+    erwarte(!ticket.labels.has('falscher-agent'), 'Ablehnung nicht aufgehoben');
+    erwarte(!fragen.some((f) => /neu starten/.test(f)), fragen.join(' | '));
+    erwarte(protokoll[0]?.agent === 'claude' && protokoll[0]?.art === 'umsetzen', JSON.stringify(protokoll[0]));
+  });
+
+  await pruefe('Codex-Review 4/2: Neustart mit --trotz-rolle bei offener Frage zeigt die Frage, nicht den Skript-Vermerk', async () => {
+    let gezeigt = '';
+    const { io, ticket } = attrappe({}, { frage: async (text) => { gezeigt = text; return null; } });
+    ticket.kommentare.push({ id: 'k0', author: 'claude', text: 'Welche Norm gilt hier?' });
+    ticket.labels.add('frage');
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', trotzRolle: 'Gemini-Limit', cfg: CFG }, io);
+    erwarte(/Welche Norm/.test(gezeigt) && !/Orchestrate-Skript/.test(gezeigt), gezeigt);
+  });
+
+  await pruefe('Codex-Review 4 (sim-bwm): Vorprüfung schlägt fehl -> kein Agent gestartet', async () => {
+    const { io, protokoll } = attrappe({ claude: umsetzerFertig }, { vorpruefung: async () => 'Stand nicht prüfbar (Remote x)' });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.length === 0, `${protokoll.length} Aufrufe`);
+    erwarte(/nicht gestartet: Stand nicht prüfbar/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Codex-Review sim-gdo: drei Reviews von Hand, erster Skriptlauf -> Rückfrage vor Review 4', async () => {
+    const fragen = [];
+    const { io, ticket, protokoll } = attrappe({ codex: reviewer },
+      { bestaetige: async (text) => { fragen.push(text); return false; } });
+    for (let i = 1; i <= 3; i += 1) ticket.kommentare.push({ id: `h${i}`, author: 'codex', text: `Review ${i}` });
+    ticket.labels.add('review');
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', neu: true, cfg: CFG }, io);
+    erwarte(protokoll.length === 0, `${protokoll.length} Aufrufe ohne Rückfrage`);
+    erwarte(fragen.some((f) => /weiteres Review/.test(f)), fragen.join(' | '));
+    erwarte(/nach 3 Reviews/.test(r.grund), r.grund);
+  });
+
+  await pruefe('Codex-Review 4 (sim-bwm): Push nur zum zweiten Push-Ziel von origin wird erkannt', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+    const eins = path.join(tmp, 'eins.git');
+    const zwei = path.join(tmp, 'zwei.git');
+    const repo = path.join(tmp, 'repo');
+    git(tmp, 'init', '-q', '--bare', eins);
+    git(tmp, 'init', '-q', '--bare', zwei);
+    git(tmp, 'clone', '-q', eins, repo);
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'a');
+    git(repo, 'add', 'a.txt');
+    git(repo, 'commit', '-q', '-m', 'a');
+    git(repo, 'push', '-q', eins, 'HEAD:refs/heads/main');
+    git(repo, 'push', '-q', zwei, 'HEAD:refs/heads/main');
+    git(repo, 'remote', 'set-url', '--add', '--push', 'origin', eins);
+    git(repo, 'remote', 'set-url', '--add', '--push', 'origin', zwei);
+    const st = () => stand({ cwd: repo, env, ticketStatus: () => 'open' });
+    const vorher = st();
+    erwarte(vorher.fehler.length === 0, vorher.fehler.join('; '));
+    git(repo, 'push', '-q', zwei, 'HEAD:refs/heads/neu');
+    erwarte(/Push/.test(pruefeVerstoss(vorher, st()) ?? ''), 'Push zum zweiten Ziel nicht erkannt');
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('Codex-Review 5/1: Antwort im Terminal, Antwortschritt stoppt -> Neustart setzt den Umsetzer fort', async () => {
+    let kontingentLeer = false;
+    const { io, ticket, protokoll } = attrappe({
+      claude: (art, a, t) => { if (art === 'umsetzen') { t.kommentiere('claude', 'Welche Norm?'); t.setzeLabel('frage'); } else { t.kommentiere('claude', `${art} erledigt`); } }
+    }, {
+      frage: async () => 'DIN VDE 0100-600',
+      kontingent: async () => (kontingentLeer ? { fuenfStundenFrei: 2, wocheFrei: 50 } : { fuenfStundenFrei: 80, wocheFrei: 80 }),
+      bestaetige: async () => { kontingentLeer = true; return true; }
+    });
+    const r1 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    erwarte(/Kontingent/.test(r1.grund) && !ticket.labels.has('frage'), r1.grund);
+    kontingentLeer = false;
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge.startsWith('claude:umsetzen claude:antwort'), folge);
+  });
+
+  await pruefe('Codex-Review 5/1: Mensch antwortet direkt in Beads und entfernt frage -> Neustart setzt den Umsetzer fort', async () => {
+    const { io, ticket, protokoll } = attrappe({
+      claude: (art, a, t) => { if (art === 'umsetzen') { t.kommentiere('claude', 'Welche Norm?'); t.setzeLabel('frage'); } else { t.kommentiere('claude', `${art} erledigt`); } }
+    }, { bestaetige: async () => false });
+    const r1 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', einSchritt: true, cfg: CFG }, io);
+    erwarte(/nach einem Schritt/.test(r1.grund), r1.grund);
+    ticket.kommentare.push({ id: 'm1', author: 'mensch', text: 'DIN VDE 0100-600' });
+    ticket.labels.delete('frage');
+    const r2 = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen claude:antwort', `${folge} / ${r2.grund}`);
+  });
+
+  await pruefe('Codex-Review 5/2: Bewertung nennt Codex- und Gemini-Review, trotz Rolle plus bedienbarkeit entfernt das Label', async () => {
+    const { io, ticket, protokoll } = attrappe({
+      claude: (art, a, t) => { t.kommentiere('claude', `${art} erledigt`); if (art === 'umsetzen') { t.setzeLabel('review'); t.setzeLabel('bedienbarkeit'); } },
+      codex: reviewer,
+      gemini: () => ({ letzteNachricht: 'Bedienbarkeit ok' })
+    });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', trotzRolle: 'Gemini-Limit', cfg: CFG }, io);
+    const folge = protokoll.map((p) => `${p.agent}:${p.art}`).join(' ');
+    erwarte(folge === 'claude:umsetzen codex:review gemini:zusatzreview claude:bewerten', folge);
+    erwarte(!ticket.labels.has('bedienbarkeit'), 'Label bedienbarkeit bleibt stehen');
+    const bewerten = protokoll.find((p) => p.art === 'bewerten').auftrag;
+    erwarte(/codex und gemini/.test(bewerten) && /bedienbarkeit/.test(bewerten), bewerten);
+  });
+
+  await pruefe('Codex-Review 5/3 (sim-bwm): Vorprüfung schlägt fehl -> keine Kontingentabfrage (kein Mini-Aufruf)', async () => {
+    let abfragen = 0;
+    const { io, protokoll } = attrappe({ claude: umsetzerFertig }, {
+      vorpruefung: async () => 'Stand nicht prüfbar (Remote forgejo)',
+      kontingent: async () => { abfragen += 1; return { fuenfStundenFrei: 80, wocheFrei: 80 }; }
+    });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(abfragen === 0 && protokoll.length === 0, `${abfragen} Kontingentabfragen, ${protokoll.length} Aufrufe`);
+  });
+
+  await pruefe('Sperre: aus einem Agenten heraus (ORCHESTRATE_LAUF gesetzt) bricht das Skript ab', () => {
+    const r = spawnSync('node', [path.join(PROJEKT_ROOT, 'tools', 'orchestrate.js'), 'sim-x', '--umsetzer', 'claude'], { env: { ...process.env, ORCHESTRATE_LAUF: '1' }, encoding: 'utf8' });
+    erwarte(r.status === 2 && /Nur der Mensch/.test(r.stderr), `Status ${r.status}: ${r.stderr}`);
+  });
+
+  if (!alleBestanden) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,279 @@
+// Ablauf des Orchestrate-Skripts: führt ein Ticket durch Umsetzung, Review und
+// Bewertung und hält an den festen Stopps für den Menschen an. Der Kern enthält
+// nichts Projektspezifisches. Beads, Agenten, Kontingent und Terminal kommen
+// als Adapter von außen (siehe tools/orchestrate.js), damit sich der Ablauf mit
+// Attrappen testen lässt.
+
+function auftragUmsetzen(ctx) {
+  const teile = [
+    `Du arbeitest als ${ctx.umsetzer} am Ticket ${ctx.ticket} nach ${ctx.cfg.regelDatei} (Abschnitte "Rollen" und "Ablauf").`,
+    `Lies das Ticket mit allen Kommentaren (bd show ${ctx.ticket}, bd comments ${ctx.ticket}) und bringe es so weit voran, wie es die Regeln vorsehen.`,
+    ctx.trotzRolle
+      ? `Der Mensch hat dich ausdrücklich für dieses Ticket eingesetzt, auch wenn es laut Rollen nicht zu dir gehört (Grund: ${ctx.trotzRolle}). Lehne es nicht ab. Bedenken darfst du als Kommentar festhalten.`
+      : `Prüfe zuerst anhand der Rollen, ob das Ticket zu dir gehört. Gehört es klar zur anderen Rolle: nichts ändern, Begründung als Kommentar, Label ${ctx.cfg.labels.falscherAgent} setzen und aufhören.`,
+    `Hast du eine offene Frage (Fach-, Norm- oder Gestaltungsfrage, Unklarheit): Frage als Kommentar ans Ticket, Label ${ctx.cfg.labels.frage} setzen und aufhören, statt etwas anzunehmen.`,
+    ...labelHinweise(ctx),
+    `Wenn die Umsetzung fertig und der Test grün ist: Kommentar mit Dateiverweisen und Label ${ctx.cfg.labels.review} setzen.`,
+    'Nicht committen, nicht pushen, kein Ticket schließen.'
+  ];
+  return teile.join('\n');
+}
+
+function labelHinweise(ctx) {
+  return Object.entries(ctx.cfg.zusatzReviewLabels ?? {})
+    .filter(([, z]) => z.reviewer !== ctx.umsetzer)
+    .map(([label, z]) => `Wenn ${z.wann}: Label ${label} setzen, dann prüft ${z.reviewer} zusätzlich.`);
+}
+
+function auftragBewerten(ctx, reviewer = [ctx.cfg.reviewer]) {
+  const von = reviewer.length > 1 ? `neue Reviews von ${reviewer.join(' und ')}` : `ein neues Review von ${reviewer[0]}`;
+  return [
+    `Am Ticket ${ctx.ticket} stehen ${von}. Lies und bewerte jedes davon (bd comments ${ctx.ticket}) nach ${ctx.cfg.regelDatei} ("Ablauf", Schritt 4).`,
+    'Setze Sinnvolles um, begründe den Rest in einem Kommentar am Ticket.',
+    `Ist danach ein weiteres Review nötig, setze das Label ${ctx.cfg.labels.review} wieder. Sonst schreibe in den Kommentar, dass das Ticket an den Menschen geht.`,
+    ...labelHinweise(ctx),
+    `Bei einer offenen Frage: Kommentar und Label ${ctx.cfg.labels.frage}, dann aufhören.`,
+    'Nicht committen, nicht pushen, kein Ticket schließen.'
+  ].join('\n');
+}
+
+function auftragAntwort(ctx) {
+  return [
+    `Der Mensch hat deine Frage am Ticket ${ctx.ticket} beantwortet (letzter Kommentar, bd comments ${ctx.ticket}).`,
+    `Arbeite damit weiter nach ${ctx.cfg.regelDatei}. Die übrigen Regeln gelten unverändert: bei neuer Frage Label ${ctx.cfg.labels.frage}, wenn fertig Label ${ctx.cfg.labels.review}.`,
+    ...labelHinweise(ctx),
+    'Nicht committen, nicht pushen, kein Ticket schließen.'
+  ].join('\n');
+}
+
+function auftragReview(ctx, nummer) {
+  return [
+    `Review ${nummer} für Ticket ${ctx.ticket} nach ${ctx.cfg.regelDatei} ("Ablauf", Schritt 3).`,
+    `Lies das Ticket (bd show ${ctx.ticket}, bd comments ${ctx.ticket}) und den noch nicht committeten Stand (git status, git diff).`,
+    'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads.',
+    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.'
+  ].join('\n');
+}
+
+function auftragZusatzReview(ctx, zusatz) {
+  const anlass = zusatz.label
+    ? `${ctx.umsetzer} hat es umgesetzt und mit dem Label ${zusatz.label} markiert, weil ${ctx.cfg.zusatzReviewLabels[zusatz.label].wann}.`
+    : `${ctx.umsetzer} hat es trotz Rollenbeschreibung umgesetzt, das Ticket gehört eigentlich zu deiner Rolle.`;
+  return [
+    `Zusatz-Review für Ticket ${ctx.ticket}: ${anlass}`,
+    `Prüfe den noch nicht committeten Stand (git status, git diff) aus Sicht deiner Rolle nach ${ctx.cfg.regelDatei} ("Rollen", "Review-Aufteilung").`,
+    'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads.',
+    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.'
+  ].join('\n');
+}
+
+// Letzter Kommentar, wahlweise ohne die Vermerke des Skripts selbst.
+function letzterKommentar(kommentare, ohne = null) {
+  const liste = ohne ? kommentare.filter((k) => k.author !== ohne) : kommentare;
+  return liste.length ? liste[liste.length - 1] : null;
+}
+
+// Alle Reviews am Ticket, auch von Hand gemachte: die Rückfrage nach
+// reviewsBisRueckfrage gilt je Ticket, nicht je Lauf des Skripts.
+function anzahlReviews(kommentare, reviewer) {
+  return kommentare.filter((k) => k.author === reviewer).length;
+}
+
+function kurz(text, zeilen = 4) {
+  const alle = String(text ?? '').trim().split('\n').filter((z) => z.trim());
+  const auszug = alle.slice(0, zeilen).map((z) => `    ${z}`);
+  if (alle.length > zeilen) auszug.push('    …');
+  return auszug.join('\n');
+}
+
+// Führt einen Lauf aus. Liefert { grund, verbrauch } zurück.
+// io: { beads, fuehreAus(agentName, art, auftrag, sitzung), kontingent(agentName),
+//       vorpruefung(agentName) -> Grund zum Anhalten oder null, testRot(),
+//       frage(text), bestaetige(text), melde(text), stopGewuenscht(),
+//       ladeZustand(), speichereZustand(z), jetzt() }
+async function lauf(optionen, io) {
+  const { ticket, cfg, einSchritt = false } = optionen;
+  // --neu verwirft den gemerkten Zustand ganz (Sitzungen, Umsetzer, letzter
+  // Schritt). Ablehnungen gelten nur innerhalb eines Laufs: Startet der Mensch
+  // neu, hat er neu entschieden.
+  const zustand = optionen.neu ? {} : io.ladeZustand();
+  delete zustand.reviewBasis;
+  zustand.sitzungen ??= {};
+  zustand.abgelehnt = [];
+  let umsetzer = optionen.umsetzer;
+  if (zustand.umsetzer && zustand.umsetzer !== umsetzer) {
+    const wechseln = await io.bestaetige(`Zuletzt war ${zustand.umsetzer} Umsetzer an ${ticket}. Zu ${umsetzer} wechseln? (Nein = mit ${zustand.umsetzer} weiter)`);
+    if (!wechseln) umsetzer = zustand.umsetzer;
+  }
+  zustand.umsetzer = umsetzer;
+  if (optionen.trotzRolle) zustand.trotzRolle = { umsetzer, grund: optionen.trotzRolle };
+  const trotzRolle = () => (zustand.trotzRolle?.umsetzer === umsetzer ? zustand.trotzRolle.grund : null);
+  const verbrauch = {};
+  let schritte = 0;
+
+  const ctx = () => ({ ticket, cfg, umsetzer, trotzRolle: trotzRolle() });
+
+  // Erst die Vorprüfung, dann das Kontingent: Die Kontingentabfrage kann
+  // selbst ein Modellaufruf sein (Claude), der bei einem Stopp unnötig wäre.
+  async function schritt(agentName, art, auftrag, sitzung) {
+    const vor = io.vorpruefung ? await io.vorpruefung(agentName) : null;
+    if (vor) return { stopp: `${agentName} nicht gestartet: ${vor}` };
+    const k = await io.kontingent(agentName);
+    if (k) {
+      io.melde(`    Kontingent ${agentName}: 5 Std. ${k.fuenfStundenFrei ?? '?'} % frei, Woche ${k.wocheFrei ?? '?'} % frei`);
+      const knapp = [k.fuenfStundenFrei, k.wocheFrei].some((w) => w !== null && w !== undefined && w < cfg.kontingentSchwelleProzent);
+      if (knapp) return { stopp: `Kontingent von ${agentName} unter ${cfg.kontingentSchwelleProzent} %` };
+    }
+    schritte += 1;
+    const e = await io.fuehreAus(agentName, art, auftrag, sitzung);
+    verbrauch[agentName] = verbrauch[agentName] ?? { schritte: 0, tokens: 0 };
+    verbrauch[agentName].schritte += 1;
+    verbrauch[agentName].tokens += e.tokens ?? 0;
+    if (e.ausserhalbAbo) return { stopp: `${agentName} verbraucht außerhalb des Abos` };
+    if (e.verstoss) return { stopp: `Verstoß durch ${agentName}: ${e.verstoss}. Bitte prüfen, bevor es weitergeht` };
+    if (e.abgebrochen) return { stopp: 'Schritt abgebrochen (Ctrl+C)' };
+    if (e.zeitUeberschritten) return { stopp: `${agentName} hat die Zeitgrenze überschritten` };
+    if (e.code !== 0) return { stopp: `${agentName} ist mit Code ${e.code} beendet (siehe Log)` };
+    return { e };
+  }
+
+  // Zusatz-Review nach dem Codex-Review (AGENTS.md: Bedienbarkeits-Review
+  // durch Gemini), entweder weil trotz Rolle umgesetzt wurde oder weil der
+  // Umsetzer ein Label aus zusatzReviewLabels gesetzt hat.
+  function zusatzFuer(labels) {
+    const gesetzt = Object.entries(cfg.zusatzReviewLabels ?? {}).filter(([label, z]) => labels.has(label) && z.reviewer !== umsetzer);
+    const beiTrotzRolle = trotzRolle() ? cfg.zusatzReviewBeiTrotzRolle?.[umsetzer] : null;
+    const reviewer = beiTrotzRolle ?? gesetzt[0]?.[1].reviewer;
+    if (!reviewer) return null;
+    const passend = gesetzt.filter(([, z]) => z.reviewer === reviewer).map(([label]) => label);
+    return { reviewer, label: beiTrotzRolle ? null : passend[0], entfernen: passend };
+  }
+
+  // Steht als 'zusatz-offen' im Zustand, bis es geschrieben ist, damit ein
+  // Neustart es nachholt statt es zu überspringen. Ein auslösendes Label wird
+  // danach entfernt; der Umsetzer setzt es neu, wenn wieder nötig.
+  async function zusatzReview() {
+    const zusatz = zustand.zusatz;
+    const z = await schritt(zusatz.reviewer, 'zusatzreview', auftragZusatzReview(ctx(), zusatz), null);
+    if (z.stopp) return z.stopp;
+    const ztext = String(z.e.letzteNachricht ?? '').trim();
+    if (!ztext) return `${zusatz.reviewer} hat kein Zusatz-Review ausgegeben`;
+    io.beads.kommentiere(ticket, ztext, zusatz.reviewer);
+    for (const label of zusatz.entfernen ?? []) io.beads.labelEntfernen(ticket, label, cfg.skriptKennung);
+    io.melde(`    ${zusatz.reviewer}:\n${kurz(ztext)}`);
+    zustand.letzter = 'review';
+    zustand.reviewer = [cfg.reviewer, zusatz.reviewer];
+    delete zustand.zusatz;
+    return null;
+  }
+
+  // Nach einem Schritt des Umsetzers: Hat er eine Frage gestellt, steht
+  // 'antwort-offen' im Zustand. So setzt ein Neustart ihn nach der Antwort
+  // fort, auch wenn der Mensch direkt in Beads geantwortet und das Label
+  // entfernt hat.
+  function nachUmsetzer(art) {
+    const gefragt = io.beads.zeige(ticket).labels.includes(cfg.labels.frage);
+    zustand.letzter = gefragt ? 'antwort-offen' : art;
+  }
+
+  const ende = (grund) => {
+    io.speichereZustand(zustand);
+    return { grund, verbrauch };
+  };
+
+  if (optionen.trotzRolle) {
+    // Bewusstes Überschreiben löst eine frühere Ablehnung auf.
+    const abgelehnt = io.beads.zeige(ticket).labels.includes(cfg.labels.falscherAgent);
+    if (abgelehnt) io.beads.labelEntfernen(ticket, cfg.labels.falscherAgent, cfg.skriptKennung);
+    io.beads.kommentiere(ticket, `Orchestrate-Skript: Der Mensch setzt ${umsetzer} trotz Rollenbeschreibung als Umsetzer ein. Grund: ${optionen.trotzRolle}${abgelehnt ? ' (frühere Ablehnung damit aufgehoben)' : ''}`, cfg.skriptKennung);
+  }
+
+  for (;;) {
+    if (io.stopGewuenscht()) return ende('angehalten auf Wunsch (Ctrl+C)');
+    if (schritte >= cfg.maxSchritte) return ende(`höchstens ${cfg.maxSchritte} Schritte pro Lauf erreicht`);
+
+    const t = io.beads.zeige(ticket);
+    if (t.status === 'closed') return ende('Ticket ist geschlossen');
+    const labels = new Set(t.labels);
+    const kommentare = io.beads.kommentare(ticket);
+
+    if (labels.has(cfg.labels.frage)) {
+      if (!cfg.menschKennung) return ende('offene Frage, aber keine Kennung für den Menschen gesetzt (ORCHESTRATE_MENSCH)');
+      zustand.letzter = 'antwort-offen';
+      io.speichereZustand(zustand);
+      const letzter = letzterKommentar(kommentare, cfg.skriptKennung);
+      const antwort = await io.frage(`? Frage am Ticket ${ticket}${letzter ? ` von ${letzter.author}` : ''}:\n${kurz(letzter?.text, 20)}`);
+      if (!antwort) return ende('offene Frage wartet auf Antwort');
+      io.beads.kommentiere(ticket, antwort, cfg.menschKennung);
+      io.beads.labelEntfernen(ticket, cfg.labels.frage, cfg.menschKennung);
+      continue;
+    } else if (zustand.letzter === 'antwort-offen') {
+      const r = await schritt(umsetzer, 'antwort', auftragAntwort(ctx()), zustand.sitzungen[umsetzer]);
+      if (r.stopp) return ende(r.stopp);
+      if (r.e.sitzung) zustand.sitzungen[umsetzer] = r.e.sitzung;
+      nachUmsetzer('umsetzen');
+    } else if (labels.has(cfg.labels.falscherAgent)) {
+      const letzter = letzterKommentar(kommentare, cfg.skriptKennung);
+      io.melde(`! ${umsetzer} lehnt ${ticket} ab:\n${kurz(letzter?.text)}`);
+      zustand.abgelehnt.push(umsetzer);
+      zustand.letzter = null;
+      const andere = Object.keys(cfg.agenten).filter((a) => cfg.agenten[a].rolle === 'umsetzer' && !zustand.abgelehnt.includes(a));
+      if (andere.length === 0) return ende('alle Umsetzer haben abgelehnt, Ticket bitte klären');
+      if (!(await io.bestaetige(`Mit ${andere[0]} als Umsetzer neu starten?`))) return ende(`${umsetzer} hat abgelehnt`);
+      io.beads.labelEntfernen(ticket, cfg.labels.falscherAgent, cfg.skriptKennung);
+      umsetzer = andere[0];
+      zustand.umsetzer = umsetzer;
+      zustand.letzter = null;
+      continue;
+    } else if (labels.has(cfg.labels.review)) {
+      const anzahl = anzahlReviews(kommentare, cfg.reviewer);
+      // Ab reviewsBisRueckfrage entscheidet der Mensch vor jedem weiteren
+      // Review, ob es sich noch lohnt (kein festes Ende).
+      if (anzahl >= cfg.reviewsBisRueckfrage) {
+        const letztesReview = [...kommentare].reverse().find((k) => k.author === cfg.reviewer);
+        io.melde(`${anzahl} Reviews erreicht. Letztes Review von ${cfg.reviewer}:\n${kurz(letztesReview?.text, 8)}`);
+        if (!(await io.bestaetige('Lohnt sich ein weiteres Review?'))) {
+          return ende(`wartet auf den Menschen: nach ${anzahl} Reviews kein weiteres gewünscht`);
+        }
+      }
+      if (io.testRot && io.testRot()) return ende('Test ist rot, kein Review gestartet');
+      const r = await schritt(cfg.reviewer, 'review', auftragReview(ctx(), anzahl + 1), null);
+      if (r.stopp) return ende(r.stopp);
+      const text = String(r.e.letzteNachricht ?? '').trim();
+      if (!text) return ende(`${cfg.reviewer} hat kein Review ausgegeben`);
+      io.beads.kommentiere(ticket, text, cfg.reviewer);
+      const zusatz = zusatzFuer(labels);
+      if (zusatz) zustand.zusatz = zusatz;
+      zustand.letzter = zusatz ? 'zusatz-offen' : 'review';
+      zustand.reviewer = [cfg.reviewer];
+      io.speichereZustand(zustand);
+      io.beads.labelEntfernen(ticket, cfg.labels.review, cfg.skriptKennung);
+      io.melde(`    ${cfg.reviewer}:\n${kurz(text)}`);
+    } else if (zustand.letzter === 'zusatz-offen') {
+      const stopp = await zusatzReview();
+      if (stopp) return ende(stopp);
+    } else if (!zustand.letzter) {
+      const r = await schritt(umsetzer, 'umsetzen', auftragUmsetzen(ctx()), zustand.sitzungen[umsetzer]);
+      if (r.stopp) return ende(r.stopp);
+      if (r.e.sitzung) zustand.sitzungen[umsetzer] = r.e.sitzung;
+      nachUmsetzer('umsetzen');
+    } else if (zustand.letzter === 'review') {
+      const r = await schritt(umsetzer, 'bewerten', auftragBewerten(ctx(), zustand.reviewer), zustand.sitzungen[umsetzer]);
+      if (r.stopp) return ende(r.stopp);
+      if (r.e.sitzung) zustand.sitzungen[umsetzer] = r.e.sitzung;
+      nachUmsetzer('bewerten');
+    } else {
+      zustand.letzter = null;
+      return ende(anzahlReviews(kommentare, cfg.reviewer) > 0
+        ? 'wartet auf den Menschen (Commit-Freigabe, Schließen)'
+        : 'Umsetzer hat ohne Review-Label aufgehört, bitte Ticket ansehen');
+    }
+
+    io.speichereZustand(zustand);
+    const neu = letzterKommentar(io.beads.kommentare(ticket));
+    if (neu && neu.author !== cfg.reviewer) io.melde(`    ${neu.author}:\n${kurz(neu.text)}`);
+    if (einSchritt && !(await io.bestaetige('Weiter mit dem nächsten Schritt?'))) return ende('angehalten nach einem Schritt');
+  }
+}
+
+module.exports = { lauf, anzahlReviews, kurz, auftragUmsetzen, auftragReview, auftragZusatzReview };

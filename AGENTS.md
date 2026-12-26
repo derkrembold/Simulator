@@ -126,7 +126,8 @@ Seit dem 01.12.2026 liegt das Simulator-Repo an zwei Stellen:
    ändert keinen Code und legt keine eigenen Tickets an.
    - **Review-Aufteilung:** Das Code-Review liegt immer bei Codex, egal wer umgesetzt hat. Setzt
      Claude um und betrifft es Bedienung oder Darstellung, macht Gemini zusätzlich ein
-     Bedienbarkeits-Review, ebenfalls als Kommentar ans Ticket.
+     Bedienbarkeits-Review, ebenfalls als Kommentar ans Ticket. Claude setzt dafür zusammen mit
+     `review` das Label `bedienbarkeit`.
 4. **Der Umsetzer** liest die Review-Kommentare und bewertet sie kritisch. Was sinnvoll ist,
    setzt er um. Was er nicht umsetzt, begründet er in einem Kommentar am Ticket. Danach geht
    das Ticket zum Menschen.
@@ -138,6 +139,35 @@ Seit dem 01.12.2026 liegt das Simulator-Repo an zwei Stellen:
    - Der Umsetzer schreibt die Entscheidung mit Begründung in den Kommentar am Ticket.
 5. Der **Mensch** schließt das Ticket (`bd close <id>`). Claude oder Gemini schließen ein Ticket
    nur, wenn der Mensch es ausdrücklich sagt, und fragen sonst immer vorher nach.
+
+### Stopps für den Menschen
+
+Diese Regeln gelten beim Arbeiten von Hand und im Orchestrate-Skript gleich. Das Skript liest nur
+die Labels.
+
+- **Offene Frage:** Taucht eine Fach-, Norm- oder Gestaltungsfrage oder eine Unklarheit auf,
+  nichts annehmen. Frage als Kommentar ans Ticket, Label `frage` setzen und den Schritt beenden.
+  Der Mensch antwortet am Ticket und entfernt das Label.
+- **Falscher Agent:** Bevor der Umsetzer ein Ticket übernimmt, prüft er anhand der „Rollen“, ob
+  es zu ihm gehört. Gehört es klar zur anderen Rolle: nichts ändern, Begründung als Kommentar,
+  Label `falscher-agent` setzen und aufhören. Gemischte Tickets werden nicht abgelehnt (ein
+  Owner je Ticket). Bei bloßer Unsicherheit gilt „Offene Frage“. Lehnt auch der zweite Umsetzer
+  ab, entscheidet der Mensch.
+- **Überschreiben:** Der Mensch kann einen Agenten ausdrücklich trotz Rolle einsetzen (z.B. wenn
+  der zuständige sein Limit erreicht hat). Der Agent lehnt dann nicht ab, darf aber Bedenken als
+  Kommentar festhalten. Setzt Claude so ein Oberflächen-Ticket um, macht Gemini zusätzlich das
+  Bedienbarkeits-Review.
+- **Nach 3 Reviews** besprechen Umsetzer und Mensch, ob sich ein weiteres Review lohnt. Das
+  ist kein festes Ende, der Mensch entscheidet.
+
+### Orchestrate-Skript
+
+`node tools/orchestrate.js <ticket> --umsetzer claude|gemini` führt ein Ticket durch die Schritte
+2 bis 4 (Konfiguration: `orchestrate.config.json`, Index:
+`.claude/skills/entwickler-werkzeuge/SKILL.md`). Nur der Mensch startet es. Ein Agent ruft es
+nie auf, das Skript bricht dann auch selbst ab. Codex läuft darin nur lesend; sein Review
+schreibt das Skript unter der Kennung `codex` ans Ticket. Commit und Schließen bleiben beim
+Menschen; im Lauf sperren Wächter `git commit/push` und `bd close` auch technisch.
 
 ## Regeln
 

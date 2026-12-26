@@ -226,3 +226,24 @@ node tools/referenzbilder.js --vergleich /tmp/abnahme      # dazu <name>_vorher.
 Geänderte Referenzbilder vor dem Commit dem Menschen mit den Vergleichsbildern zeigen (AGENTS.md,
 Projektregeln "Referenzbilder des Schaltkastens"). Details: `docs/ARCHITEKTUR.md`, Abschnitt
 `tools/referenzbilder.js`.
+
+### `tools/orchestrate.js`
+
+Orchestrate-Skript für die Agenten (sim-05a): führt ein Ticket mit den CLIs `claude`, `agy` (Gemini)
+und `codex` durch Umsetzung, Review und Bewertung und hält an den Stopps aus `AGENTS.md`
+(„Stopps für den Menschen“) an. **Nur der Mensch startet es, nie ein Agent.** Läuft nur über
+die Abos (prüft die Anmeldung, entfernt API-Keys aus der Umgebung) und zeigt Restkontingent und
+Tokens. Projektwerte stehen in `orchestrate.config.json`, der allgemeine Kern in
+`tools/orchestrate/`. Logs, Zustand und Verbrauch liegen unter `~/.cache/orchestrate/simulator/`.
+
+```
+ORCHESTRATE_MENSCH=<kennung> node tools/orchestrate.js sim-xyz --umsetzer claude
+node tools/orchestrate.js sim-xyz --umsetzer gemini --trotz-rolle "Claude-Limit erreicht"
+node tools/orchestrate.js sim-xyz --umsetzer claude --ein-schritt     # nach jedem Schritt nachfragen
+node tools/orchestrate.js sim-xyz --umsetzer claude --ausfuehrlich    # Ausgabe der Agenten live
+node tools/orchestrate.js sim-xyz --umsetzer claude --neu             # gemerkten Zustand verwerfen
+```
+
+Im Lauf sperren Wächter (`tools/orchestrate/waechter.js`) `git commit/push` und `bd close` für
+alle Agenten. Ctrl+C einmal: nach dem laufenden Schritt anhalten. Zweimal: sofort abbrechen. Test ohne echte
+CLIs: `tests/visuell/test_orchestrate.js`.

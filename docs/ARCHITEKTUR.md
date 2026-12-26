@@ -5987,3 +5987,82 @@ jede gefundene Anlage ist gleich; eine Kopie von `demo_15` mit geändertem LS-Ne
 Abweichung in `bauteile.md` und `anlage.json` erkannt; eine ungültige Anforderung liefert die
 Prüfmeldungen. Wer `demo_erstellung.js` oder `generate_anlage.js` absichtlich ändert, erzeugt die
 betroffenen Anlagen danach neu (`node tools/demo_erstellung.js <name>`) und checkt sie mit ein.
+### `tools/orchestrate.js` (2026-12-26, sim-05a)
+
+Orchestrate-Skript für die Agenten. Ersetzt die zuerst geplante Umstellung auf Gas City (sim-n1i),
+die im Trockentest nicht anlief. Konzept und Entscheidungen: Kommentare in sim-05a (Punkte A
+bis I). Regeln für die Agenten: `AGENTS.md`, „Stopps für den Menschen“ und „Orchestrate-Skript“.
+
+Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
+
+- `tools/orchestrate/kern.js`: der Ablauf, ohne Projektbezug. Reihenfolge nur nach Labels und
+  einem gemerkten Zustand: kein Label und noch nichts gelaufen → Umsetzer; `review` → Test,
+  dann Codex (gezählt werden alle Kommentare von `codex` am Ticket, auch von Hand gemachte
+  Reviews; ab `reviewsBisRueckfrage` fragt das Skript vor jedem weiteren Review, ob es sich
+  lohnt); nach dem Review → Umsetzer bewertet in seiner fortgesetzten Sitzung; `frage` → Frage
+  im Terminal; `falscher-agent` → Rückfrage, ob der andere Umsetzer übernimmt. Alles von außen
+  (Beads, Agenten, Kontingent, Terminal) kommt als Adapter, deshalb testet
+  `tests/visuell/test_orchestrate.js` den Ablauf mit Attrappen ohne Tokens.
+- `tools/orchestrate/agenten.js`: Kommandozeilen der CLIs, Start in eigener Prozessgruppe (Ctrl+C
+  erreicht nur das Skript), Zeitgrenze, Auswertung von Sitzung, Tokens, Kontingent und
+  Nutzung außerhalb des Abos aus `claude -p --output-format stream-json`, `codex exec --json`
+  und `agy -p --output-format json` (das Format von agy ist nicht dokumentiert, die Auswertung
+  sucht deshalb tolerant nach den Feldern).
+- `tools/orchestrate/kontingent.js`: Abo-Prüfung (`claude auth status`, `codex login status`,
+  `agy usage`) und Restkontingent. Codex über `codex app-server` mit der Lese-Methode
+  `account/rateLimits/read`, agy über `agy usage`, beides ohne Modellaufruf. Claude meldet sein
+  Kontingent nur in einem Lauf (`rate_limit_event`); der letzte Wert wird gemerkt, älter als eine
+  Stunde → Mini-Aufruf mit Haiku.
+- `tools/orchestrate/beads.js`: `bd show/comments --json`, Kommentare und Labels unter der
+  jeweiligen Kennung.
+- `tools/orchestrate/waechter.js` (sim-bwm): Commit, Push und Schließen erzwingt das Skript selbst,
+  weil ohne Terminal niemand eine Rückfrage beantworten kann und agy keine Sperrliste kennt
+  (agy läuft deshalb mit `--mode auto`). Drei Ebenen:
+  1. Wächter `git` und `bd` in einem Ordner vorn im `PATH`. Sie bestimmen das Unterkommando
+     auf einer Kopie der Argumente (globale Optionen mit Wert wie `git -C`, `bd --actor`
+     werden übersprungen) und sperren `git commit/push/cherry-pick/revert/am`, `merge` und
+     `rebase` außer `--abort`, `tag` außer Auflisten (geprüft nur hinter dem Unterkommando), `bd close/reopen/delete`,
+     `bd update` mit Status `closed` (alle Schreibweisen) und `bd dolt push`. Alles andere geht
+     unverändert an das echte Programm.
+  2. `core.hooksPath` per `GIT_CONFIG_*` mit `pre-commit`/`pre-push`, die bei gesetztem
+     `ORCHESTRATE_LAUF` abbrechen und sonst an die Hooks des Repos weiterreichen.
+  3. Nach jedem Schritt vergleicht das Skript den aktuellen Commit, die lokalen Tags, die
+     Stände aller eingetragenen Ziele beim Server (Fetch-URL und alle Push-URLs je Remote,
+     also z.B. GitHub und Forgejo; `git ls-remote`, ein `git fetch` löst deshalb keinen Alarm
+     aus) und den Ticketstatus mit dem Stand davor (`pruefeVerstoss`). Bei einer Änderung hält
+     es an. Lässt sich ein Stand schon vor dem Schritt nicht abfragen (z.B. Forgejo außerhalb
+     des internen Netzes nicht erreichbar), startet der Agent gar nicht; diese Vorprüfung
+     läuft vor der Kontingentabfrage, damit dann auch kein Claude-Mini-Aufruf Tokens kostet.
+  Schutzgrenze (vom Menschen am 2026-12-26 so angenommen): Ebene 1 und 2 sperren die normalen
+  Wege. Mit vollem Programmpfad plus `--no-verify` bzw. vollem `bd`-Pfad lassen sie sich
+  umgehen. Ebene 3 erkennt danach Commits, Tags, Pushes zu eingetragenen Zielen und ein
+  geschlossenes Ticket, verhindert sie aber nicht (ein Push ist dann schon draußen). Nicht
+  erkannt wird ein Push an eine URL, die nicht als Remote eingetragen ist. Ganz ausschließen
+  ließe sich das nur mit einer abgeschotteten Umgebung ohne Push-Rechte.
+- Abo-Prüfung (sim-05a, zweites Review): nach `git pull` und vor jedem Agenten-Aufruf, auch vor
+  dem Mini-Aufruf. Claude: keine Einstellungsdatei (Nutzer, Projekt, lokal, verwaltet) mit
+  `apiKeyHelper` oder `env`-Einträgen für API-Key, Token, Basis-URL oder andere Anbieter, dann
+  `claude auth status` im Projektordner, im Lauf zusätzlich `apiKeySource` = `none`. Codex:
+  jeder Aufruf (`exec`, `login status`, `app-server`) bekommt
+  `-c model_provider="openai" -c forced_login_method="chatgpt"`. Diese Vorgaben gelten vor
+  jeder `config.toml` (Nutzer oder Projekt). Dazu `codex login status` mit Exit-Code 0 und
+  „Logged in using ChatGPT“. Der Claude-Mini-Aufruf läuft im Projektordner und bricht bei
+  Abrechnung außerhalb des Abos ab.
+- `orchestrate.config.json`: Agenten mit Rolle, CLI, Modell und Rechten, Labels, Grenzen, Test-
+  befehl, Befehle vor und nach einem Lauf, Log-Ordner.
+
+Gemerkter Zustand je Ticket (unter `~/.cache/orchestrate/simulator/zustand/`): aktiver Umsetzer
+(weicht `--umsetzer` davon ab, fragt das Skript), Sitzungen, letzter Schritt (auch ein noch
+offenes Zusatz-Review oder eine ausstehende Antwort auf eine Frage, damit ein Neustart den
+Umsetzer auch dann fortsetzt, wenn der Mensch direkt in Beads geantwortet hat) und ein
+Überschreiben per `--trotz-rolle`. Ablehnungen gelten nur
+innerhalb eines Laufs; `--trotz-rolle` hebt eine frühere Ablehnung (`falscher-agent`) auf.
+`--neu` verwirft alles. Nach Codex prüft zusätzlich ein zweiter Agent nur lesend (Modus plan),
+wenn trotz Rolle umgesetzt wurde (`zusatzReviewBeiTrotzRolle`) oder der Umsetzer ein Label aus
+`zusatzReviewLabels` gesetzt hat. Beim Simulator ist das Gemini bei Claude: das
+Bedienbarkeits-Review aus `AGENTS.md`, ausgelöst durch das Label `bedienbarkeit`, das der
+Umsetzungsauftrag erklärt und das Skript nach dem Zusatz-Review wieder entfernt.
+
+Codex läuft mit `--sandbox read-only` und kann deshalb auch nicht in `.beads/` schreiben. Er gibt
+sein Review als letzte Nachricht aus (`-o`), das Skript schreibt sie unter der Kennung `codex`
+ans Ticket und entfernt das Label `review`.

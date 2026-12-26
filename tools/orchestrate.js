@@ -15,10 +15,10 @@ const path = require('path');
 const readline = require('readline');
 const { spawnSync } = require('child_process');
 const { erstelleBeads } = require('./orchestrate/beads.js');
-const { umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus } = require('./orchestrate/agenten.js');
+const { umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, pruefeLeseRollen } = require('./orchestrate/agenten.js');
 const { aboFehler, erstelleKontingent } = require('./orchestrate/kontingent.js');
 const { lauf } = require('./orchestrate/kern.js');
-const { fuehreBefehleAus } = require('./orchestrate/befehle.js');
+const { fuehreBefehleAus, arbeitsstandText } = require('./orchestrate/befehle.js');
 const { richteWaechterEin, stand, pruefeVerstoss } = require('./orchestrate/waechter.js');
 
 const SPERRE = 'ORCHESTRATE_LAUF';
@@ -145,6 +145,8 @@ async function main() {
       return (await frageTerminal(`${text}\nAntwort (leer = später): `)) || null;
     },
     bestaetige: async (text) => /^j/i.test((await frageTerminal(`${text} [j/N] `)) ?? ''),
+    // Arbeitsstand für die Reviewer, die weder git noch bd aufrufen.
+    arbeitsstand: () => arbeitsstandText(cwd, env),
     // Vor jedem Schritt: Abo und Ausgangsstand. Lässt sich der Stand nicht
     // abfragen, startet kein Agent, denn ein Verstoß wäre danach nicht erkennbar.
     vorpruefung(name) {
@@ -155,12 +157,12 @@ async function main() {
     async fuehreAus(name, art, auftrag, sitzung) {
       const agent = cfg.agenten[name];
       const nachricht = path.join(logOrdner, `${lauf_id}-${art}-${name}.letzte.txt`);
-      const nurLesen = art === 'zusatzreview';
-      const { befehl, args } = baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei: nachricht, nurLesen });
+      const nurLesen = art === 'review' || art === 'zusatzreview';
+      const { befehl, args, eingabe } = baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei: nachricht, nurLesen });
       const start = Date.now();
       console.log(`[${uhrzeit()}] ${name}: ${art} …`);
       laufend = starteProzess({
-        befehl, args, cwd, env: agentEnv(name),
+        befehl, args, eingabe, cwd, env: agentEnv(name),
         zeitgrenzeMs: cfg.zeitgrenzeMinuten * 60000,
         logDatei: path.join(logOrdner, `${lauf_id}-${art}-${name}.log`),
         live: arg.ausfuehrlich
@@ -178,6 +180,9 @@ async function main() {
       return e;
     }
   };
+
+  const rollenFehler = pruefeLeseRollen(cfg);
+  if (rollenFehler.length) throw new Error(`Konfiguration: ${rollenFehler.join('; ')}`);
 
   let ergebnis;
   try {

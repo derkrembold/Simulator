@@ -46,9 +46,7 @@ function auftragAntwort(ctx) {
   ].join('\n');
 }
 
-// Ticket mit Beschreibung und allen Kommentaren für die Reviewer. Sie laufen
-// nur lesend und kommen an Beads nicht heran (Codex: Sperre der Datenbank in
-// der Sandbox), deshalb gibt das Skript ihnen den Stand mit.
+// Ticket mit Beschreibung und allen Kommentaren für die Reviewer.
 function ticketText(ticket, kommentare) {
   return [
     `--- Ticket ${ticket.id}: ${ticket.titel ?? ''} (Status ${ticket.status}, Labels: ${(ticket.labels ?? []).join(', ') || 'keine'})`,
@@ -58,30 +56,36 @@ function ticketText(ticket, kommentare) {
   ].join('\n');
 }
 
-function auftragReview(ctx, nummer) {
+// Ein Weg für alle Reviewer, gleich welche CLI: Das Skript gibt Ticket und
+// Arbeitsstand im Auftrag mit, der Reviewer liest nur Dateien und antwortet
+// mit dem Review-Text, das Skript schreibt ihn ans Ticket. Wie das Nur-Lesen
+// erzwungen wird, entscheidet allein der Adapter der CLI (agenten.js).
+function auftragLesend(ctx, kopf) {
   return [
-    `Review ${nummer} für Ticket ${ctx.ticket} nach ${ctx.cfg.regelDatei} ("Ablauf", Schritt 3).`,
-    'Das Ticket mit allen Kommentaren steht unten, bd brauchst du nicht. Lies den noch nicht committeten Stand (git status, git diff) und die betroffenen Dateien.',
-    'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads.',
+    ...kopf,
+    'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads. Ticket, Kommentare und der noch nicht committete Stand (git status, Übersicht, Diff) stehen unten; bd und git brauchst du nicht. Weitere Dateien liest und durchsuchst du mit den Lese-Werkzeugen, die deine Umgebung bietet.',
     'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.',
-    ctx.ticketText
+    ctx.ticketText,
+    ctx.arbeitsstand ?? ''
   ].join('\n');
+}
+
+function auftragReview(ctx, nummer) {
+  return auftragLesend(ctx, [
+    `Review ${nummer} für Ticket ${ctx.ticket} nach ${ctx.cfg.regelDatei} ("Ablauf", Schritt 3).`
+  ]);
 }
 
 function auftragZusatzReview(ctx, zusatz) {
   const anlass = zusatz.label
     ? `${ctx.umsetzer} hat es umgesetzt und mit dem Label ${zusatz.label} markiert, weil ${ctx.cfg.zusatzReviewLabels[zusatz.label].wann}.`
     : `${ctx.umsetzer} hat es trotz Rollenbeschreibung umgesetzt, das Ticket gehört eigentlich zu deiner Rolle.`;
-  return [
+  return auftragLesend(ctx, [
     `Zusatz-Review für Ticket ${ctx.ticket}: ${anlass}`,
-    `Prüfe den noch nicht committeten Stand (git status, git diff) aus Sicht deiner Rolle nach ${ctx.cfg.regelDatei} ("Rollen", "Review-Aufteilung"). Das Ticket mit allen Kommentaren steht unten, bd brauchst du nicht.`,
-    'Du arbeitest nur lesend: Ändere keine Dateien und schreibe nichts in Beads.',
-    'Gib als letzte Nachricht nur den Review-Text aus, auf Deutsch, mit Verweisen datei:zeile. Er wird so wie er ist als Kommentar ans Ticket geschrieben.',
-    ctx.ticketText
-  ].join('\n');
+    `Prüfe den Stand aus Sicht deiner Rolle nach ${ctx.cfg.regelDatei} ("Rollen", "Review-Aufteilung").`
+  ]);
 }
 
-// Letzter Kommentar, wahlweise ohne die Vermerke des Skripts selbst.
 function letzterKommentar(kommentare, ohne = null) {
   const liste = ohne ? kommentare.filter((k) => k.author !== ohne) : kommentare;
   return liste.length ? liste[liste.length - 1] : null;
@@ -103,6 +107,7 @@ function kurz(text, zeilen = 4) {
 // Führt einen Lauf aus. Liefert { grund, verbrauch } zurück.
 // io: { beads, fuehreAus(agentName, art, auftrag, sitzung), kontingent(agentName),
 //       vorpruefung(agentName) -> Grund zum Anhalten oder null, testRot(),
+//       arbeitsstand() -> git status, Übersicht und Diff als Text für Reviewer,
 //       frage(text), bestaetige(text), melde(text), stopGewuenscht(),
 //       ladeZustand(), speichereZustand(z), jetzt() }
 async function lauf(optionen, io) {
@@ -148,6 +153,7 @@ async function lauf(optionen, io) {
     if (e.abgebrochen) return { stopp: 'Schritt abgebrochen (Ctrl+C)' };
     if (e.zeitUeberschritten) return { stopp: `${agentName} hat die Zeitgrenze überschritten` };
     if (e.code !== 0) return { stopp: `${agentName} ist mit Code ${e.code} beendet (siehe Log)` };
+    if (e.fehlgeschlagen) return { stopp: `${agentName} meldet einen abgebrochenen Lauf: ${e.hinweis ?? 'ohne Grund'} (siehe Log)` };
     return { e };
   }
 
@@ -168,11 +174,13 @@ async function lauf(optionen, io) {
   // danach entfernt; der Umsetzer setzt es neu, wenn wieder nötig.
   async function zusatzReview() {
     const zusatz = zustand.zusatz;
-    const mitTicket = { ...ctx(), ticketText: ticketText(io.beads.zeige(ticket), io.beads.kommentare(ticket)) };
+    let stand;
+    try { stand = io.arbeitsstand?.(); } catch (err) { return err.message; }
+    const mitTicket = { ...ctx(), ticketText: ticketText(io.beads.zeige(ticket), io.beads.kommentare(ticket)), arbeitsstand: stand };
     const z = await schritt(zusatz.reviewer, 'zusatzreview', auftragZusatzReview(mitTicket, zusatz), null);
     if (z.stopp) return z.stopp;
     const ztext = String(z.e.letzteNachricht ?? '').trim();
-    if (!ztext) return `${zusatz.reviewer} hat kein Zusatz-Review ausgegeben`;
+    if (!ztext) return `${zusatz.reviewer} hat kein Zusatz-Review ausgegeben${z.e.hinweis ? ` (${z.e.hinweis})` : ''}`;
     io.beads.kommentiere(ticket, ztext, zusatz.reviewer);
     for (const label of zusatz.entfernen ?? []) io.beads.labelEntfernen(ticket, label, cfg.skriptKennung);
     io.melde(`    ${zusatz.reviewer}:\n${kurz(ztext)}`);
@@ -252,10 +260,12 @@ async function lauf(optionen, io) {
         }
       }
       if (io.testRot && io.testRot()) return ende('Test ist rot, kein Review gestartet');
-      const r = await schritt(cfg.reviewer, 'review', auftragReview({ ...ctx(), ticketText: ticketText(t, kommentare) }, anzahl + 1), null);
+      let stand;
+      try { stand = io.arbeitsstand?.(); } catch (err) { return ende(err.message); }
+      const r = await schritt(cfg.reviewer, 'review', auftragReview({ ...ctx(), ticketText: ticketText(t, kommentare), arbeitsstand: stand }, anzahl + 1), null);
       if (r.stopp) return ende(r.stopp);
       const text = String(r.e.letzteNachricht ?? '').trim();
-      if (!text) return ende(`${cfg.reviewer} hat kein Review ausgegeben`);
+      if (!text) return ende(`${cfg.reviewer} hat kein Review ausgegeben${r.e.hinweis ? ` (${r.e.hinweis})` : ''}`);
       io.beads.kommentiere(ticket, text, cfg.reviewer);
       const zusatz = zusatzFuer(labels);
       if (zusatz) zustand.zusatz = zusatz;

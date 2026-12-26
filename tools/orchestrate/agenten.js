@@ -22,9 +22,15 @@ function umgebungOhneApiKeys(env, zusatz = {}) {
 }
 
 // Startet einen Prozess und liefert ein Objekt mit `ergebnis` (Promise) und
-// `abbrechen()`. Die Ausgabe geht vollständig in `logDatei`.
-function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = false }) {
-  const kind = spawn(befehl, args, { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+// `abbrechen()`. Die Ausgabe geht vollständig in `logDatei`. `eingabe` geht
+// über stdin an den Prozess: Ein einzelnes Argument darf unter Linux höchstens
+// 128 KiB groß sein, ein Auftrag mit Diff kann größer werden.
+function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = false, eingabe = null }) {
+  const kind = spawn(befehl, args, { cwd, env, detached: true, stdio: [eingabe === null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
+  if (eingabe !== null) {
+    kind.stdin.on('error', () => { /* Prozess hat stdin vorzeitig geschlossen */ });
+    kind.stdin.end(eingabe);
+  }
   const log = logDatei ? fs.createWriteStream(logDatei, { flags: 'a' }) : null;
   let stdout = '';
   let zeitUeberschritten = false;
@@ -64,10 +70,32 @@ function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = 
   };
 }
 
-// Befehle, die ein Agent im Lese-Modus ausführen darf. agy lehnt ohne
-// Terminal jeden nicht freigegebenen Befehl ab; die Freigabe kommt per
-// --settings und gilt nur für diesen einen Aufruf.
-const LESE_BEFEHLE = ['git status', 'git diff', 'git log', 'git show'];
+// CLIs, deren Adapter Nur-Lesen erzwingen kann. Nur sie dürfen Reviewer oder
+// Zusatz-Reviewer sein. Shell-Befehle gibt es im Lese-Modus nicht: agy führt
+// trotz Freigabe nur bestimmter Befehle auch Umleitungen ('> datei') aus.
+//   claude: Modus plan, nur die Werkzeuge Read, Glob, Grep
+//   codex:  --sandbox read-only
+//   agy:    Modus plan ohne Befehlsfreigaben (eingebaute Lese-Werkzeuge)
+const NUR_LESEN = new Set(['claude', 'codex', 'agy']);
+
+// Prüft, ob alle Lese-Rollen der Konfiguration mit einer solchen CLI besetzt
+// sind. Liefert die Fehlermeldungen (leer = in Ordnung).
+function pruefeLeseRollen(cfg) {
+  const rollen = [
+    ['Reviewer', cfg.reviewer],
+    ...Object.values(cfg.zusatzReviewBeiTrotzRolle ?? {}).map((n) => ['Zusatz-Reviewer', n]),
+    ...Object.values(cfg.zusatzReviewLabels ?? {}).map((z) => ['Zusatz-Reviewer', z.reviewer])
+  ];
+  const fehler = [];
+  for (const [rolle, name] of rollen) {
+    const cli = cfg.agenten[name]?.cli;
+    if (!cli) fehler.push(`${rolle} ${name} ist kein bekannter Agent`);
+    else if (!NUR_LESEN.has(cli)) fehler.push(`${rolle} ${name}: CLI ${cli} kann Nur-Lesen nicht erzwingen`);
+  }
+  return [...new Set(fehler)];
+}
+
+const AGY_LESE_HINWEIS = 'Hinweis zur Umgebung: Shell-Befehle sind hier gesperrt, ein einziger Versuch bricht deinen Lauf ab. Lies und durchsuche Dateien nur mit deinen eingebauten Werkzeugen (view_file, grep_search, find_by_name, list_dir) und nur, soweit du es für die Bewertung brauchst.';
 
 // Baut die Kommandozeile je Agent. `sitzung` setzt eine frühere Sitzung fort
 // (nur Umsetzer). Codex läuft immer neu und nur lesend; `nurLesen` schaltet
@@ -78,11 +106,12 @@ function baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei, nurLe
   if (agent.cli === 'claude') {
     return {
       befehl: agent.befehl ?? 'claude',
+      eingabe: auftrag,
       args: [
-        '-p', auftrag,
+        '-p',
         '--output-format', 'stream-json', '--verbose',
         '--permission-mode', nurLesen ? 'plan' : 'acceptEdits',
-        '--allowedTools', ...(nurLesen ? ['Read', 'Glob', 'Grep', ...LESE_BEFEHLE.map((b) => `Bash(${b}:*)`)] : (agent.erlaubt ?? [])),
+        ...(nurLesen ? ['--tools', 'Read,Glob,Grep'] : ['--allowedTools', ...(agent.erlaubt ?? [])]),
         '--disallowedTools', ...(agent.gesperrt ?? []),
         ...modell,
         ...(sitzung ? ['--resume', sitzung] : [])
@@ -92,24 +121,28 @@ function baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei, nurLe
   if (agent.cli === 'codex') {
     return {
       befehl: agent.befehl ?? 'codex',
+      eingabe: auftrag,
       args: [
         'exec', ...CODEX_ABO, '--json', '--sandbox', 'read-only',
         ...(agent.modell ? ['-m', agent.modell] : []),
         ...(letzteNachrichtDatei ? ['-o', letzteNachrichtDatei] : []),
-        auftrag
+        '-'
       ]
     };
   }
   if (agent.cli === 'agy') {
+    // agy bricht im Lese-Modus beim ersten Shell-Befehl den ganzen Lauf ab.
+    const text = nurLesen ? `${AGY_LESE_HINWEIS}\n${auftrag}` : auftrag;
     return {
       befehl: agent.befehl ?? 'agy',
+      eingabe: `${JSON.stringify({ event: 'user', message: { role: 'user', content: text } })}\n`,
       args: [
-        '-p', auftrag,
-        '--output-format', 'json',
+        '--input-format', 'stream-json',
+        '--output-format', 'stream-json',
+        '--print', '',
         // auto: ohne Terminal kann niemand Rückfragen beantworten. Verbote
         // erzwingen die Wächter, nicht agy.
         '--mode', nurLesen ? 'plan' : 'auto',
-        ...(nurLesen ? ['--settings', JSON.stringify({ permissions: { allow: LESE_BEFEHLE.map((b) => `command(${b})`) } })] : []),
         ...modell,
         ...(sitzung ? ['--conversation', sitzung] : [])
       ]
@@ -156,7 +189,7 @@ function summeTokens(usage) {
 // in Prozent (frei), Nutzung außerhalb des Abos und die letzte Nachricht.
 function werteAus(cli, stdout) {
   const objekte = jsonZeilen(stdout);
-  const ergebnis = { sitzung: null, tokens: 0, kontingent: null, ausserhalbAbo: false, letzteNachricht: '' };
+  const ergebnis = { sitzung: null, tokens: 0, kontingent: null, ausserhalbAbo: false, fehlgeschlagen: false, letzteNachricht: '' };
 
   if (cli === 'claude') {
     for (const o of objekte) {
@@ -194,14 +227,22 @@ function werteAus(cli, stdout) {
     return ergebnis;
   }
 
-  // agy: das JSON-Format ist nicht dokumentiert, daher tolerante Suche.
+  // agy mit --output-format stream-json: Zeilen mit "event"; die letzte
+  // ("result") trägt Sitzung, Status, Antwort, Verbrauch und abgelehnte Aktionen.
   for (const o of objekte) {
-    const id = suche(o, ['conversation_id', 'conversationId', 'session_id', 'sessionId']);
-    if (id) ergebnis.sitzung = id;
-    const usage = suche(o, ['usage', 'stats', 'usageMetadata']);
-    if (usage) ergebnis.tokens = Math.max(ergebnis.tokens, summeTokens(usage));
-    const text = suche(o, ['result', 'response', 'text']);
-    if (typeof text === 'string') ergebnis.letzteNachricht = text;
+    if (o.conversation_id) ergebnis.sitzung = o.conversation_id;
+    const r = o.event === 'result' ? o.result : null;
+    if (!r) continue;
+    if (r.conversation_id) ergebnis.sitzung = r.conversation_id;
+    if (r.usage) ergebnis.tokens = summeTokens(r.usage);
+    if (typeof r.response === 'string') ergebnis.letzteNachricht = r.response;
+    const abgelehnt = (r.denied_actions ?? []).map((a) => a.display_name || a.action);
+    // Fehler oder abgelehnte Aktion: Der Lauf wurde abgebrochen, eine
+    // vorhandene Antwort ist dann nur ein Zwischenstand.
+    if (r.status === 'ERROR' || abgelehnt.length) {
+      ergebnis.fehlgeschlagen = true;
+      ergebnis.hinweis = [r.error, abgelehnt.length ? `abgelehnt: ${abgelehnt.join(', ')}` : ''].filter(Boolean).join('; ') || `Status ${r.status}`;
+    }
   }
   return ergebnis;
 }
@@ -216,4 +257,4 @@ function codexKontingent(limits) {
   return { fuenfStundenFrei: frei(limits.primary), wocheFrei: frei(limits.secondary) };
 }
 
-module.exports = { CODEX_ABO, LESE_BEFEHLE, umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, codexKontingent, jsonZeilen };
+module.exports = { CODEX_ABO, NUR_LESEN, pruefeLeseRollen, umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, codexKontingent, jsonZeilen };

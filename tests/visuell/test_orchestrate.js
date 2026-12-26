@@ -11,9 +11,9 @@ const { richteWaechterEin, stand, pruefeVerstoss } = require('../../tools/orches
 const { claudeEinstellungsFehler } = require('../../tools/orchestrate/kontingent.js');
 const { anzahlReviews } = require('../../tools/orchestrate/kern.js');
 const { lauf } = require('../../tools/orchestrate/kern.js');
-const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO } = require('../../tools/orchestrate/agenten.js');
+const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO, pruefeLeseRollen, starteProzess } = require('../../tools/orchestrate/agenten.js');
 const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
-const { fuehreBefehleAus } = require('../../tools/orchestrate/befehle.js');
+const { fuehreBefehleAus, arbeitsstandText } = require('../../tools/orchestrate/befehle.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 let alleBestanden = true;
@@ -612,26 +612,59 @@ async function main() {
     });
     ticket.kommentare.push({ id: 'k0', author: 'derk', text: 'Antwort des Menschen ABC' });
     ticket.beschreibung = 'Beschreibung mit Kennwort QRS';
+    io.arbeitsstand = () => '--- git status\n M datei.js\n--- Diff mit Kennwort DIFF-777';
     await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
     for (const art of ['review', 'zusatzreview']) {
       const a = protokoll.find((p) => p.art === art).auftrag;
-      erwarte(/Antwort des Menschen ABC/.test(a) && /Merkmal-XY/.test(a) && /Kennwort QRS/.test(a) && /bd brauchst du nicht/.test(a), `${art}: ${a.slice(0, 300)}`);
-      erwarte(!/bd show|bd comments/.test(a), `${art} verlangt bd`);
+      erwarte(/Antwort des Menschen ABC/.test(a) && /Merkmal-XY/.test(a) && /Kennwort QRS/.test(a) && /DIFF-777/.test(a), `${art}: ${a.slice(0, 300)}`);
+      erwarte(/bd und git brauchst du nicht/.test(a) && !/bd show|bd comments|\(git status, git diff\)/.test(a), `${art} verlangt bd oder git`);
     }
     const zusatz = protokoll.find((p) => p.art === 'zusatzreview').auftrag;
-    erwarte(/Bedienbarkeit ok|Review: alles gut/.test(zusatz), 'Zusatz-Review sieht das Codex-Review nicht');
+    erwarte(/Review: alles gut/.test(zusatz), 'Zusatz-Review sieht das Codex-Review nicht');
+    const review = protokoll.find((p) => p.art === 'review').auftrag;
+    const satz = (t) => t.split('\n').filter((z) => /nur lesend|letzte Nachricht/.test(z)).join('|');
+    erwarte(satz(review) === satz(zusatz), 'Review und Zusatz-Review haben verschiedene Regeln');
   });
 
-  await pruefe('sim-e43: agy im Lese-Modus mit Freigabe nur für lesende git-Befehle, ohne Lese-Modus ohne', () => {
-    const lesen = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a', nurLesen: true }).args;
-    const i = lesen.indexOf('--settings');
-    erwarte(i >= 0, `keine --settings: ${lesen.join(' ')}`);
-    const erlaubt = JSON.parse(lesen[i + 1]).permissions.allow;
-    erwarte(erlaubt.join(',') === 'command(git status),command(git diff),command(git log),command(git show)', erlaubt.join(','));
-    const umsetzen = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a' }).args;
-    erwarte(!umsetzen.includes('--settings'), 'Umsetzer bekommt Freigaben');
-    const claudeLesen = baueAufruf('claude', { cli: 'claude' }, { auftrag: 'a', nurLesen: true }).args.join(' ');
-    erwarte(!/bd show|bd comments/.test(claudeLesen) && /Bash\(git show:\*\)/.test(claudeLesen), claudeLesen);
+  await pruefe('sim-c3h: Nur-Lesen je CLI im Adapter, ohne Shell-Befehle', () => {
+    const agy = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a', nurLesen: true }).args;
+    erwarte(agy.join(' ').includes('--mode plan') && !agy.includes('--settings'), `agy: ${agy.join(' ')}`);
+    const agyEingabe = JSON.parse(baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a', nurLesen: true }).eingabe);
+    erwarte(agyEingabe.event === 'user' && /Shell-Befehle sind hier gesperrt/.test(agyEingabe.message.content), 'agy ohne Hinweis auf gesperrte Shell');
+    const claude = baueAufruf('claude', { cli: 'claude', erlaubt: ['Bash', 'Edit'] }, { auftrag: 'a', nurLesen: true }).args;
+    const i = claude.indexOf('--tools');
+    erwarte(claude.join(' ').includes('--permission-mode plan') && claude[i + 1] === 'Read,Glob,Grep' && !claude.includes('--allowedTools'), `claude: ${claude.join(' ')}`);
+    const codex = baueAufruf('codex', { cli: 'codex' }, { auftrag: 'a', nurLesen: true }).args.join(' ');
+    erwarte(codex.includes('--sandbox read-only'), codex);
+    const umsetzen = baueAufruf('gemini', { cli: 'agy' }, { auftrag: 'a' }).args.join(' ');
+    erwarte(umsetzen.includes('--mode auto'), umsetzen);
+  });
+
+  await pruefe('sim-c3h: Reviewer nur mit CLI, die Nur-Lesen erzwingen kann, sonst Abbruch beim Start', () => {
+    erwarte(pruefeLeseRollen(CFG).length === 0, pruefeLeseRollen(CFG).join('; '));
+    const mitGrok = { ...CFG, reviewer: 'grok', agenten: { ...CFG.agenten, grok: { cli: 'grok', rolle: 'reviewer' } } };
+    erwarte(/grok: CLI grok kann Nur-Lesen nicht erzwingen/.test(pruefeLeseRollen(mitGrok).join('; ')), pruefeLeseRollen(mitGrok).join('; '));
+    const unbekannt = { ...CFG, zusatzReviewLabels: { x: { reviewer: 'niemand', wann: 'w' } } };
+    erwarte(/niemand ist kein bekannter Agent/.test(pruefeLeseRollen(unbekannt).join('; ')), pruefeLeseRollen(unbekannt).join('; '));
+  });
+
+  await pruefe('sim-c3h: Arbeitsstand mit status, Übersicht, Diff; zu großer Diff ohne JSON mit Hinweis', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const git = (...args) => spawnSync('git', args, { cwd: tmp, env, encoding: 'utf8' });
+    git('init', '-q');
+    fs.writeFileSync(path.join(tmp, 'a.js'), 'alt\n');
+    fs.writeFileSync(path.join(tmp, 'gross.json'), '[]\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'start');
+    fs.writeFileSync(path.join(tmp, 'a.js'), 'neu-KENNWORT\n');
+    fs.writeFileSync(path.join(tmp, 'neu.txt'), 'x\n');
+    let t = arbeitsstandText(tmp, env);
+    erwarte(/M a\.js/.test(t) && /\?\? neu\.txt/.test(t) && /neu-KENNWORT/.test(t) && /1 file changed/.test(t), t);
+    fs.writeFileSync(path.join(tmp, 'gross.json'), JSON.stringify(Array.from({ length: 30000 }, (_, i) => `eintrag-${i}`), null, 1));
+    t = arbeitsstandText(tmp, env);
+    erwarte(/ohne \*\.json/.test(t) && /neu-KENNWORT/.test(t) && !/eintrag-29999/.test(t), t.slice(0, 500));
+    fs.rmSync(tmp, { recursive: true, force: true });
   });
 
   await pruefe('sim-2qw: git pull aus der Konfiguration klappt mit offenen Änderungen, Überschneidung gibt klare Meldung', () => {
@@ -668,6 +701,73 @@ async function main() {
     erwarte(/'git pull --ff-only --no-rebase' ist gescheitert/.test(meldung), `keine klare Meldung: ${meldung}`);
     erwarte(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8') === 'offen\n', 'offene Änderung bei Überschneidung verloren');
     fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('sim-c3h Review 1: Auftrag geht bei allen CLIs über stdin, nicht als Argument; 300 KB kommen an', async () => {
+    const auftrag = `AUFTRAG-${'x'.repeat(300000)}`;
+    for (const [name, agent] of [['claude', { cli: 'claude' }], ['codex', { cli: 'codex' }], ['gemini', { cli: 'agy' }]]) {
+      for (const nurLesen of [false, true]) {
+        const a = baueAufruf(name, agent, { auftrag, nurLesen });
+        erwarte(!a.args.some((x) => x.includes('AUFTRAG-')), `${name}: Auftrag im Argument`);
+        erwarte(a.eingabe.includes('AUFTRAG-'), `${name}: Auftrag fehlt in der Eingabe`);
+      }
+    }
+    const p = starteProzess({ befehl: process.execPath, args: ['-e', "let n=0;process.stdin.on('data',d=>n+=d.length).on('end',()=>console.log(n))"], eingabe: auftrag });
+    const r = await p.ergebnis;
+    erwarte(r.code === 0 && Number(r.stdout.trim()) === auftrag.length, `angekommen: ${r.stdout} von ${auftrag.length}, Code ${r.code}`);
+  });
+
+  await pruefe('sim-c3h: Auswertung agy stream-json mit Antwort, Sitzung, Tokens und abgelehnten Aktionen', () => {
+    const gut = [
+      { event: 'init', conversation_id: 'c1', init: { model: 'g' } },
+      { event: 'result', result: { conversation_id: 'c1', status: 'SUCCESS', response: 'Review-Text', usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 } } }
+    ].map((o) => JSON.stringify(o)).join('\n');
+    const e = werteAus('agy', gut);
+    erwarte(e.sitzung === 'c1' && e.letzteNachricht === 'Review-Text' && e.tokens === 15 && !e.hinweis, JSON.stringify(e));
+    const abgelehnt = JSON.stringify({ event: 'result', result: { conversation_id: 'c2', status: 'SUCCESS', response: '', denied_actions: [{ action: 'command', display_name: 'Bash' }] } });
+    erwarte(/abgelehnt: Bash/.test(werteAus('agy', abgelehnt).hinweis ?? ''), 'Ablehnung nicht gemeldet');
+  });
+
+  await pruefe('sim-c3h Review 2: Arbeitsstand nicht lesbar -> kein Review, klare Meldung; beide Kürzungs-Hinweise bleiben', async () => {
+    const kaputt = () => { throw new Error("Arbeitsstand für das Review nicht lesbar: 'git diff HEAD' ist gescheitert (bad revision)"); };
+    const { io, ticket, protokoll } = attrappe({ codex: reviewer }, { arbeitsstand: kaputt });
+    ticket.labels.add('review');
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(protokoll.length === 0 && /nicht lesbar: 'git diff HEAD'/.test(r.grund), `${protokoll.length} Aufrufe, ${r.grund}`);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    let meldung = '';
+    try { arbeitsstandText(tmp, process.env); } catch (err) { meldung = err.message; }
+    erwarte(/nicht lesbar: 'git diff HEAD' ist gescheitert/.test(meldung), meldung);
+    const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+    const git = (...args) => spawnSync('git', args, { cwd: tmp, env, encoding: 'utf8' });
+    git('init', '-q');
+    fs.writeFileSync(path.join(tmp, 'a.js'), 'alt\n');
+    fs.writeFileSync(path.join(tmp, 'b.json'), '[]\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'start');
+    fs.writeFileSync(path.join(tmp, 'a.js'), Array.from({ length: 20000 }, (_, i) => `zeile-${i}`).join('\n'));
+    fs.writeFileSync(path.join(tmp, 'b.json'), JSON.stringify(Array.from({ length: 20000 }, (_, i) => i)));
+    const text = arbeitsstandText(tmp, env);
+    erwarte(/ohne \*\.json/.test(text) && /abgeschnitten/.test(text), text.split('\n').find((z) => z.startsWith('--- Diff')));
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await pruefe('sim-c3h Review 2: agy mit status ERROR und Teilantwort -> Stopp vor dem Ticketkommentar', async () => {
+    const teil = JSON.stringify({ event: 'result', result: { conversation_id: 'c3', status: 'ERROR', error: 'Abbruch', response: 'Prüfe noch …' } });
+    const e = werteAus('agy', teil);
+    erwarte(e.fehlgeschlagen && /Abbruch/.test(e.hinweis) && e.letzteNachricht === 'Prüfe noch …', JSON.stringify(e));
+    for (const art of ['review', 'zusatzreview']) {
+      const { io, ticket, protokoll } = attrappe({
+        claude: (a, auftrag, t) => { t.kommentiere('claude', `${a} erledigt`); if (a === 'umsetzen') { t.setzeLabel('review'); t.setzeLabel('bedienbarkeit'); } },
+        codex: () => (art === 'review' ? { ...e, code: 0 } : { letzteNachricht: 'Review: ok' }),
+        gemini: () => ({ ...e, code: 0 })
+      });
+      const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+      const schreiber = art === 'review' ? 'codex' : 'gemini';
+      erwarte(/abgebrochenen Lauf: Abbruch/.test(r.grund), `${art}: ${r.grund}`);
+      erwarte(!ticket.kommentare.some((k) => k.author === schreiber), `${art}: Teilantwort ans Ticket geschrieben`);
+      erwarte(protokoll.at(-1).agent === schreiber, `${art}: danach noch ${protokoll.at(-1).agent}`);
+    }
   });
 
   await pruefe('Sperre: aus einem Agenten heraus (ORCHESTRATE_LAUF gesetzt) bricht das Skript ab', () => {

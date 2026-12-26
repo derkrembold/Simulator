@@ -6063,11 +6063,27 @@ wenn trotz Rolle umgesetzt wurde (`zusatzReviewBeiTrotzRolle`) oder der Umsetzer
 Bedienbarkeits-Review aus `AGENTS.md`, ausgelöst durch das Label `bedienbarkeit`, das der
 Umsetzungsauftrag erklärt und das Skript nach dem Zusatz-Review wieder entfernt.
 
-Reviewer und Zusatz-Reviewer bekommen Ticket, Beschreibung und alle Kommentare im Auftrag
-mit (`ticketText` in `kern.js`), denn im Lese-Modus kommen sie an Beads nicht heran (Codex
-scheitert in der Sandbox an der Sperre der Datenbank). agy lehnt im Lese-Modus ohne Terminal
-jeden Befehl ab; das Skript gibt deshalb per `--settings` (gilt nur für diesen Aufruf) nur
-`git status/diff/log/show` frei (`LESE_BEFEHLE` in `agenten.js`, sim-e43).
+Ein Weg für alle Reviewer, gleich welche CLI (sim-c3h, löst sim-e43 ab): Das Skript gibt
+Ticket, Beschreibung, alle Kommentare und den Arbeitsstand (`git status`, Übersicht, Diff
+gegen HEAD; bei mehr als 150 000 Zeichen ohne `*.json`, notfalls gekürzt, jeweils mit Hinweis)
+im Auftrag mit (`auftragLesend` in `kern.js`, `arbeitsstandText` in `befehle.js`). Der
+Reviewer braucht weder `bd` noch `git`, liest weitere Dateien mit seinen Lese-Werkzeugen und
+antwortet mit dem Review-Text; das Skript schreibt ihn unter seiner Kennung ans Ticket. Wie das
+Nur-Lesen erzwungen wird, steht allein im Adapter (`agenten.js`): Codex `--sandbox read-only`,
+Claude Modus plan mit nur Read, Glob, Grep, agy Modus plan ohne Befehlsfreigaben (agy führt
+trotz Freigabe einzelner Befehle auch Umleitungen wie `> datei` aus und bricht beim ersten
+abgelehnten Befehl ab; der Adapter weist darauf im Auftrag hin und nennt die eingebauten
+Werkzeuge `view_file`, `grep_search`, `find_by_name`, `list_dir`, sonst sucht agy durch Lesen
+ganzer Dateien, das kostet viele Tokens). Reviewer und Zusatz-Reviewer dürfen nur
+CLIs aus `NUR_LESEN` sein; sonst bricht das Skript beim Start ab (`pruefeLeseRollen`). Eine
+neue CLI braucht einen Adapter und, wenn sie prüfen soll, einen Eintrag in `NUR_LESEN`.
+Jeder Auftrag geht über stdin an die CLI, nicht als Argument (ein Argument darf unter Linux
+höchstens 128 KiB groß sein): `claude -p`, `codex exec -`, agy mit `--input-format
+stream-json` und der Zeile `{"event":"user","message":{"role":"user","content":…}}`; agy
+antwortet dann ebenfalls als stream-json, die Zeile `event: result` trägt Antwort, Verbrauch
+und abgelehnte Aktionen. Ein Lauf mit Status ERROR oder abgelehnter Aktion gilt als
+abgebrochen: Das Skript hält mit dem Grund an und schreibt nichts ans Ticket. Lässt sich der
+Arbeitsstand nicht lesen (git scheitert), startet kein Review.
 
 Vor dem Lauf holt das Skript den Stand mit `git pull --ff-only --no-rebase` (sim-2qw):
 Mitten in einem Ticket liegen immer nicht committete Änderungen, an denen ein Pull per Rebase

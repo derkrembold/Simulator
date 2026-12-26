@@ -256,6 +256,15 @@ In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchn
   Anlagen ohne Kennzeichnung (alle bisherigen) bleiben wie oben: keine Beschriftung, F2-n nach
   Position. Fehlt eine Beschriftung, ist das ein Mangel bei "Kennzeichnung Stromkreis /
   Betriebsmittel"; der Punkt ist ohnehin immer n.i.O. Beispiel: `tests/visuell/testcase_12`.
+- **Schilder an den Dosen (sim-2ax, umgesetzt):** In einer Anlage mit Kennzeichnung trägt jede
+  Steckdose und Drehstromsteckdose ein Schild mit dem Kennzeichen ihres Stromkreises (das, was in
+  Nr. gehört; hat das Gerät keins, das eigene, das der Fahrplan nimmt). Lichtauslass und 5-polige
+  Anschlussdose haben standardmäßig keins, weil sie nicht im täglichen Gebrauch sind; das
+  Demo-Werkzeug kann ihnen eins geben. Ein Schild kann fehlen oder falsch sein (Kennzeichen eines
+  anderen Stromkreises), festgelegt je Dose. Das ist ein Mangel: n.i.O. bei "Kennzeichnung
+  Stromkreis / Betriebsmittel" (ohnehin immer) und ein eigener Mängel-Punkt auf Seite 2, den die
+  Anforderung vorgibt. Der Text muss Dose und Beschriftung zusammen nennen (z.B. "Steckdosen ohne
+  Kennzeichnung"); "Beschriftung Schaltkasten fehlt" allein genügt nicht. Nr. in der Messtabelle bleibt wie oben, das Dosen-Schild zählt dafür nicht.
 - **Weitere Kennzeichen (sim-23w, P3, nach sim-0ns):** S, E, Q und X aus der Tabelle oben für
   Endstellen und Schalter. Noch offen: wo sie erscheinen (Zielbezeichnung, Schaltkasten, Dosen,
   Check), die Nummerierung, und welche Kennzeichen Lichtauslass, Drehstromsteckdose und

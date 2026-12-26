@@ -645,6 +645,34 @@ async function main() {
     },
     'testcase_10');
 
+  // sim-2ax (Review Codex): Schlüsselwort aus Teilen mit " + ", alle Teile
+  // müssen im Text stehen; "B+" ohne Leerzeichen bleibt ein Wort.
+  await pruefe('Schlüsselwörter aus Teilen (sim-2ax): Dose + Beschriftung verlangt beides', async () => {
+    const page = await neueSeite();
+    const ergebnis = await page.evaluate(async () => {
+      const { passtSchluesselwort: p } = await import('/controller/protokoll_check.js');
+      return [
+        p('Steckdosen ohne Beschriftung', 'Steckdose + Beschriftung'), p('Beschriftung an der Dose fehlt', 'Dose + Beschriftung'),
+        p('RCD Typ B+ fehlt', 'B+'), p('Drehfeld links', 'Drehfeld'),
+        // falsch:
+        p('Beschriftung Schaltkasten fehlt', 'Dose + Beschriftung'), p('Steckdose defekt', 'Dose + Beschriftung')
+      ].join();
+    });
+    erwarteGleich(ergebnis, 'true,true,true,true,false,false', 'Ergebnisse');
+    await page.close();
+  });
+
+  // testcase_12 erwartet unter Mängel "Kennzeichnung Dosen" (Dose bzw.
+  // Steckdose zusammen mit Kennzeichnung, Beschriftung oder Schild).
+  await fall('Dosen-Punkt (sim-2ax): "Steckdosen ohne Kennzeichnung" nicht rot',
+    schreibeSeite2(['Steckdosen ohne Kennzeichnung, eine falsch beschriftet'], []),
+    async (e, page) => erwarteGleich((await rotInSeite2(page))['Folgende Mängel wurden festgestellt'], 0, 'rote Linien Mängel'),
+    'testcase_12');
+  await fall('Dosen-Punkt (sim-2ax, Review Codex): "Beschriftung Schaltkasten fehlt" rot',
+    schreibeSeite2(['Beschriftung Schaltkasten fehlt'], []),
+    async (e, page) => erwarteGleich((await rotInSeite2(page))['Folgende Mängel wurden festgestellt'] > 0, true, 'Mängel rot'),
+    'testcase_12');
+
   // Mit Mängel-Punkten sind die Ergebnis-Kreuze vorgegeben: jeweils die
   // andere Option angekreuzt -> diese vier Gruppen rot.
   await fall('Mängel-Punkte (sim-03t): "Keine Mängel", Plakette Ja, entspricht Regeln Ja: 4 Gruppen rot',

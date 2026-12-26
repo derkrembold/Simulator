@@ -1061,6 +1061,46 @@ async function main() {
     await page.close();
   });
 
+  // sim-2ax: Schilder an den Dosen von testcase_12 (Reihe-Spalte -> Text);
+  // SK2 Lichtauslass (Standard) und SK3 ("fehlt") ohne Schild. Der Text sitzt
+  // im Schild, das Schild in der Zelle seiner Dose.
+  await pruefe('Dosen-Schilder mit Stromkreis-Kennzeichen in testcase_12 (sim-2ax)', async () => {
+    const page = await seiteMitTestcase('testcase_12');
+    const info = await page.evaluate(() => [...document.querySelectorAll('#steckdosen [data-endstelle]')].map((dose) => {
+      const schild = dose.querySelector('[data-dosen-schild]');
+      if (!schild) return [dose.getAttribute('data-endstelle'), null];
+      const r = schild.querySelector('rect').getBoundingClientRect();
+      const t = schild.querySelector('text').getBoundingClientRect();
+      const textImSchild = t.left >= r.left - 0.5 && t.right <= r.right + 0.5 && t.top >= r.top - 0.5 && t.bottom <= r.bottom + 0.5;
+      return [dose.getAttribute('data-endstelle'), schild.getAttribute('data-dosen-schild'), textImSchild];
+    }));
+    const erwartet = [['0-0', 'F2-1', true], ['0-1', null], ['0-2', null], ['1-0', '-1F3', true], ['2-0', '-1F3', true], ['2-1', 'F2-3', true]];
+    if (JSON.stringify(info) !== JSON.stringify(erwartet)) throw new Error(`Schilder: ${JSON.stringify(info)}`);
+
+    // Review Gemini an sim-2ax: auch Drehstromsteckdose, 5-polige
+    // Anschlussdose und eine um 90° gedrehte Steckdose halten mindestens 4 px
+    // Abstand zum Schild, und das Schild fängt keine Klicks ab.
+    const abstaende = await page.evaluate(async () => {
+      const anlage = await (await fetch('tests/visuell/testcase_12/anlage.json')).json();
+      const p = anlage.steckdosen_platzierung;
+      Object.assign(p[0], { endstelle: 'Drehstromsteckdose' });
+      Object.assign(p[1], { endstelle: '5-polige Anschlussdose', schild: 'F2-5' });
+      Object.assign(p[2], { rotation: 90, schild: 'F2-2' });
+      const { SchaltkastenView } = await import('./view/schaltkasten.js');
+      const { SteckdosenView } = await import('./view/steckdosen.js');
+      const { svg } = SchaltkastenView.render(anlage, document.getElementById('schaltkasten'), () => {}, () => {}, () => {});
+      SteckdosenView.render(document.getElementById('steckdosen'), Number(svg.getAttribute('width')), anlage, () => {});
+      return [...document.querySelectorAll('#steckdosen [data-endstelle]')].filter((d) => d.querySelector('[data-dosen-schild]')).map((d) => {
+        const schild = d.querySelector('[data-dosen-schild]');
+        const dose = [...d.children].find((c) => c !== schild).getBoundingClientRect();
+        return { endstelle: d.getAttribute('data-endstelle'), abstand: dose.top - schild.querySelector('rect').getBoundingClientRect().bottom, klicks: getComputedStyle(schild).pointerEvents };
+      });
+    });
+    const zuNah = abstaende.filter((a) => a.abstand < 4 || a.klicks !== 'none');
+    if (abstaende.length !== 6 || zuNah.length > 0) throw new Error(`Schild zu nah an der Dose oder klickbar: ${JSON.stringify(abstaende)}`);
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

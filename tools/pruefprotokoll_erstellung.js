@@ -24,7 +24,7 @@ const { bewerteAbschaltung } = require('../model/abschaltbedingung.js');
 const { leitungsBefunde } = require('../model/leitungsregeln.js');
 const { betriebsmittelBefunde, schutzBefunde } = require('../model/besichtigungsregeln.js');
 const { PROTOKOLL_REGELN, TITEL_MAENGEL, TITEL_BEURTEILUNG, HEUTE, hatDrehstromEndstelle } = require('../model/protokoll_soll.js');
-const { naechstesFreiesKennzeichen, standardKennzeichen } = require('../model/kennzeichen.js');
+const { standardKennzeichen, kennzeichenDerAnlage, dosenSchildMaengel, dosenMangelPunkt } = require('../model/kennzeichen.js');
 const messgeraet = erstelleRekorder(basis);
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
@@ -657,45 +657,11 @@ function kennzeichen(anlage) {
   return standardKennzeichen(anlage);
 }
 
-// Soll für Nr. je Schutzorgan (sim-mb5). Ohne anlage.kennzeichnung gilt
-// unsere Zählung (kennzeichen()). Mit anlage.kennzeichnung: das Kennzeichen
-// am Gerät (`kennzeichen` an LS, RCBO oder RCD, null = unbeschriftet), sonst
-// das der Legende (anlage.kennzeichnung.legende, je Eintrag `bauteil`), sonst
-// ein eigenes Kennzeichen des Prüflings. Dafür schreibt der Fahrplan die
-// nächste freie Nummer der Art (F2, F3, F4) und gibt `frei` = { art, geraet,
-// belegt } mit, damit der Check jedes passende eigene Kennzeichen gelten lässt.
-// Liefert Map Bauteilname -> { kz, frei }.
+// Soll für Nr. je Schutzorgan (sim-mb5): Map Bauteilname -> { kz, frei }.
+// Regeln in kennzeichenDerAnlage() (model/kennzeichen.js), gemeinsam mit den
+// Dosen-Schildern (sim-2ax).
 function nrSoll(anlage) {
-  const standard = kennzeichen(anlage);
-  const ergebnis = new Map();
-  if (!anlage.kennzeichnung) {
-    for (const [name, kz] of standard) ergebnis.set(name, { kz, frei: null });
-    return ergebnis;
-  }
-  const geraete = new Map();
-  for (const { sk, gruppe } of alleStromkreise(anlage)) {
-    geraete.set(sk.ls.name, sk.ls);
-    if (gruppe.rcd) geraete.set(gruppe.rcd.name, gruppe.rcd);
-  }
-  const legende = anlage.kennzeichnung.legende ?? [];
-  const fest = new Map();
-  for (const name of standard.keys()) {
-    const kz = geraete.get(name)?.kennzeichen ?? legende.find((e) => e.bauteil === name)?.kennzeichen ?? null;
-    if (kz) fest.set(name, kz);
-  }
-  const belegt = [...fest.values()];
-  const vergeben = [...belegt];
-  for (const [name, std] of standard) {
-    if (fest.has(name)) {
-      ergebnis.set(name, { kz: fest.get(name), frei: null });
-      continue;
-    }
-    const art = std.split('-')[0];
-    const kz = naechstesFreiesKennzeichen(art, vergeben);
-    vergeben.push(kz);
-    ergebnis.set(name, { kz, frei: { art, geraet: name, belegt } });
-  }
-  return ergebnis;
+  return kennzeichenDerAnlage(anlage);
 }
 
 // RCD mit defekter Prüftaste (sim-iw3), die kein erwarteter Mängel-Punkt
@@ -769,7 +735,9 @@ function seite2Linien(anlage, schluessel) {
   if (punkte.length > LINIEN_SEITE_2) {
     throw new Error(`${punkte.length} Punkte unter ${schluessel === 'maengel' ? 'Mängel' : 'Beurteilung'}, auf Seite 2 sind nur ${LINIEN_SEITE_2} Linien`);
   }
-  return punkte.map((p) => p.schluesselwoerter[0]);
+  // Ein Schlüsselwort aus Teilen ("Dose + Beschriftung", sim-2ax) als Text
+  // mit allen Teilen.
+  return punkte.map((p) => p.schluesselwoerter[0].replace(/\s+\+\s+/g, ' '));
 }
 
 // Schritt-Argumente [ziel, wert] für eine Regel, null = nichts eintragen
@@ -1286,6 +1254,14 @@ async function berechneProtokoll(testcase) {
   for (const text of befundTexte) console.log('Kabel und Leitungen:', text);
   if (befunde.length > 0 && !leitungsMangelGenannt(anlage)) {
     console.log('Hinweis Kabel und Leitungen: n.i.O., aber kein Mängel-Punkt nennt Kabel, Leitung, Ader, Querschnitt oder Verdrahtung. Mängel-Punkt (z.B. Kabel und Leitungen) in anforderung.md eintragen?');
+  }
+  // Dosen ohne oder mit falschem Schild (sim-2ax): Mangel bei "Kennzeichnung
+  // Stromkreis / Betriebsmittel" (ohnehin immer n.i.O.) und ein eigener
+  // Mängel-Punkt auf Seite 2, den die anforderung.md vorgibt.
+  const dosenMaengel = dosenSchildMaengel(anlage);
+  for (const m of dosenMaengel) console.log(`Dosen-Schild: ${m.sk} Reihe ${m.platz.row + 1} Spalte ${m.platz.col + 1} ${m.art === 'fehlt' ? 'ohne Schild' : `falsch beschriftet (${m.platz.schild})`}`);
+  if (dosenMaengel.length > 0 && !dosenMangelPunkt(anlage.erwartete_maengel)) {
+    console.log('Hinweis Dosen-Schild: Schild fehlt oder ist falsch, aber kein Mängel-Punkt zu den Dosen (Name mit Dose, jedes Schlüsselwort wie Dose + Beschriftung). Mängel-Punkt Kennzeichnung Dosen in anforderung.md eintragen?');
   }
   const hier = (texte) => (texte.length > 0 ? ` Hier n.i.O.: ${texte.join('; ')}.` : '');
   // Mangel wie im Check (pruefeProtokoll()): Mängel-Punkte der Anlage, ein

@@ -5852,6 +5852,19 @@ Schutzorgan: Gerät, sonst Legende, sonst die kleinste freie Nummer der Art; dan
 gelten, je Gerät eindeutig. Regeln in `model/kennzeichen.js`, gemeinsam für Check, Fahrplan und
 Demo-Werkzeug.
 
+**Dosen-Schilder (sim-2ax):** Spalte `Dosen Kennzeichen` im Demo-Werkzeug (je Dose leer, `ja`,
+`fehlt` oder `SKn`). In `bauteile.md` steht ein vom Standard abweichendes Schild hinter der Zelle
+der Platzierung (`SK1#SK4`, `SK3#fehlt`, `SK5#ja`). `generate_anlage.js` setzt bei einer Anlage mit
+Kennzeichnung je Platzierung `schild` (Text auf dem Schild, ohne Schild fehlt das Feld) aus
+`kennzeichenDerAnlage()` in `model/kennzeichen.js`, dem Soll für Nr., das auch `nrSoll()` im
+Fahrplan nutzt. Standard nach `DOSEN_MIT_SCHILD`. `view/steckdosen.js` zeichnet das Schild in
+einem eigenen Streifen über jeder Reihe (`data-dosen-schild`), den es nur gibt, wenn eine Dose ein
+Schild hat. `dosenSchildMaengel()` liefert fehlende und falsche Schilder, `dosenMangelPunkt()` den
+Mängel-Punkt dazu (Name mit „Dose“, jedes Schlüsselwort aus Teilen wie `Dose + Beschriftung`).
+Fehlt er, lehnt das Demo-Werkzeug ab, der Fahrplan-Generator meldet einen Hinweis. Schlüsselwörter
+aus Teilen mit ` + ` prüft der Check mit `passtSchluesselwort()` (jeder Teil muss im Text stehen),
+der Fahrplan schreibt alle Teile als eine Zeile.
+
 **Fehlerwiderstände (sim-vdo):** Die Fehler aus der Anforderung landen in der Fehlertabelle von
 `netzplan.md` (Spalten Netz, Widerstand, Ort) und damit in `graph.fehlertabelle`. Eine Zahl gilt
 für den ersten Außenleiter, `a / b / c` je Außenleiter. Stromkreis-Fehler sitzen auf der Zuleitung

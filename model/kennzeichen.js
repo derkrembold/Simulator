@@ -68,3 +68,101 @@ export function naechstesFreiesKennzeichen(art, belegt) {
     if (!belegt.some((b) => passtKennzeichen(kz, b))) return kz;
   }
 }
+
+// Kennzeichen je Schutzorgan, wie es in Nr. gehört (sim-mb5). Ohne
+// anlage.kennzeichnung gilt standardKennzeichen(). Mit anlage.kennzeichnung:
+// das Kennzeichen am Gerät (`kennzeichen` an LS, RCBO oder RCD, null =
+// unbeschriftet), sonst das der Legende (anlage.kennzeichnung.legende, je
+// Eintrag `bauteil`), sonst ein eigenes Kennzeichen des Prüflings. Dafür steht
+// hier die nächste freie Nummer der Art (F2, F3, F4) und `frei` = { art,
+// geraet, belegt }, damit der Check jedes passende eigene Kennzeichen gelten
+// lässt. Liefert Map Bauteilname -> { kz, frei }.
+export function kennzeichenDerAnlage(anlage) {
+  const standard = standardKennzeichen(anlage);
+  const ergebnis = new Map();
+  if (!anlage.kennzeichnung) {
+    for (const [name, kz] of standard) ergebnis.set(name, { kz, frei: null });
+    return ergebnis;
+  }
+  const geraete = new Map();
+  for (const hutschiene of anlage.hutschienen ?? []) {
+    for (const gruppe of hutschiene.gruppen ?? []) {
+      if (gruppe.rcd) geraete.set(gruppe.rcd.name, gruppe.rcd);
+      for (const sk of gruppe.stromkreise) geraete.set(sk.ls.name, sk.ls);
+    }
+  }
+  const legende = anlage.kennzeichnung.legende ?? [];
+  const fest = new Map();
+  for (const name of standard.keys()) {
+    const kz = geraete.get(name)?.kennzeichen ?? legende.find((e) => e.bauteil === name)?.kennzeichen ?? null;
+    if (kz) fest.set(name, kz);
+  }
+  const belegt = [...fest.values()];
+  const vergeben = [...belegt];
+  for (const [name, std] of standard) {
+    if (fest.has(name)) {
+      ergebnis.set(name, { kz: fest.get(name), frei: null });
+      continue;
+    }
+    const art = std.split('-')[0];
+    const kz = naechstesFreiesKennzeichen(art, vergeben);
+    vergeben.push(kz);
+    ergebnis.set(name, { kz, frei: { art, geraet: name, belegt } });
+  }
+  return ergebnis;
+}
+
+// Dosen-Schilder (sim-2ax): Steckdose und Drehstromsteckdose tragen
+// standardmäßig ein Schild mit dem Kennzeichen ihres Stromkreises,
+// Lichtauslass und 5-polige Anschlussdose keins.
+export const DOSEN_MIT_SCHILD = ['Steckdose', 'Drehstromsteckdose'];
+
+// Erwarteter Mängel-Punkt für die Dosen-Schilder (sim-2ax, Reviews Codex):
+// sein Name nennt Dosen ("Kennzeichnung Dosen", "Steckdosen beschriftet"),
+// und jedes seiner Schlüsselwörter verlangt Dose und Beschriftung zusammen,
+// also aus Teilen mit " + " (passtSchluesselwort() in
+// controller/protokoll_check.js), ein Teil mit "dose" und ein anderer Teil
+// beginnend mit Kennzeichn, Beschrift oder Schild, z.B. "Steckdose +
+// Beschriftung". Ein einzelner Teil wie "Schilddose" genügt nicht. So erfüllt
+// eine andere Beschriftung ("Beschriftung Schaltkasten fehlt") den Punkt auf
+// Seite 2 nicht. `punkte` = anlage.erwartete_maengel bzw. die Mängel der
+// Anforderung.
+export function istDosenSchluesselwort(wort) {
+  const teile = String(wort ?? '').toLowerCase().split(/\s+\+\s+/);
+  const istDose = (t) => /dose/.test(t);
+  const istBeschriftung = (t) => ['kennzeichn', 'beschrift', 'schild'].some((s) => t.trim().startsWith(s));
+  return teile.some((d, i) => istDose(d) && teile.some((b, j) => j !== i && istBeschriftung(b)));
+}
+export function dosenMangelPunkt(punkte) {
+  return (punkte ?? []).find((p) => /dose/i.test(p.punkt) && p.schluesselwoerter.length > 0
+    && p.schluesselwoerter.every(istDosenSchluesselwort)) ?? null;
+}
+
+// Dosen mit fehlendem oder falschem Schild (sim-2ax) in einer Anlage mit
+// Kennzeichnung. `platz.schild` (anlage.steckdosen_platzierung) ist der Text
+// auf dem Schild, fehlt das Feld, hat die Dose keins. Fehlend zählt nur bei
+// Steckdose und Drehstromsteckdose, falsch bei jeder Dose, deren Schild nicht
+// das Kennzeichen ihres Stromkreises (kennzeichenDerAnlage()) zeigt. Liefert
+// [{ platz, sk, art: 'fehlt' | 'falsch' }].
+export function dosenSchildMaengel(anlage) {
+  if (!anlage.kennzeichnung) return [];
+  const kz = kennzeichenDerAnlage(anlage);
+  const stromkreise = new Map();
+  for (const hutschiene of anlage.hutschienen ?? []) {
+    for (const gruppe of hutschiene.gruppen ?? []) {
+      for (const sk of gruppe.stromkreise) stromkreise.set(sk.bezeichnung, sk);
+    }
+  }
+  const maengel = [];
+  for (const platz of anlage.steckdosen_platzierung ?? []) {
+    const sk = stromkreise.get(platz.sk);
+    if (!sk) continue;
+    const typ = platz.endstelle ?? sk.endstelle;
+    if (platz.schild === undefined) {
+      if (DOSEN_MIT_SCHILD.includes(typ)) maengel.push({ platz, sk: platz.sk, art: 'fehlt' });
+    } else if (platz.schild !== kz.get(sk.ls.name)?.kz) {
+      maengel.push({ platz, sk: platz.sk, art: 'falsch' });
+    }
+  }
+  return maengel;
+}

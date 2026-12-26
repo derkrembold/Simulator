@@ -130,6 +130,19 @@ passender Art (F2 LS, F3 RCD, F4 RCBO), das noch nicht vergeben ist. Zwei Gerät
 Kennzeichen lehnt das Werkzeug ab. Ohne Spalten und Abschnitt bleibt alles wie bisher: keine
 Beschriftung, der Check verlangt F2-n nach Position. Beispiel: `tests/visuell/testcase_12`.
 
+Optional `Dosen Kennzeichen` (sim-2ax): Schild an den Dosen des Stromkreises mit dem Kennzeichen
+seines LS oder RCBO (wie es in Nr. gehört: am Gerät, sonst Legende, sonst das eigene, das der
+Fahrplan nimmt). Ein Wert gilt für alle Dosen, sonst je Dose einer, mit `;` getrennt (z.B.
+`ja; SK4`). Leer = Standard: Steckdose und Drehstromsteckdose mit Schild, Lichtauslass und
+5-polige Anschlussdose ohne. `ja` = mit Schild, `fehlt` = ohne Schild, `SKn` = falsch beschriftet
+mit dem Kennzeichen des Stromkreises SKn. Die Spalte schaltet die Kennzeichnung ein wie die
+anderen Kennzeichen-Spalten. Fehlt das Schild an einer Steckdose oder Drehstromsteckdose oder ist
+eines falsch, ist das ein Mangel, und unter Mängel muss ein eigener Punkt dazu stehen: Name mit
+„Dose“, und jedes Schlüsselwort verlangt Dose und Beschriftung zusammen, z.B.
+`Steckdose + Beschriftung` (siehe Punkt `Kennzeichnung Dosen` unten und Schlüsselwörter aus Teilen
+im Abschnitt Mängel). Sonst lehnt das Werkzeug die Anforderung ab. Nr. in der Messtabelle bleibt
+davon unberührt.
+
 Gemischte Endstellen in einem Stromkreis: Endstelle z.B. `Steckdose + Lichtauslass` und
 Anzahl Dosen `2 + 1` (je Teil eine Anzahl). Alle Typen müssen zum LS passen (1-polig:
 Steckdose, Lichtauslass; 3-polig: Drehstromsteckdose, 5-polige Anschlussdose).
@@ -221,6 +234,11 @@ gelten als gleich (ebenso ö, ü), ß = ss. Ein Schlüsselwort muss am Wortanfan
 der Anfang („Kurzschlussstrom“ passt zu „Kurzschlussströme“). Kürzere wie „Ik“ oder „PE“ und
 alles mit Ziffern müssen ganz passen („IP44“ passt zu „IP 44“, nicht zu „IP 440“).
 
+Ein Schlüsselwort aus mehreren Teilen, getrennt durch ` + ` mit Leerzeichen (sim-2ax), passt nur,
+wenn jeder Teil im Text steht: `Dose + Beschriftung` passt zu „Dosen ohne Beschriftung“, nicht zu
+„Beschriftung Schaltkasten fehlt“. Jeder Teil muss wie oben am Wortanfang stehen, für
+„Steckdosen“ also `Steckdose + Beschriftung`. Ohne Leerzeichen („B+“) bleibt das `+` Teil des Worts.
+
 | Punkt                  | Schlüsselwörter | Vorschlag                                                          |
 | ---------------------- | --------------- | ------------------------------------------------------------------ |
 | Kurzschlussstrom       |                 | Kurzschlussstrom; Ik; Abschaltbedingung; Schleifenimpedanz; 2/3    |
@@ -233,6 +251,7 @@ alles mit Ziffern müssen ganz passen („IP44“ passt zu „IP 44“, nicht zu
 | Kabel und Leitungen    |                 | Leitung; Kabel; Querschnitt; Verdrahtung                           |
 | Schutzart              |                 | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
 | Dokumentation          |                 | Dokumentation; Stromlaufplan; Schaltplan; Kennzeichnung; Beschriftung |
+| Kennzeichnung Dosen    |                 | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |
 
 ## Beurteilung
 

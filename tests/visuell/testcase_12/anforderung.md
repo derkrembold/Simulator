@@ -3,7 +3,9 @@
 Betriebsmittelkennzeichen am Gerät und Legende (sim-mb5): LS1 trägt F2-1 (Standard), LS2 ist
 unbeschriftet, steht aber in der Legende als F2-5, LS3 und LS5 sind unbeschriftet und fehlen in der
 Legende (eigene Kennzeichen), der RCBO trägt den freien Text -1F3, der RCD Typ B ist unbeschriftet
-(eigenes Kennzeichen in seinen zwei Zeilen). Erzeugt mit `node tools/demo_erstellung.js
+(eigenes Kennzeichen in seinen zwei Zeilen). Dosen-Schilder (sim-2ax): die zweite Dose von SK1
+trägt das Kennzeichen von SK4 (falsch), die Steckdose von SK3 hat keins, der Lichtauslass SK5 eins;
+dazu der Mängel-Punkt Kennzeichnung Dosen. Erzeugt mit `node tools/demo_erstellung.js
 testcase_12`, Regeln siehe `demos/anforderung_vorlage.md`.
 
 ## Anlage
@@ -32,13 +34,13 @@ testcase_12`, Regeln siehe `demos/anforderung_vorlage.md`.
 
 ## Stromkreise
 
-| Stromkreis | Gruppe | Ziel              | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) | LS Kennzeichen |
-| ---------- | ------ | ----------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ | -------------- |
-| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              |                |
-| SK2        | G1     | Licht Flur        | Lichtauslass | 1            | 1       | B        | 10     | L2    | ja  |              |              | fehlt          |
-| SK3        | G1     | Steckdose Bad     | Steckdose    | 1            | 1       | B        | 16     | L3    | ja  |              |              | fehlt          |
-| SK4        | G2     | Steckdose Garage  | Steckdose    | 1            | 1       | B        | 16     | L1    | ja  |              |              | -1F3           |
-| SK5        | G1     | Licht Küche       | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja  |              |              | fehlt          |
+| Stromkreis | Gruppe | Ziel              | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) | LS Kennzeichen | Dosen Kennzeichen |
+| ---------- | ------ | ----------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ | -------------- | ----------------- |
+| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              |                | ja; SK4           |
+| SK2        | G1     | Licht Flur        | Lichtauslass | 1            | 1       | B        | 10     | L2    | ja  |              |              | fehlt          |                   |
+| SK3        | G1     | Steckdose Bad     | Steckdose    | 1            | 1       | B        | 16     | L3    | ja  |              |              | fehlt          | fehlt             |
+| SK4        | G2     | Steckdose Garage  | Steckdose    | 1            | 1       | B        | 16     | L1    | ja  |              |              | -1F3           |                   |
+| SK5        | G1     | Licht Küche       | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja  |              |              | fehlt          | ja                |
 
 ## Legende
 
@@ -47,3 +49,9 @@ testcase_12`, Regeln siehe `demos/anforderung_vorlage.md`.
 | SK1   | F2-1        | Steckdosen Küche |
 | SK2   | F2-5        | Licht Flur       |
 | SK4   | -1F3        |                  |
+
+## Mängel
+
+| Punkt               | Schlüsselwörter |
+| ------------------- | --------------- |
+| Kennzeichnung Dosen | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |

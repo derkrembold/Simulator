@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const generator = require('../tests/visuell/generate_anlage.js');
-const { passtKennzeichen } = require('../model/kennzeichen.js');
+const { passtKennzeichen, dosenSchildMaengel, dosenMangelPunkt } = require('../model/kennzeichen.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
 const DEMOS_ORDNER = path.join(PROJEKT_ROOT, 'demos');
@@ -230,7 +230,12 @@ function parseAnforderung(text) {
       // Optionale Spalte (sim-mb5): Kennzeichen am LS oder RCBO, leer =
       // Standard F2-n bzw. F4-n, "fehlt" = unbeschriftet, sonst dieser Text.
       lsKennzeichenRoh: (z['LS Kennzeichen'] ?? '').trim(),
-      mitKennzeichenSpalte: 'LS Kennzeichen' in z
+      // Optionale Spalte (sim-2ax): Schild je Dose, mit ";" getrennt oder ein
+      // Wert für alle Dosen. Leer = Standard (Steckdose, Drehstromsteckdose
+      // mit Schild, sonst ohne), "ja", "fehlt" oder "SKn" (falsch: Kennzeichen
+      // eines anderen Stromkreises).
+      dosenKennzeichenRoh: (z['Dosen Kennzeichen'] ?? '').trim(),
+      mitKennzeichenSpalte: 'LS Kennzeichen' in z || 'Dosen Kennzeichen' in z
     };
   });
 
@@ -433,7 +438,8 @@ function pruefeAnforderung(anf) {
       // Der Check vergleicht nur Buchstaben und Ziffern (enthaeltSchluesselwort()
       // in controller/protokoll_check.js); ein Wort ohne beides passt nie.
       for (const w of p.schluesselwoerter) {
-        muss(/[a-z0-9äöüß]/i.test(w), `${tabelle}, ${p.punkt}: Schlüsselwort "${w}" enthält keinen Buchstaben und keine Ziffer`);
+        // Jeder Teil eines Schlüsselworts mit " + " (sim-2ax) ebenso.
+        muss(w.split(/\s+\+\s+/).every((teil) => /[a-z0-9äöüß]/i.test(teil)), `${tabelle}, ${p.punkt}: Schlüsselwort "${w}" enthält keinen Buchstaben und keine Ziffer`);
       }
     }
     const namen = punkte.map((p) => p.punkt).filter(Boolean);
@@ -469,6 +475,26 @@ function pruefeKennzeichnung(anf, muss) {
     muss(!gesehen.has(e.geraet), `Legende: ${e.geraet} steht doppelt`);
     gesehen.add(e.geraet);
   }
+  for (const s of anf.stromkreise) {
+    const werte = dosenSchilder(s);
+    if (werte === null) {
+      muss(false, `Stromkreis ${s.name}: Dosen Kennzeichen "${s.dosenKennzeichenRoh}" hat ${s.dosenKennzeichenRoh.split(';').length} Werte, der Stromkreis ${s.dosen} Dosen (ein Wert für alle oder je Dose einer, mit ";" getrennt)`);
+      continue;
+    }
+    for (const w of werte) {
+      const anderer = /^SK[1-9]\d*$/.test(w);
+      muss(['', 'ja', 'fehlt'].includes(w) || anderer, `Stromkreis ${s.name}: Dosen Kennzeichen "${w}" ungültig (leer, ja, fehlt oder SKn für das Kennzeichen eines anderen Stromkreises)`);
+      muss(!anderer || (w !== s.name && anf.stromkreise.some((x) => x.name === w)), `Stromkreis ${s.name}: Dosen Kennzeichen "${w}" muss ein anderer Stromkreis der Anlage sein`);
+    }
+  }
+}
+
+// Schild je Dose (sim-2ax) aus der Spalte Dosen Kennzeichen: Liste mit einem
+// Eintrag je Dose ('' = Standard), null bei falscher Anzahl.
+function dosenSchilder(s) {
+  const werte = s.dosenKennzeichenRoh === '' ? [''] : s.dosenKennzeichenRoh.split(';').map((w) => w.trim());
+  if (werte.length === 1) return Array.from({ length: s.dosen ?? 0 }, () => werte[0]);
+  return werte.length === s.dosen ? werte : null;
 }
 
 // Kennzeichen-Zelle in bauteile.md (sim-mb5): leer = "Standard" (die
@@ -1083,7 +1109,11 @@ function schreibeBauteile(anf, modell, demoName) {
     for (let r = 0; r < reihen; r++) {
       // Weicht der Typ der Dose vom Haupttyp des Stromkreises ab, steht er
       // in der Zelle ("SK1:Lichtauslass", sim-lfi).
-      const zelle = (s) => (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`);
+      // Ein Schild abweichend vom Standard steht dahinter ("SK1#SK3", sim-2ax).
+      const zelle = (s) => {
+        const schild = mitKennzeichnung(anf) ? dosenSchilder(s)[r] : '';
+        return (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`) + (schild ? `#${schild}` : '');
+      };
       const zellen = Array.from({ length: spalten }, (_, i) => (block[i] && r < block[i].dosen ? zelle(block[i]) : '–'));
       zeilen.push(`| Reihe ${++reihenNr} | ${zellen.join(' | ')} |`);
     }
@@ -1143,6 +1173,12 @@ function erzeugeModell(anforderungText, ordner, demoName) {
   const anlage = generator.generiereAnlage(ordner);
   const kennzeichenFehler = pruefeKennzeichnungDerAnlage(anlage);
   if (kennzeichenFehler.length > 0) return { fehler: kennzeichenFehler };
+  // Fehlt ein Dosen-Schild oder ist es falsch, verlangt der Check einen
+  // eigenen Mängel-Punkt dazu (sim-2ax, Entscheidung des Menschen).
+  const dosenMaengel = dosenSchildMaengel(anlage);
+  if (dosenMaengel.length > 0 && !dosenMangelPunkt(anf.maengel)) {
+    return { fehler: [`Dosen-Schild fehlt oder ist falsch (${dosenMaengel.map((m) => `${m.sk} ${m.art}`).join(', ')}): unter Mängel fehlt ein Punkt zu den Dosen (Name mit "Dose", jedes Schlüsselwort verlangt Dose und Beschriftung zusammen), z.B. Kennzeichnung Dosen mit "Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild"`] };
+  }
   const graph = generator.generiereGraph(ordner);
   fs.writeFileSync(path.join(ordner, 'anlage.json'), JSON.stringify(anlage, null, 2));
   fs.writeFileSync(path.join(ordner, 'graph.json'), JSON.stringify(graph, null, 2));

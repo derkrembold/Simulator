@@ -51,9 +51,9 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 
 |         | Spalte 1 | Spalte 2 | Spalte 3 |
 |---------|----------|----------|----------|
-| Reihe 1 | SK1 | SK2 | SK3 |
-| Reihe 2 | SK1 | – | – |
-| Reihe 3 | SK4 | SK5 | – |
+| Reihe 1 | SK1#ja | SK2 | SK3#fehlt |
+| Reihe 2 | SK1#SK4 | – | – |
+| Reihe 3 | SK4 | SK5#ja | – |
 
 ## Legende
 
@@ -74,3 +74,9 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |
 | Spannung Stromkreise | 230 | V |
+
+## Mängel
+
+| Punkt | Schlüsselwörter |
+|---|---|
+| Kennzeichnung Dosen | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |

@@ -7,7 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { standardKennzeichen } = require('../../model/kennzeichen.js');
+const { standardKennzeichen, kennzeichenDerAnlage, DOSEN_MIT_SCHILD } = require('../../model/kennzeichen.js');
 
 const KABELFARBEN = { L1: 'schwarz', L2: 'braun', L3: 'grau', N: 'blau', PE: 'gn-ge' };
 // Nur ein RCD Typ B/B+ wird mit glattem Gleichstrom geprüft und hat deshalb
@@ -383,10 +383,15 @@ function parseSteckdosenPlatzierung(abschnitt) {
       // "SK1", "SK1@90" oder mit eigenem Typ der Dose "SK1:Lichtauslass@90"
       // (sim-lfi: gemischte Endstellen in einem Stromkreis). Ohne Typ gilt
       // der Typ des Stromkreises.
-      const treffer = wert.match(/^(SK\d+)(?::([^@]+?))?(?:@(\d+))?$/);
+      // Dahinter optional das Schild der Dose (sim-2ax): "#ja" = Kennzeichen
+      // des eigenen Stromkreises, "#fehlt" = kein Schild, "#SK3" = Kennzeichen
+      // des Stromkreises SK3 (falsch beschriftet). Ohne "#" gilt der Standard
+      // (DOSEN_MIT_SCHILD in model/kennzeichen.js).
+      const treffer = wert.match(/^(SK\d+)(?::([^@#]+?))?(?:@(\d+))?(?:#(SK\d+|ja|fehlt))?$/);
       if (!treffer) return;
       const platz = { row, col, sk: treffer[1], rotation: treffer[3] ? parseInt(treffer[3], 10) : 0 };
       if (treffer[2]) platz.endstelle = treffer[2].trim();
+      if (treffer[4]) platz.schildRoh = treffer[4];
       platzierungen.push(platz);
     });
   });
@@ -873,7 +878,24 @@ function generiereAnlage(ordner) {
       }
     }
     anlage.kennzeichnung = { legende };
+
+    // Dosen-Schilder (sim-2ax): `schild` = Text auf dem Schild der Dose, das
+    // Kennzeichen ihres Stromkreises (bzw. bei "#SKn" das von SKn) so, wie es
+    // in Nr. gehört (kennzeichenDerAnlage()). Ohne Schild fehlt das Feld.
+    const nr = kennzeichenDerAnlage(anlage);
+    const stromkreise = anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise);
+    const kennzeichenVon = (bezeichnung) => nr.get(stromkreise.find((sk) => sk.bezeichnung === bezeichnung)?.ls.name)?.kz;
+    for (const platz of anlage.steckdosen_platzierung) {
+      const typ = platz.endstelle ?? stromkreise.find((sk) => sk.bezeichnung === platz.sk)?.endstelle;
+      const roh = platz.schildRoh ?? (DOSEN_MIT_SCHILD.includes(typ) ? 'ja' : 'fehlt');
+      if (roh !== 'fehlt') {
+        const kz = kennzeichenVon(roh === 'ja' ? platz.sk : roh);
+        if (!kz) throw new Error(`Steckdosen (Platzierung): Schild "${roh}" an ${platz.sk}, Stromkreis unbekannt`);
+        platz.schild = kz;
+      }
+    }
   }
+  for (const platz of anlage.steckdosen_platzierung) delete platz.schildRoh;
 
   return anlage;
 }

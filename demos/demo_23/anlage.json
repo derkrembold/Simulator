@@ -17,37 +17,43 @@
       "row": 0,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F4-2"
     },
     {
       "row": 0,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F4-3"
     },
     {
       "row": 1,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F4-3"
     },
     {
       "row": 2,
       "col": 0,
       "sk": "SK4",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F4-4"
     },
     {
       "row": 2,
       "col": 1,
       "sk": "SK5",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-1"
     },
     {
       "row": 3,
       "col": 0,
       "sk": "SK4",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F4-4"
     }
   ],
   "reihenklemmen": {

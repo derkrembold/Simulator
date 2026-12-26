@@ -559,6 +559,73 @@ pruefe('Kennzeichen (sim-mb5): zwei Geräte mit demselben Kennzeichen werden abg
   bedingung(ergebnis.fehler.some((f) => f.includes('schon bei')), JSON.stringify(ergebnis.fehler));
 });
 
+// sim-2ax: Schilder an den Dosen, Grundlage testcase_12 (SK1 "ja; SK4", SK3
+// "fehlt", SK5 Lichtauslass "ja", SK2 Lichtauslass und SK4 Standard).
+const { dosenSchildMaengel } = require('../../model/kennzeichen.js');
+const schilder = (anlage) => anlage.steckdosen_platzierung.map((p) => `${p.sk}@${p.row}-${p.col}:${p.schild ?? '–'}`);
+pruefe('Dosen-Schilder (sim-2ax): Standard, ja, fehlt und falsch je Dose, Text = Kennzeichen wie in Nr.', () => {
+  const { anlage } = erzeuge(KENNZEICHEN_TEXT);
+  // LS5 hat kein Kennzeichen am Gerät und in der Legende: das eigene, das der
+  // Fahrplan nimmt (F2-1 und F2-5 vergeben, F2-2 an LS3, also F2-3).
+  bedingung(JSON.stringify(schilder(anlage)) === JSON.stringify(['SK1@0-0:F2-1', 'SK2@0-1:–', 'SK3@0-2:–', 'SK1@1-0:-1F3', 'SK4@2-0:-1F3', 'SK5@2-1:F2-3']), JSON.stringify(schilder(anlage)));
+  const maengel = dosenSchildMaengel(anlage).map((m) => `${m.sk}@${m.platz.row}-${m.platz.col}:${m.art}`);
+  bedingung(JSON.stringify(maengel) === JSON.stringify(['SK3@0-2:fehlt', 'SK1@1-0:falsch']), JSON.stringify(maengel));
+});
+
+pruefe('Dosen-Schilder (sim-2ax): ohne Kennzeichnung kein Schild, mit nur der Spalte Dosen Kennzeichen Standard an Steckdosen', () => {
+  const ohne = erzeuge(baueAnforderung(basis)).anlage;
+  bedingung(!JSON.stringify(ohne).includes('"schild"'), 'schild ohne Kennzeichnung gesetzt');
+  bedingung(dosenSchildMaengel(ohne).length === 0, 'Mängel ohne Kennzeichnung');
+  // Andere Kennzeichen-Spalten umbenannt (werden nicht gelesen), Legende weg:
+  // nur Dosen Kennzeichen schaltet die Kennzeichnung ein, alle Geräte tragen
+  // den Standard, die Steckdose von SK4 (RCBO) also F4-1.
+  const nurSpalte = KENNZEICHEN_TEXT
+    .replace('| LS Kennzeichen |', '| LS Kennz. alt  |')
+    .replace('| RCD Kennzeichen |', '| RCD Kennz. alt  |')
+    .replace(/## Legende[\s\S]*?(?=## Mängel)/, '');
+  const { anlage } = erzeuge(nurSpalte);
+  bedingung(anlage.kennzeichnung?.legende === null, JSON.stringify(anlage.kennzeichnung));
+  bedingung(schilder(anlage).includes('SK4@2-0:F4-1'), JSON.stringify(schilder(anlage)));
+});
+
+// Reviews Codex an sim-2ax: Der Mängel-Punkt muss die Dosen betreffen, und
+// jedes Schlüsselwort muss Dose und Beschriftung zusammen verlangen ("Dose +
+// Beschriftung"), sonst erfüllt eine andere Beschriftung den Punkt.
+const { dosenMangelPunkt } = require('../../model/kennzeichen.js');
+const DOSEN_PUNKT = '| Kennzeichnung Dosen | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |';
+pruefe('Dosen-Schilder (sim-2ax, Reviews Codex): ohne passenden Dosen-Punkt abgelehnt', () => {
+  for (const ersatz of ['', '| Beschriftung Schaltkasten | Dose + Beschriftung |', '| Kennzeichnung Dosen | Steckdose |',
+    '| Kennzeichnung Dosen | Kennzeichnung; Beschriftung |', '| Kennzeichnung Dosen | Dose + Beschriftung; Kennzeichnung |',
+    // Review 3 Codex: Dose und Beschriftung in einem einzigen Teil.
+    '| Kennzeichnung Dosen | Schilddose |']) {
+    const ergebnis = erzeugeModell(kennzeichenText([[DOSEN_PUNKT, ersatz]]), tempOrdner(), 'demo_test');
+    bedingung(ergebnis.fehler.some((f) => f.includes('unter Mängel fehlt ein Punkt zu den Dosen')), `${ersatz}: ${JSON.stringify(ergebnis.fehler)}`);
+  }
+  bedingung(dosenMangelPunkt([{ punkt: 'Steckdosen beschriftet', schluesselwoerter: ['Steckdose + Schild', 'Dose + kennzeichnung'] }]) !== null, 'Steckdosen-Punkt zählt nicht');
+  const ok = erzeugeModell(kennzeichenText([[DOSEN_PUNKT, '| Steckdosen beschriftet | Steckdose + Beschriftung |']]), tempOrdner(), 'demo_test');
+  bedingung(ok.fehler.length === 0, JSON.stringify(ok.fehler));
+});
+lehntAb('Schlüsselwort mit leerem Teil (sim-2ax)',
+  kennzeichenText([[DOSEN_PUNKT, '| Kennzeichnung Dosen | Dose + - |']]),
+  'Schlüsselwort "Dose + -" enthält keinen Buchstaben und keine Ziffer');
+pruefe('Dosen-Schilder (sim-2ax): alle Schilder richtig, dann ist kein Dosen-Punkt nötig', () => {
+  const ergebnis = erzeugeModell(kennzeichenText([['| ja; SK4           |', '| ja                |'], ['| fehlt             |', '|                   |'], [DOSEN_PUNKT, '']]), tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.length === 0, JSON.stringify(ergebnis.fehler));
+});
+
+lehntAb('Dosen Kennzeichen mit falscher Anzahl (sim-2ax)',
+  kennzeichenText([['| ja; SK4           |', '| ja; fehlt; SK4    |']]),
+  'Stromkreis SK1: Dosen Kennzeichen "ja; fehlt; SK4" hat 3 Werte, der Stromkreis 2 Dosen');
+lehntAb('Dosen Kennzeichen mit ungültigem Wert (sim-2ax)',
+  kennzeichenText([['| ja; SK4           |', '| ja; F2-9          |']]),
+  'Stromkreis SK1: Dosen Kennzeichen "F2-9" ungültig');
+lehntAb('Dosen Kennzeichen mit eigenem Stromkreis als falschem (sim-2ax)',
+  kennzeichenText([['| ja; SK4           |', '| ja; SK1           |']]),
+  'Stromkreis SK1: Dosen Kennzeichen "SK1" muss ein anderer Stromkreis der Anlage sein');
+lehntAb('Dosen Kennzeichen mit unbekanntem Stromkreis (sim-2ax)',
+  kennzeichenText([['| ja; SK4           |', '| ja; SK9           |']]),
+  'Stromkreis SK1: Dosen Kennzeichen "SK9" muss ein anderer Stromkreis der Anlage sein');
+
 // sim-s4j: je Punkt eine Linie auf Seite 2, dort sind 11.
 pruefe('Prüfregel: mehr als 11 Mängel-Punkte werden abgelehnt (sim-s4j)', () => {
   const zeilen = (n) => Array.from({ length: n }, (_, i) => `| Punkt ${i + 1} | Wort${i + 1} | |`).join('\n');

@@ -5290,6 +5290,18 @@
           "funktion": "protokollFeld",
           "argumente": [
             {
+              "abschnitt": "Folgende Mängel wurden festgestellt"
+            },
+            [
+              "Dose Kennzeichnung"
+            ]
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
               "abschnitt": "Abschluss",
               "label": "Auftraggeber: Anlage vollständig übernommen"
             },

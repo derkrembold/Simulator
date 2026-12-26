@@ -109,9 +109,16 @@ export function enthaeltSchluesselwort(text, schluesselwort) {
   return false;
 }
 
+// Ein Schlüsselwort aus mehreren Teilen, getrennt durch " + " mit
+// Leerzeichen (sim-2ax), passt nur, wenn jeder Teil im Text steht, z.B.
+// "Dose + Beschriftung". "B+" ohne Leerzeichen bleibt ein Wort.
+export function passtSchluesselwort(text, schluesselwort) {
+  return String(schluesselwort ?? '').split(/\s+\+\s+/).every((teil) => enthaeltSchluesselwort(text, teil));
+}
+
 // Jeder Punkt muss mit mindestens einem seiner Schlüsselwörter im Text stehen.
 export function allePunkteGenannt(text, punkte) {
-  return (punkte ?? []).every((p) => p.schluesselwoerter.some((w) => enthaeltSchluesselwort(text, w)));
+  return (punkte ?? []).every((p) => p.schluesselwoerter.some((w) => passtSchluesselwort(text, w)));
 }
 
 // Datum T.M.JJJJ (führende Nullen egal, auch JJ) gleich `heute`.

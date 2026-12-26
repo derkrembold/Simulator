@@ -604,6 +604,32 @@ function zeichneStandortSchild(svg, x, y, text) {
   svg.appendChild(g);
 }
 
+// Schild mit dem Stromkreis-Kennzeichen an der Dose (sim-2ax), im selben
+// schlichten Stil wie das Standort-Schild. Sitzt mittig in einem eigenen
+// Streifen über der Raster-Zelle (DOSEN_SCHILD_STREIFEN), damit es auch
+// große oder gedrehte Dosen nicht überdeckt, und dreht sich nicht mit ihr.
+// Es fängt keine Klicks ab.
+const DOSEN_SCHILD_HOEHE = 14;
+const DOSEN_SCHILD_STREIFEN = 18;
+function zeichneDosenSchild(svg, cx, streifenOben, text) {
+  const messer = erstelleTextMesser(svg, { 'font-size': 10, 'font-weight': '600' });
+  const breite = Math.max(30, Math.ceil(messer.messe(text) + 12));
+  messer.entferne();
+  const y = streifenOben + 2;
+  const g = svgEl('g', { 'data-dosen-schild': text, 'pointer-events': 'none' });
+  g.appendChild(svgEl('rect', {
+    x: cx - breite / 2, y, width: breite, height: DOSEN_SCHILD_HOEHE, rx: 2,
+    fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1
+  }));
+  const t = svgEl('text', {
+    x: cx, y: y + DOSEN_SCHILD_HOEHE / 2 + 3.5,
+    'text-anchor': 'middle', 'font-size': 10, 'font-weight': '600', fill: '#1e293b'
+  });
+  t.textContent = text;
+  g.appendChild(t);
+  svg.appendChild(g);
+}
+
 // Weiße Karte mit Überschrift, Trennlinie und dynamisch umbrochenen Einträgen.
 function zeichneLegende(svg, x, y, breite, layout) {
   const g = svgEl('g', { 'data-legende': '' });
@@ -672,7 +698,11 @@ export const SteckdosenView = {
     const maxCol = Math.max(...platzierung.map((p) => p.col));
     const zellePx = ZELLE_MM * MM;
     const inhaltBreite = (maxCol + 1) * zellePx;
-    const inhaltHoehe = (maxRow + 1) * zellePx;
+    // Hat eine Dose ein Schild (sim-2ax), bekommt jede Reihe oben einen
+    // Streifen dafür; ohne Schilder bleibt das Raster wie vorher.
+    const schildStreifen = platzierung.some((p) => p.schild) ? DOSEN_SCHILD_STREIFEN : 0;
+    const reiheHoehe = zellePx + schildStreifen;
+    const inhaltHoehe = (maxRow + 1) * reiheHoehe;
 
     // Breite exakt wie der Schaltkasten (von controller/app.js durchgereicht,
     // wie schon bei Messgerät/Protokoll) - Höhe wächst mit dem Raster.
@@ -720,7 +750,7 @@ export const SteckdosenView = {
 
     for (const platz of platzierung) {
       const cx = platz.col * zellePx + zellePx / 2;
-      const cy = platz.row * zellePx + zellePx / 2;
+      const cy = platz.row * reiheHoehe + schildStreifen + zellePx / 2;
       const stromkreis = findeStromkreis(anlage, platz.sk);
       const adern = stromkreis?.leitung?.adern;
       // Eigene Gruppe je Gerät mit seiner Rasterposition (`data-endstelle` =
@@ -741,6 +771,8 @@ export const SteckdosenView = {
         // Endstellen-Typen) -> Anschlussdose mit drei Steckklemmen.
         zeichneAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       }
+      // Schild mit Kennzeichen (sim-2ax), nur wenn die Anlage eins vorgibt.
+      if (platz.schild) zeichneDosenSchild(geraet, cx, platz.row * reiheHoehe, platz.schild);
     }
 
     if (legende.length > 0) {

@@ -18,6 +18,29 @@ const { fuehreBefehleAus, arbeitsstandText } = require('../../tools/orchestrate/
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 let alleBestanden = true;
 
+// Umgebung ohne die Wächter eines Orchestrate-Laufs: ohne ORCHESTRATE_LAUF,
+// ohne GIT_CONFIG_* (core.hooksPath auf die Wächter-Hooks) und ohne
+// Wächter-Ordner im PATH (erkannt an der Kennzeile im git-Wächter).
+function umgebungOhneWaechter(env) {
+  const istWaechterOrdner = (ordner) => {
+    try { return fs.readFileSync(path.join(ordner, 'git'), 'utf8').includes('# Wächter des Orchestrate-Skripts'); } catch { return false; }
+  };
+  const sauber = {};
+  for (const [k, v] of Object.entries(env)) {
+    if (k === 'ORCHESTRATE_LAUF' || k === 'GIT_CONFIG_COUNT' || /^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(k)) continue;
+    sauber[k] = v;
+  }
+  if (sauber.PATH) sauber.PATH = sauber.PATH.split(path.delimiter).filter((o) => !istWaechterOrdner(o)).join(path.delimiter);
+  return sauber;
+}
+
+// Führt ein Agent die Suite im Orchestrate-Lauf aus, erbt sie dessen Wächter.
+// Die Prüfungen legen aber eigene Wegwerf-Repos und eigene Wächter an und
+// committen darin. Deshalb läuft die ganze Suite in bereinigter Umgebung.
+const SAUBER = umgebungOhneWaechter(process.env);
+for (const k of Object.keys(process.env)) if (!(k in SAUBER)) delete process.env[k];
+Object.assign(process.env, SAUBER);
+
 async function pruefe(name, fn) {
   try {
     await fn();
@@ -768,6 +791,32 @@ async function main() {
       erwarte(!ticket.kommentare.some((k) => k.author === schreiber), `${art}: Teilantwort ans Ticket geschrieben`);
       erwarte(protokoll.at(-1).agent === schreiber, `${art}: danach noch ${protokoll.at(-1).agent}`);
     }
+  });
+
+  await pruefe('sim-eik: bereinigte Umgebung entfernt Wächter, Hooks und Sperre, andere Variablen bleiben', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'orchestrate-'));
+    const globalCfg = path.join(tmp, 'gitconfig');
+    fs.writeFileSync(globalCfg, '');
+    const basis = { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.name', GIT_CONFIG_VALUE_0: 'x',
+      GIT_CONFIG_GLOBAL: globalCfg, EIGEN: 'bleibt' };
+    const imLauf = { ...basis, ...richteWaechterEin(path.join(tmp, 'w'), basis), ORCHESTRATE_LAUF: '1' };
+    const sauber = umgebungOhneWaechter(imLauf);
+    erwarte(!('ORCHESTRATE_LAUF' in sauber), 'ORCHESTRATE_LAUF noch gesetzt');
+    erwarte(!Object.keys(sauber).some((k) => k === 'GIT_CONFIG_COUNT' || /^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(k)), 'GIT_CONFIG_COUNT/KEY_n/VALUE_n noch gesetzt');
+    erwarte(sauber.GIT_CONFIG_GLOBAL === globalCfg, 'GIT_CONFIG_GLOBAL entfernt');
+    erwarte(!sauber.PATH.split(path.delimiter).includes(path.join(tmp, 'w', 'bin')), 'Wächter-Ordner noch im PATH');
+    erwarte(sauber.PATH === process.env.PATH, `PATH verändert: ${sauber.PATH}`);
+    erwarte(sauber.EIGEN === 'bleibt', 'eigene Variable entfernt');
+    const repo = path.join(tmp, 'repo');
+    fs.mkdirSync(repo);
+    const git = (...args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8',
+      env: { ...sauber, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+    git('init', '-q');
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'a');
+    git('add', 'a.txt');
+    const commit = git('commit', '-q', '-m', 'x');
+    erwarte(commit.status === 0, `Commit in bereinigter Umgebung gesperrt: ${commit.stderr}`);
+    fs.rmSync(tmp, { recursive: true, force: true });
   });
 
   await pruefe('Sperre: aus einem Agenten heraus (ORCHESTRATE_LAUF gesetzt) bricht das Skript ab', () => {

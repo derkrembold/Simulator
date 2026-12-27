@@ -6015,7 +6015,10 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   lohnt); nach dem Review → Umsetzer bewertet in seiner fortgesetzten Sitzung; `frage` → Frage
   im Terminal; `falscher-agent` → Rückfrage, ob der andere Umsetzer übernimmt. Alles von außen
   (Beads, Agenten, Kontingent, Terminal) kommt als Adapter, deshalb testet
-  `tests/visuell/test_orchestrate.js` den Ablauf mit Attrappen ohne Tokens.
+  `tests/visuell/test_orchestrate.js` den Ablauf mit Attrappen ohne Tokens. Die Suite entfernt
+  am Anfang die Wächter-Umgebung eines Laufs (`ORCHESTRATE_LAUF`, `GIT_CONFIG_*`, Wächter-Ordner
+  im PATH), weil sie eigene Wegwerf-Repos und Wächter anlegt und darin committet. So ist sie
+  auch grün, wenn ein Umsetzer sie im Lauf mit `npm test` startet.
 - `tools/orchestrate/agenten.js`: Kommandozeilen der CLIs, Start in eigener Prozessgruppe (Ctrl+C
   erreicht nur das Skript), Zeitgrenze, Auswertung von Sitzung, Tokens, Kontingent und
   Nutzung außerhalb des Abos aus `claude -p --output-format stream-json`, `codex exec --json`

@@ -247,3 +247,8 @@ node tools/orchestrate.js sim-xyz --umsetzer claude --neu             # gemerkte
 Im Lauf sperren Wächter (`tools/orchestrate/waechter.js`) `git commit/push` und `bd close` für
 alle Agenten. Ctrl+C einmal: nach dem laufenden Schritt anhalten. Zweimal: sofort abbrechen. Test ohne echte
 CLIs: `tests/visuell/test_orchestrate.js`.
+
+Fragen eines Agenten beantwortet man im Terminal: mehrere Zeilen möglich, fertig mit einer leeren
+Zeile. Leer gleich am Anfang heißt „später“ (die Frage bleibt am Ticket), `ok` übernimmt alle
+Vorschläge. Eingefügter Text mit Absätzen bleibt zusammen. Vor dem Schreiben ins Ticket kommt eine
+Bestätigung: Enter oder j übernimmt, n heißt neu eingeben.

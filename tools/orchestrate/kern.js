@@ -4,6 +4,10 @@
 // als Adapter von außen (siehe tools/orchestrate.js), damit sich der Ablauf mit
 // Attrappen testen lässt.
 
+// Feste Form für Fragen an den Menschen: Das Terminal hebt die Vorschläge
+// hervor, und "ok" übernimmt sie alle (tools/orchestrate/anzeige.js).
+const FRAGENFORM = 'Form einer Frage: jede Frage nummeriert in einer eigenen Zeile ("1. …"), mögliche Antworten darunter (z.B. "A) …"), dann je Frage eine eigene Zeile "Vorschlag: <deine Empfehlung>".';
+
 function auftragUmsetzen(ctx) {
   const teile = [
     `Du arbeitest als ${ctx.umsetzer} am Ticket ${ctx.ticket} nach ${ctx.cfg.regelDatei} (Abschnitte "Rollen" und "Ablauf").`,
@@ -12,6 +16,7 @@ function auftragUmsetzen(ctx) {
       ? `Der Mensch hat dich ausdrücklich für dieses Ticket eingesetzt, auch wenn es laut Rollen nicht zu dir gehört (Grund: ${ctx.trotzRolle}). Lehne es nicht ab. Bedenken darfst du als Kommentar festhalten.`
       : `Prüfe zuerst anhand der Rollen, ob das Ticket zu dir gehört. Gehört es klar zur anderen Rolle: nichts ändern, Begründung als Kommentar, Label ${ctx.cfg.labels.falscherAgent} setzen und aufhören.`,
     `Hast du eine offene Frage (Fach-, Norm- oder Gestaltungsfrage, Unklarheit): Frage als Kommentar ans Ticket, Label ${ctx.cfg.labels.frage} setzen und aufhören, statt etwas anzunehmen.`,
+    FRAGENFORM,
     ...labelHinweise(ctx),
     ...testHinweis(ctx),
     `Wenn die Umsetzung fertig und der Test grün ist: Kommentar mit Dateiverweisen und Label ${ctx.cfg.labels.review} setzen.`,
@@ -60,6 +65,7 @@ function auftragBewerten(ctx, reviewer = [ctx.cfg.reviewer]) {
     ...labelHinweise(ctx),
     ...testHinweis(ctx),
     `Bei einer offenen Frage: Kommentar und Label ${ctx.cfg.labels.frage}, dann aufhören.`,
+    FRAGENFORM,
     'Nicht committen, nicht pushen, kein Ticket schließen.'
   ].join('\n');
 }
@@ -69,6 +75,7 @@ function auftragAntwort(ctx) {
     `Der Mensch hat deine Frage am Ticket ${ctx.ticket} beantwortet (letzter Kommentar, bd comments ${ctx.ticket}).`,
     `Arbeite damit weiter nach ${ctx.cfg.regelDatei}. Die übrigen Regeln gelten unverändert: bei neuer Frage Label ${ctx.cfg.labels.frage}, wenn fertig Label ${ctx.cfg.labels.review}.`,
     folgearbeitHinweis(ctx),
+    FRAGENFORM,
     ...labelHinweise(ctx),
     ...testHinweis(ctx),
     'Nicht committen, nicht pushen, kein Ticket schließen.'
@@ -152,7 +159,7 @@ function kurz(text, zeilen = 4) {
 // io: { beads, fuehreAus(agentName, art, auftrag, sitzung), kontingent(agentName),
 //       vorpruefung(agentName) -> Grund zum Anhalten oder null,
 //       arbeitsstand() -> git status, Übersicht und Diff als Text für Reviewer,
-//       frage(text), bestaetige(text), melde(text), stopGewuenscht(),
+//       frage(text, {ticket, titel, von, wann}), bestaetige(text, details), melde(text), stopGewuenscht(),
 //       ladeZustand(), speichereZustand(z), jetzt() }
 async function lauf(optionen, io) {
   const { ticket, cfg, einSchritt = false } = optionen;
@@ -269,7 +276,8 @@ async function lauf(optionen, io) {
       zustand.letzter = 'antwort-offen';
       io.speichereZustand(zustand);
       const letzter = letzterKommentar(kommentare, cfg.skriptKennung);
-      const antwort = await io.frage(`? Frage am Ticket ${ticket}${letzter ? ` von ${letzter.author}` : ''}:\n${kurz(letzter?.text, 20)}`);
+      // Vollständig, nicht gekürzt; die Darstellung macht das Terminal.
+      const antwort = await io.frage(String(letzter?.text ?? ''), { ticket, titel: t.titel, von: letzter?.author, wann: letzter?.created_at });
       if (!antwort) return ende('offene Frage wartet auf Antwort');
       io.beads.kommentiere(ticket, antwort, cfg.menschKennung);
       io.beads.labelEntfernen(ticket, cfg.labels.frage, cfg.menschKennung);
@@ -281,12 +289,11 @@ async function lauf(optionen, io) {
       nachUmsetzer('umsetzen');
     } else if (labels.has(cfg.labels.falscherAgent)) {
       const letzter = letzterKommentar(kommentare, cfg.skriptKennung);
-      io.melde(`! ${umsetzer} lehnt ${ticket} ab:\n${kurz(letzter?.text)}`);
       zustand.abgelehnt.push(umsetzer);
       zustand.letzter = null;
       const andere = Object.keys(cfg.agenten).filter((a) => cfg.agenten[a].rolle === 'umsetzer' && !zustand.abgelehnt.includes(a));
       if (andere.length === 0) return ende('alle Umsetzer haben abgelehnt, Ticket bitte klären');
-      if (!(await io.bestaetige(`Mit ${andere[0]} als Umsetzer neu starten?`))) return ende(`${umsetzer} hat abgelehnt`);
+      if (!(await io.bestaetige(`Mit ${andere[0]} als Umsetzer neu starten?`, `${umsetzer} lehnt ${ticket} ab:\n${kurz(letzter?.text, 12)}`))) return ende(`${umsetzer} hat abgelehnt`);
       io.beads.labelEntfernen(ticket, cfg.labels.falscherAgent, cfg.skriptKennung);
       umsetzer = andere[0];
       zustand.umsetzer = umsetzer;
@@ -299,8 +306,8 @@ async function lauf(optionen, io) {
       if (anzahl >= cfg.reviewsBisRueckfrage) {
         const letztesReview = [...kommentare].reverse().find((k) => k.author === cfg.reviewer);
         const empfehlung = empfehlungDes(kommentare, umsetzer, cfg.reviewer);
-        io.melde(`${anzahl} Reviews erreicht. Letztes Review von ${cfg.reviewer}:\n${kurz(letztesReview?.text, 8)}\nEmpfehlung ${umsetzer}: ${empfehlung ?? 'keine Empfehlung'}`);
-        if (!(await io.bestaetige('Lohnt sich ein weiteres Review?'))) {
+        const details = `${anzahl} Reviews erreicht. Letztes Review von ${cfg.reviewer}:\n${kurz(letztesReview?.text, 8)}\nEmpfehlung ${umsetzer}: ${empfehlung ?? 'keine Empfehlung'}`;
+        if (!(await io.bestaetige('Lohnt sich ein weiteres Review?', details))) {
           return ende(`wartet auf den Menschen: nach ${anzahl} Reviews kein weiteres gewünscht`);
         }
       }

@@ -14,6 +14,8 @@ const { lauf } = require('../../tools/orchestrate/kern.js');
 const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO, pruefeLeseRollen, starteProzess } = require('../../tools/orchestrate/agenten.js');
 const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
 const { fuehreBefehleAus, arbeitsstandText } = require('../../tools/orchestrate/befehle.js');
+const { umbrechen, vorschlaege, okAntwort, frageBlock, rueckfrageBlock, frageDialog, terminalSitzung } = require('../../tools/orchestrate/anzeige.js');
+const { PassThrough } = require('stream');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 let alleBestanden = true;
@@ -212,7 +214,7 @@ async function main() {
           t.setzeLabel('review');
         },
         codex: reviewer
-      }, { melde: (text) => meldungen.push(text), bestaetige: async () => false });
+      }, { bestaetige: async (text, details) => { meldungen.push(details ?? ''); return false; } });
       await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
       const rueckfrage = meldungen.find((m) => /3 Reviews erreicht/.test(m)) ?? '';
       erwarte(rueckfrage.includes(erwartet), `Rückfrage ohne '${erwartet}': ${rueckfrage}`);
@@ -255,6 +257,164 @@ async function main() {
     }
     erwarte(protokoll.map((p) => p.art).join(' ') === 'umsetzen antwort review bewerten', protokoll.map((p) => p.art).join(' '));
     erwarte(/offene Frage wartet/.test(r.grund), r.grund);
+  });
+
+  await pruefe('sim-99g: Umbruch auf Breite, Absätze und Einzug bleiben, Fettdruck ist keine Aufzählung', () => {
+    const z = umbrechen('Absatz eins.\n\nB) Neu im Check: Schlüsselwort aus mehreren Teilen mit Plus, alle Teile müssen vorkommen\n**Review 3 – Der Dosen-Punkt lässt sich mit einem einzelnen Schlüsselwort umgehen.**', 40);
+    erwarte(z.every((x) => x.length <= 40), `zu lang: ${z.find((x) => x.length > 40)}`);
+    erwarte(z[1] === '' && z[0] === 'Absatz eins.', 'Absatz verloren');
+    erwarte(z[2].startsWith('B) Neu') && z[3].startsWith('   ') && !z[3].startsWith('    '), `Einzug unter B): ${JSON.stringify(z.slice(2, 4))}`);
+    const fett = z.findIndex((x) => x.startsWith('**Review'));
+    erwarte(fett > 0 && !z[fett + 1].startsWith(' '), `Fettdruck als Aufzählung eingerückt: ${JSON.stringify(z.slice(fett, fett + 2))}`);
+  });
+
+  await pruefe('sim-99g: Vorschläge je Frage, "ok" schreibt sie aus, ohne Vorschläge bleibt "ok"', () => {
+    const frage = '1. Wie streng?\nA) locker\nB) streng\nVorschlag: B\n\n2. Welche Farbe?\n- **Vorschlag Claude:** Blau.';
+    const v = vorschlaege(frage);
+    erwarte(JSON.stringify(v) === JSON.stringify([{ nummer: '1', vorschlag: 'B' }, { nummer: '2', vorschlag: 'Blau' }]), JSON.stringify(v));
+    erwarte(okAntwort(' OK ', frage) === 'Alle Vorschläge übernommen: 1. B; 2. Blau', okAntwort('OK', frage));
+    erwarte(okAntwort('ok', 'Welche Norm?') === 'ok', 'ok ohne Vorschläge verändert');
+    erwarte(okAntwort('ok, aber C', frage) === 'ok, aber C', 'längere Antwort verändert');
+    erwarte(okAntwort('ok', 'Wie streng?\nVorschlag Claude: B.') === 'Alle Vorschläge übernommen: B', 'Vorschlag ohne Nummer');
+    // Codex-Review 1 (sim-99g): nur paariger Fettdruck fällt weg, Sterne im Inhalt bleiben.
+    for (const [zeile, erwartet] of [['1. Muster?\nVorschlag: *.svg', '1. *.svg'], ['1. Wer?\n**Vorschlag**: B', '1. B'], ['1. Wer?\nVorschlag: **B**', '1. B'], ['1. Wer?\nVorschlag: *kursiv* und mehr', '1. *kursiv* und mehr']]) {
+      const a = okAntwort('ok', zeile);
+      erwarte(a === `Alle Vorschläge übernommen: ${erwartet}`, `${JSON.stringify(zeile)} ergibt ${JSON.stringify(a)}`);
+    }
+  });
+
+  await pruefe('sim-99g: Frage als Block mit Kopf, vollständig, Vorschlag hervorgehoben, Farbe nur auf Wunsch', () => {
+    const lang = Array.from({ length: 30 }, (_, i) => `Zeile ${i + 1}`).join('\n');
+    const frage = { ticket: 'sim-x', titel: 'Ein Titel', von: 'claude', wann: '2026-12-26T12:09:00.000Z', text: `${lang}\n1. Frage?\nVorschlag: B` };
+    const b = frageBlock(frage, { breite: 60 });
+    const zeilen = b.split('\n');
+    erwarte(/\? FRAGE  sim-x · Ein Titel/.test(b) && /von claude · \d\d\.12\. \d\d:\d\d/.test(b), b.split('\n').slice(0, 4).join(' | '));
+    erwarte(b.includes('Zeile 1\n') && b.includes('Zeile 30'), 'Frage gekürzt');
+    erwarte(zeilen.every((z) => z.length <= 60), 'Zeile zu breit');
+    erwarte(/ ▶ Vorschlag: B/.test(b) && /ok    = alle Vorschläge/.test(b) && /leer  = später/.test(b), 'Vorschlag oder Hinweise fehlen');
+    erwarte(!b.includes('\x1b['), 'Farbe ohne Wunsch');
+    erwarte(frageBlock(frage, { breite: 60, farbe: true }).includes('\x1b[36m'), 'keine Farbe auf Wunsch');
+    erwarte(!/ok    =/.test(frageBlock({ ...frage, text: 'Welche Norm?' })), 'ok-Hinweis ohne Vorschläge');
+    const r = rueckfrageBlock({ ticket: 'sim-x', text: 'Lohnt sich ein weiteres Review?', details: 'Letztes Review\nEmpfehlung claude: nein – klein' });
+    erwarte(/ \? sim-x · Lohnt sich/.test(r) && / ▶ Empfehlung claude: nein – klein/.test(r), r);
+    // Bedienbarkeits-Review Gemini (sim-99g): auch schmal nichts zu breit, ▶ vor dem Umbruch.
+    const schmal = frageBlock({ ...frage, text: '1. Frage?\n   Vorschlag: B, weil das die gemeinsame Regel für alle Mängelpunkte sauber erweitert' }, { breite: 40 })
+      + '\n' + rueckfrageBlock({ ticket: 'sim-x', text: 'Lohnt sich ein weiteres Review?', details: 'Empfehlung claude: nein – der Fix ist eine Bedingung und ein Testfall' }, { breite: 40 });
+    const sz = schmal.split('\n');
+    erwarte(sz.every((z) => z.length <= 40), `zu breit bei 40: ${sz.find((z) => z.length > 40)}`);
+    const v = sz.findIndex((z) => z.includes('▶ Vorschlag'));
+    erwarte(v > 0 && sz[v + 1].indexOf(sz[v + 1].trim()) === sz[v].indexOf('Vorschlag'), `Folgezeile nicht unter dem Vorschlag: ${JSON.stringify(sz.slice(v, v + 2))}`);
+  });
+
+  await pruefe('sim-99g: Dialog mehrzeilig, leer = später, ok ausgeschrieben, Bestätigung mit Ja als Vorgabe, Nein = neu', async () => {
+    const dialog = async (eingaben, text = '1. Wie streng?\nVorschlag: B') => {
+      const aus = [];
+      const antwort = await frageDialog({ ticket: 'sim-x', text }, {
+        lies: async (p) => { aus.push(p); return eingaben.length ? eingaben.shift() : null; },
+        schreibe: (z) => aus.push(z), mensch: 'derk', breite: 70, farbe: false
+      });
+      return { antwort, aus: aus.join('\n') };
+    };
+    let d = await dialog(['mache B', 'und Negativtest', '', '']);
+    erwarte(d.antwort === 'mache B\nund Negativtest', JSON.stringify(d.antwort));
+    erwarte(/Ins Ticket als derk:\n   mache B\n   und Negativtest/.test(d.aus) && /Passt das\? \[J\/n\]/.test(d.aus), d.aus);
+    d = await dialog(['']);
+    erwarte(d.antwort === null, 'leere erste Zeile ist nicht später');
+    d = await dialog(['ok', '', 'j']);
+    erwarte(d.antwort === 'Alle Vorschläge übernommen: 1. B', JSON.stringify(d.antwort));
+    d = await dialog(['A', '', 'n', 'C', '', '']);
+    erwarte(d.antwort === 'C' && /Neue Antwort/.test(d.aus), JSON.stringify(d.antwort));
+    d = await dialog(['A', '', 'n', '']);
+    erwarte(d.antwort === null, 'nach Nein ist leer nicht später');
+    d = await dialog(['A']);
+    erwarte(d.antwort === null, 'Ende der Eingabe (Ctrl+D) schreibt etwas ins Ticket');
+    // Codex-Review 1 (sim-99g): nur Enter, j oder ja bestätigt.
+    d = await dialog(['Erste Zeile', '', 'Zweite Zeile']);
+    erwarte(d.antwort === null && /Bitte Enter oder j/.test(d.aus), `Teilantwort ohne Freigabe: ${JSON.stringify(d.antwort)}`);
+    d = await dialog(['A', '', 'vielleicht', 'ja']);
+    erwarte(d.antwort === 'A' && /Bitte Enter oder j/.test(d.aus), JSON.stringify(d.antwort));
+    d = await dialog(['A', '', 'nein', 'C', '', 'J']);
+    erwarte(d.antwort === 'C', JSON.stringify(d.antwort));
+  });
+
+  await pruefe('sim-99g: Terminal-Sitzung: Einfügen bestätigt nie, auch verteilt auf mehrere Blöcke; Absätze bleiben zusammen', async () => {
+    const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+    const RUHE = 60;
+    const sitzung = (terminal = false) => {
+      const eingabe = new PassThrough();
+      const ausgabe = new PassThrough();
+      const s = { eingabe, gezeigt: '', fertig: false };
+      ausgabe.on('data', (d) => { s.gezeigt += d; });
+      s.p = terminalSitzung(({ lies }) => frageDialog({ ticket: 'sim-x', text: '1. Frage?\nVorschlag: B' }, {
+        lies, schreibe: (z) => ausgabe.write(`${z}\n`), mensch: 'derk', breite: 60, farbe: false
+      }), { eingabe, ausgabe, istTerminal: true, terminal, ruheMs: RUHE }).then((a) => { s.fertig = true; return a; });
+      return s;
+    };
+    // Codex-Review 2: eine Einfügung (Terminal-Markierung) in zwei Blöcken.
+    let s1 = sitzung(true);
+    s1.eingabe.write('\x1b[200~A\n\n'); await warte(10);
+    s1.eingabe.write('j\n\x1b[201~'); await warte(RUHE * 2);
+    erwarte(!s1.fertig && !/Ins Ticket/.test(s1.gezeigt), 'Einfügung beendet die Antwort oder bestätigt sie');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    erwarte(/Ins Ticket als derk:/.test(s1.gezeigt) && !s1.fertig, 'Vorschau fehlt oder ohne Bestätigung übernommen');
+    s1.eingabe.write('\x1b[200~j\n\x1b[201~'); await warte(10);
+    erwarte(!s1.fertig, 'eingefügtes j hat bestätigt');
+    s1.eingabe.write('\n');
+    let antwort = await s1.p;
+    erwarte(antwort === 'A\n\nj', JSON.stringify(antwort));
+    erwarte(s1.gezeigt.includes('\x1b[?2004h') && s1.gezeigt.endsWith('\x1b[?2004l'), 'Einfügemodus nicht ein- und wieder ausgeschaltet');
+    // Codex-Review 3: Einfügung, die mit einer Leerzeile beginnt, bleibt offen bis zur getippten Leerzeile.
+    s1 = sitzung(true);
+    s1.eingabe.write('\x1b[200~\nText\n\x1b[201~'); await warte(RUHE * 2);
+    erwarte(!s1.fertig && !/Ins Ticket/.test(s1.gezeigt), 'führende eingefügte Leerzeile beendet den Dialog');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    s1.eingabe.write('\n');
+    antwort = await s1.p;
+    erwarte(antwort === 'Text', JSON.stringify(antwort));
+    // Ohne Markierung, in zwei Blöcken: was direkt nach der Vorschau ankommt, zählt nicht.
+    s1 = sitzung();
+    s1.eingabe.write('A\n\n'); await warte(10);
+    s1.eingabe.write('j\n'); await warte(RUHE * 2);
+    erwarte(!s1.fertig, 'zweiter Block hat ohne Markierung bestätigt');
+    s1.eingabe.write('\n');
+    antwort = await s1.p;
+    erwarte(antwort === 'A', JSON.stringify(antwort));
+    // Ohne Markierung in einem Stück: Absätze bleiben zusammen.
+    s1 = sitzung();
+    s1.eingabe.write('Erste Zeile\n\nZweite Zeile\n\n'); await warte(RUHE * 2);
+    erwarte(!s1.fertig && /Ins Ticket als derk:\n   Erste Zeile\n\n   Zweite Zeile/.test(s1.gezeigt), s1.gezeigt);
+    s1.eingabe.write('j\n');
+    antwort = await s1.p;
+    erwarte(antwort === 'Erste Zeile\n\nZweite Zeile', JSON.stringify(antwort));
+    // Ende der Eingabe mitten in der Antwort, und ganz ohne Terminal.
+    s1 = sitzung();
+    s1.eingabe.write('halb');
+    s1.eingabe.end();
+    erwarte(await s1.p === null, 'Ende der Eingabe schreibt etwas ins Ticket');
+    const ohne = await terminalSitzung(({ lies }) => lies('> '), { istTerminal: false });
+    erwarte(ohne === null, 'ohne Terminal nicht später');
+  });
+
+  await pruefe('sim-99g: Kern gibt die Frage vollständig mit Kopfdaten weiter, Aufträge geben die Fragenform vor', async () => {
+    let gezeigt = null;
+    const auftraege = {};
+    const lang = Array.from({ length: 30 }, (_, i) => `Zeile ${i + 1}`).join('\n');
+    const { io, ticket } = attrappe({
+      claude: (art, a, t) => {
+        auftraege[art] = a;
+        if (art === 'umsetzen') { t.kommentiere('claude', `${lang}\n1. Frage?\nVorschlag: B`); t.setzeLabel('frage'); return; }
+        t.kommentiere('claude', art);
+        if (art === 'antwort') t.setzeLabel('review');
+      },
+      codex: reviewer
+    }, { frage: async (text, info) => { gezeigt = { text, info }; return 'B'; } });
+    ticket.titel = 'Ein Titel';
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    erwarte(gezeigt.text.includes('Zeile 30') && gezeigt.text.endsWith('Vorschlag: B'), 'Frage gekürzt');
+    erwarte(gezeigt.info.ticket === 'sim-x' && gezeigt.info.titel === 'Ein Titel' && gezeigt.info.von === 'claude' && gezeigt.info.wann, JSON.stringify(gezeigt.info));
+    for (const art of ['umsetzen', 'antwort', 'bewerten']) {
+      erwarte(/jede Frage nummeriert/.test(auftraege[art]) && /"Vorschlag: <deine Empfehlung>"/.test(auftraege[art]), `Fragenform fehlt im Auftrag ${art}`);
+    }
   });
 
   await pruefe('sim-gdo: Ja nach Review 3 erlaubt Review 4, danach erneute Rückfrage', async () => {

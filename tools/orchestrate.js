@@ -12,7 +12,6 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const readline = require('readline');
 const { spawnSync } = require('child_process');
 const { erstelleBeads } = require('./orchestrate/beads.js');
 const { umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, pruefeLeseRollen } = require('./orchestrate/agenten.js');
@@ -20,6 +19,7 @@ const { aboFehler, erstelleKontingent } = require('./orchestrate/kontingent.js')
 const { lauf } = require('./orchestrate/kern.js');
 const { fuehreBefehleAus, arbeitsstandText } = require('./orchestrate/befehle.js');
 const { richteWaechterEin, stand, pruefeVerstoss } = require('./orchestrate/waechter.js');
+const { frageDialog, rueckfrageBlock, terminalSitzung } = require('./orchestrate/anzeige.js');
 
 const SPERRE = 'ORCHESTRATE_LAUF';
 
@@ -118,10 +118,10 @@ async function main() {
   }
   const kontingent = erstelleKontingent({ zustandOrdner, env, claudeMiniAufruf });
 
-  const frageTerminal = (text) => new Promise((resolve) => {
-    if (!process.stdin.isTTY) return resolve(null);
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    rl.question(text, (antwort) => { rl.close(); resolve(antwort.trim()); });
+  const terminal = (fn) => terminalSitzung(fn, { eingabe: process.stdin, ausgabe: process.stdout, istTerminal: process.stdin.isTTY });
+  const darstellung = () => ({
+    breite: Math.min(Math.max((process.stdout.columns || 80) - 1, 40), 100),
+    farbe: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR
   });
 
   let standVorher = null;
@@ -133,11 +133,16 @@ async function main() {
     ladeZustand: () => { try { return JSON.parse(fs.readFileSync(zustandDatei, 'utf8')); } catch { return {}; } },
     speichereZustand: (z) => fs.writeFileSync(zustandDatei, JSON.stringify(z, null, 2)),
     kontingent: (name) => kontingent.frage(cfg.agenten[name]),
-    frage: async (text) => {
+    frage: async (text, info = {}) => {
       benachrichtige('Frage am Ticket, Antwort im Terminal');
-      return (await frageTerminal(`${text}\nAntwort (leer = später): `)) || null;
+      return terminal(({ lies }) => frageDialog({ ...info, text }, {
+        lies, schreibe: (z) => console.log(z), mensch: cfg.menschKennung, ...darstellung()
+      }));
     },
-    bestaetige: async (text) => /^j/i.test((await frageTerminal(`${text} [j/N] `)) ?? ''),
+    bestaetige: async (text, details) => {
+      console.log(rueckfrageBlock({ ticket: arg.ticket, text, details }, darstellung()));
+      return /^j/i.test((await terminal(({ lies }) => lies(' [j/N] '))) ?? '');
+    },
     // Arbeitsstand für die Reviewer, die weder git noch bd aufrufen.
     arbeitsstand: () => arbeitsstandText(cwd, env),
     // Vor jedem Schritt: Abo und Ausgangsstand. Lässt sich der Stand nicht

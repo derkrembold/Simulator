@@ -6041,6 +6041,29 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   Stunde → Mini-Aufruf mit Haiku.
 - `tools/orchestrate/beads.js`: `bd show/comments --json`, Kommentare und Labels unter der
   jeweiligen Kennung.
+- `tools/orchestrate/anzeige.js` (sim-99g): Darstellung im Terminal. Eine Frage erscheint als
+  Block mit Kopf (Ticket, Titel, wer, wann), vollständig und auf Terminalbreite umgebrochen
+  (Absätze und Einzug bleiben), Zeilen `Vorschlag: …` hervorgehoben. Die Antwort ist mehrzeilig
+  (Ende mit leerer Zeile, leere erste Zeile = später), `ok` übernimmt alle Vorschläge und wird
+  ausgeschrieben ins Ticket gestellt, davor zeigt das Skript die Antwort und fragt `[J/n]` (nur
+  Enter, `j` oder `ja` übernimmt, `n`/`nein` heißt neu eingeben, sonst fragt es erneut). Die
+  übrigen Rückfragen bekommen denselben Kopf in kurz, Einzelheiten (letztes Review, Empfehlung,
+  Ablehnung) darunter. Farbe nur im Terminal und nicht bei `NO_COLOR`. Die Aufträge an den
+  Umsetzer geben dafür eine feste Fragenform vor (`FRAGENFORM` in `kern.js`: nummeriert, je
+  Frage eine Zeile `Vorschlag:`). Der Kern reicht die Frage ungekürzt mit Kopfdaten an
+  `io.frage(text, info)` weiter, `io.bestaetige(text, details)` bekommt die Einzelheiten. Die
+  Eingabe liest `terminalSitzung()` über eine Warteschlange von Zeilen, damit beim Einfügen
+  mehrerer Zeilen auf einmal keine verloren geht (`rl.question` fängt nur die erste). Die
+  Sitzung schaltet die Einfügemarkierung des Terminals ein (bracketed paste, `\x1b[?2004h`, am Ende
+  wieder aus); readline meldet sie als Tasten `paste-start`/`paste-end`. So weiß sie auch bei
+  einer Einfügung in mehreren Datenblöcken, welche Zeilen eingefügt und welche getippt sind:
+  Eine eingefügte Leerzeile beendet die Antwort nie (Absätze), und die Bestätigung nimmt nur
+  getippte Zeilen. Für Terminals ohne Markierung zählt bei der Bestätigung zusätzlich nichts, was
+  in den ersten 300 ms nach der Aufforderung ankommt, und eine Leerzeile, hinter der schon
+  weitere Zeilen warten, gehört ebenfalls zur Antwort. Eingefügte Leerzeilen am Anfang werden
+  übersprungen. Grenze: Ohne Markierung ist das nur ein zeitlicher Schutz; kommt ein zweiter
+  eingefügter Block erst nach einer längeren Pause, kann er bestätigen. Gängige Terminals
+  unterstützen die Markierung.
 - `tools/orchestrate/waechter.js` (sim-bwm): Commit, Push und Schließen erzwingt das Skript selbst,
   weil ohne Terminal niemand eine Rückfrage beantworten kann und agy keine Sperrliste kennt
   (agy läuft deshalb mit `--mode auto`). Drei Ebenen:

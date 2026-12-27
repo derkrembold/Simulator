@@ -13,10 +13,21 @@ function auftragUmsetzen(ctx) {
       : `Prüfe zuerst anhand der Rollen, ob das Ticket zu dir gehört. Gehört es klar zur anderen Rolle: nichts ändern, Begründung als Kommentar, Label ${ctx.cfg.labels.falscherAgent} setzen und aufhören.`,
     `Hast du eine offene Frage (Fach-, Norm- oder Gestaltungsfrage, Unklarheit): Frage als Kommentar ans Ticket, Label ${ctx.cfg.labels.frage} setzen und aufhören, statt etwas anzunehmen.`,
     ...labelHinweise(ctx),
+    ...testHinweis(ctx),
     `Wenn die Umsetzung fertig und der Test grün ist: Kommentar mit Dateiverweisen und Label ${ctx.cfg.labels.review} setzen.`,
     'Nicht committen, nicht pushen, kein Ticket schließen.'
   ];
   return teile.join('\n');
+}
+
+// Getestet wird vom Umsetzer, nicht vom Skript: Er kann bei Rot sofort im
+// selben Schritt nachbessern. Der volle Test läuft einmal am Ende.
+function testHinweis(ctx) {
+  const voll = ctx.cfg.test ? ctx.cfg.test.join(' ') : 'den vollen Test';
+  return [
+    'Teste während der Arbeit nur gezielt die Tests, die zu deiner Änderung gehören (einzelne Testdateien).',
+    `Hast du etwas geändert: Führe ganz am Ende genau einmal ${voll} aus. Ist er rot, bessere nach und führe ihn erneut aus. Schreibe das Ergebnis in deinen Kommentar.`
+  ];
 }
 
 function labelHinweise(ctx) {
@@ -32,6 +43,7 @@ function auftragBewerten(ctx, reviewer = [ctx.cfg.reviewer]) {
     'Setze Sinnvolles um, begründe den Rest in einem Kommentar am Ticket.',
     `Ist danach ein weiteres Review nötig, setze das Label ${ctx.cfg.labels.review} wieder. Sonst schreibe in den Kommentar, dass das Ticket an den Menschen geht.`,
     ...labelHinweise(ctx),
+    ...testHinweis(ctx),
     `Bei einer offenen Frage: Kommentar und Label ${ctx.cfg.labels.frage}, dann aufhören.`,
     'Nicht committen, nicht pushen, kein Ticket schließen.'
   ].join('\n');
@@ -42,6 +54,7 @@ function auftragAntwort(ctx) {
     `Der Mensch hat deine Frage am Ticket ${ctx.ticket} beantwortet (letzter Kommentar, bd comments ${ctx.ticket}).`,
     `Arbeite damit weiter nach ${ctx.cfg.regelDatei}. Die übrigen Regeln gelten unverändert: bei neuer Frage Label ${ctx.cfg.labels.frage}, wenn fertig Label ${ctx.cfg.labels.review}.`,
     ...labelHinweise(ctx),
+    ...testHinweis(ctx),
     'Nicht committen, nicht pushen, kein Ticket schließen.'
   ].join('\n');
 }
@@ -106,7 +119,7 @@ function kurz(text, zeilen = 4) {
 
 // Führt einen Lauf aus. Liefert { grund, verbrauch } zurück.
 // io: { beads, fuehreAus(agentName, art, auftrag, sitzung), kontingent(agentName),
-//       vorpruefung(agentName) -> Grund zum Anhalten oder null, testRot(),
+//       vorpruefung(agentName) -> Grund zum Anhalten oder null,
 //       arbeitsstand() -> git status, Übersicht und Diff als Text für Reviewer,
 //       frage(text), bestaetige(text), melde(text), stopGewuenscht(),
 //       ladeZustand(), speichereZustand(z), jetzt() }
@@ -259,7 +272,6 @@ async function lauf(optionen, io) {
           return ende(`wartet auf den Menschen: nach ${anzahl} Reviews kein weiteres gewünscht`);
         }
       }
-      if (io.testRot && io.testRot()) return ende('Test ist rot, kein Review gestartet');
       let stand;
       try { stand = io.arbeitsstand?.(); } catch (err) { return ende(err.message); }
       const r = await schritt(cfg.reviewer, 'review', auftragReview({ ...ctx(), ticketText: ticketText(t, kommentare), arbeitsstand: stand }, anzahl + 1), null);

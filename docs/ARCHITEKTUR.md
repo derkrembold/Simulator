@@ -6009,9 +6009,8 @@ bis I). Regeln für die Agenten: `AGENTS.md`, „Stopps für den Menschen“ und
 Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
 
 - `tools/orchestrate/kern.js`: der Ablauf, ohne Projektbezug. Reihenfolge nur nach Labels und
-  einem gemerkten Zustand: kein Label und noch nichts gelaufen → Umsetzer; `review` → Test,
-  dann Codex (gezählt werden alle Kommentare von `codex` am Ticket, auch von Hand gemachte
-  Reviews; ab `reviewsBisRueckfrage` fragt das Skript vor jedem weiteren Review, ob es sich
+  einem gemerkten Zustand: kein Label und noch nichts gelaufen → Umsetzer; `review` → Codex
+  (gezählt werden alle Kommentare von `codex` am Ticket, auch von Hand gemachte Reviews; ab `reviewsBisRueckfrage` fragt das Skript vor jedem weiteren Review, ob es sich
   lohnt); nach dem Review → Umsetzer bewertet in seiner fortgesetzten Sitzung; `frage` → Frage
   im Terminal; `falscher-agent` → Rückfrage, ob der andere Umsetzer übernimmt. Alles von außen
   (Beads, Agenten, Kontingent, Terminal) kommt als Adapter, deshalb testet
@@ -6019,6 +6018,10 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   am Anfang die Wächter-Umgebung eines Laufs (`ORCHESTRATE_LAUF`, `GIT_CONFIG_*`, Wächter-Ordner
   im PATH), weil sie eigene Wegwerf-Repos und Wächter anlegt und darin committet. So ist sie
   auch grün, wenn ein Umsetzer sie im Lauf mit `npm test` startet.
+  Getestet wird nur vom Umsetzer (sim-ynf): Die Aufträge zum Umsetzen, Bewerten und nach einer
+  Antwort verlangen gezielte Tests während der Arbeit und genau einen vollen Test am Ende
+  (`test` in `orchestrate.config.json`), bei Rot bessert er im selben Schritt nach. Das Skript
+  startet keinen eigenen Test mehr; vorher lief der volle Test je Runde zwei- bis dreimal.
 - `tools/orchestrate/agenten.js`: Kommandozeilen der CLIs, Start in eigener Prozessgruppe (Ctrl+C
   erreicht nur das Skript), Zeitgrenze, Auswertung von Sitzung, Tokens, Kontingent und
   Nutzung außerhalb des Abos aus `claude -p --output-format stream-json`, `codex exec --json`

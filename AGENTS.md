@@ -118,9 +118,11 @@ Seit dem 01.12.2026 liegt das Simulator-Repo an zwei Stellen:
 
 1. Offene Arbeit finden: `bd ready`, Details mit `bd show <id>`.
 2. **Der Umsetzer** übernimmt ein Ticket (`bd update <id> --claim`): Claude bei Fachlogik,
-   Gemini bei Oberfläche (siehe „Rollen“). Er setzt es um und lässt `npm test` laufen. Dann
-   kommentiert er am Ticket, was geändert wurde (mit Dateiverweisen), und setzt das Label
-   `review` (`bd label add <id> review`).
+   Gemini bei Oberfläche (siehe „Rollen“). Er setzt es um. Während der Arbeit testet er nur
+   gezielt (die Testdateien zu seiner Änderung), ganz am Ende einmal mit `npm test`; ist der
+   rot, bessert er nach. Dann kommentiert er am Ticket, was geändert wurde (mit Dateiverweisen
+   und Testergebnis), und setzt das Label `review` (`bd label add <id> review`). Bessert er
+   nach einem Review nach, gilt dasselbe.
 3. **Codex** prüft Tickets mit dem Label `review`: liest die verwiesenen Dateien und den Diff
    und schreibt die Ergebnisse als Review-Kommentar ans Ticket (mit Dateiverweisen). Codex
    ändert keinen Code und legt keine eigenen Tickets an.
@@ -166,8 +168,9 @@ die Labels.
 2 bis 4 (Konfiguration: `orchestrate.config.json`, Index:
 `.claude/skills/entwickler-werkzeuge/SKILL.md`). Nur der Mensch startet es. Ein Agent ruft es
 nie auf, das Skript bricht dann auch selbst ab. Codex läuft darin nur lesend; sein Review
-schreibt das Skript unter der Kennung `codex` ans Ticket. Commit und Schließen bleiben beim
-Menschen; im Lauf sperren Wächter `git commit/push` und `bd close` auch technisch.
+schreibt das Skript unter der Kennung `codex` ans Ticket. Getestet wird nur vom Umsetzer
+(siehe „Ablauf“, Schritt 2), das Skript startet keinen eigenen Test. Commit und Schließen
+bleiben beim Menschen; im Lauf sperren Wächter `git commit/push` und `bd close` auch technisch.
 
 ## Regeln
 

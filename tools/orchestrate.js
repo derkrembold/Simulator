@@ -133,13 +133,6 @@ async function main() {
     ladeZustand: () => { try { return JSON.parse(fs.readFileSync(zustandDatei, 'utf8')); } catch { return {}; } },
     speichereZustand: (z) => fs.writeFileSync(zustandDatei, JSON.stringify(z, null, 2)),
     kontingent: (name) => kontingent.frage(cfg.agenten[name]),
-    testRot: () => {
-      if (!cfg.test) return false;
-      console.log(`[${uhrzeit()}] Test vor dem Review: ${cfg.test.join(' ')} …`);
-      const r = spawnSync(cfg.test[0], cfg.test.slice(1), { cwd, env, stdio: 'ignore' });
-      console.log(`[${uhrzeit()}] Test ${r.status === 0 ? 'grün ✓' : 'rot ✗'}`);
-      return r.status !== 0;
-    },
     frage: async (text) => {
       benachrichtige('Frage am Ticket, Antwort im Terminal');
       return (await frageTerminal(`${text}\nAntwort (leer = später): `)) || null;

@@ -254,16 +254,36 @@ async function main() {
     erwarte(protokoll.length === 1 && /außerhalb des Abos/.test(r.grund), r.grund);
   });
 
-  await pruefe('Stopps: Ctrl+C, Absturz und roter Test halten an', async () => {
+  await pruefe('Stopps: Ctrl+C und Absturz halten an', async () => {
     let a = attrappe({ claude: umsetzerFertig }, { stopGewuenscht: () => true });
     let r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, a.io);
     erwarte(a.protokoll.length === 0 && /Ctrl\+C/.test(r.grund), r.grund);
     a = attrappe({ claude: () => ({ code: 1 }) });
     r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, a.io);
     erwarte(/Code 1/.test(r.grund), r.grund);
-    a = attrappe({ claude: umsetzerFertig, codex: reviewer }, { testRot: () => true });
-    r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, a.io);
-    erwarte(!a.protokoll.some((p) => p.agent === 'codex') && /Test ist rot/.test(r.grund), r.grund);
+  });
+
+  await pruefe('sim-ynf: Umsetzer testet gezielt und einmal voll am Ende, das Skript testet nicht selbst', async () => {
+    let skriptTest = false;
+    const cfg = { ...CFG, test: ['make', 'pruefung'] };
+    const { io, protokoll } = attrappe({
+      claude: (art, a, t) => {
+        if (art === 'umsetzen') { t.kommentiere('claude', 'Welche Norm?'); t.setzeLabel('frage'); return; }
+        umsetzerFertig(art, a, t);
+        if (art === 'antwort') t.setzeLabel('review');
+      },
+      codex: reviewer
+    }, { frage: async () => 'so', bestaetige: async () => false, testRot: () => { skriptTest = true; return true; } });
+    await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg }, io);
+    const arten = protokoll.map((p) => p.art).join(' ');
+    erwarte(arten === 'umsetzen antwort review bewerten', arten);
+    erwarte(!skriptTest, 'Skript hat selbst getestet');
+    for (const p of protokoll.filter((x) => x.agent === 'claude')) {
+      erwarte(/gezielt/.test(p.auftrag) && /genau einmal make pruefung/.test(p.auftrag), `Test-Vorgabe fehlt im Auftrag ${p.art}`);
+      erwarte(!/npm test/.test(p.auftrag), `fest verdrahteter Testbefehl im Auftrag ${p.art}`);
+    }
+    const review = protokoll.find((p) => p.agent === 'codex');
+    erwarte(!/make pruefung/.test(review.auftrag.split('--- Ticket')[0]), 'Reviewer soll nicht testen');
   });
 
   await pruefe('Neustart: Zustand bleibt erhalten, nach dem Review folgt die Bewertung', async () => {

@@ -1101,6 +1101,46 @@ async function main() {
     await page.close();
   });
 
+  // sim-7dx: Geräte-Kennzeichen auf mehrpoligen Geräten als schmaler Aufkleber
+  // links, bei 'fehlt' kein Aufkleber, und Dosen-Schild links über dem Rahmen.
+  await pruefe('Kennzeichen-Aufkleber links bündig, fehlendes Kennzeichen ohne Feld (sim-7dx)', async () => {
+    const page = await seiteMitTestcase('testcase_12');
+    const pruefung = await page.evaluate(async () => {
+      const anlage = await (await fetch('tests/visuell/testcase_12/anlage.json')).json();
+      anlage.hutschienen[0].gruppen[0].rcd.kennzeichen = 'fehlt';
+      const { SchaltkastenView } = await import('./view/schaltkasten.js');
+      const { SteckdosenView } = await import('./view/steckdosen.js');
+      const { svg } = SchaltkastenView.render(anlage, document.getElementById('schaltkasten'), () => {}, () => {}, () => {});
+      SteckdosenView.render(document.getElementById('steckdosen'), Number(svg.getAttribute('width')), anlage, () => {});
+
+      const rcboG = document.querySelector('#schaltkasten [data-kennzeichen="-1F3"]');
+      const rcboRectEl = rcboG.querySelector('rect');
+      const rcboRect = rcboRectEl.getBoundingClientRect();
+      let geraetRectEl = rcboG.previousElementSibling;
+      while (geraetRectEl && !(geraetRectEl.tagName === 'rect' && geraetRectEl.getAttribute('height') === '180')) {
+        geraetRectEl = geraetRectEl.previousElementSibling;
+      }
+      const rcboEinzug = Number(rcboRectEl.getAttribute('x')) - Number(geraetRectEl.getAttribute('x'));
+      const fehltSchild = document.querySelector('#schaltkasten [data-kennzeichen="fehlt"]');
+      const dose = document.querySelector('#steckdosen [data-endstelle="0-0"]');
+      const doseSchildRect = dose.querySelector('[data-dosen-schild] rect').getBoundingClientRect();
+      const doseBox = [...dose.children].find((c) => !c.hasAttribute('data-dosen-schild')).getBoundingClientRect();
+      return {
+        rcboBreite: rcboRect.width,
+        rcboEinzug,
+        fehltVorhanden: !!fehltSchild,
+        dosenAbstand: doseBox.top - doseSchildRect.bottom,
+        doseLinksBuendig: (doseSchildRect.left - doseBox.left) < (doseBox.right - doseSchildRect.right)
+      };
+    });
+    if (pruefung.rcboBreite >= 50) throw new Error(`RCBO-Aufkleber zu breit: ${pruefung.rcboBreite}`);
+    if (pruefung.rcboEinzug !== 5) throw new Error(`RCBO-Aufkleber Einzug erwartet 5, gefunden ${pruefung.rcboEinzug}`);
+    if (pruefung.fehltVorhanden) throw new Error('fehlendes Kennzeichen ("fehlt") darf keinen Aufkleber zeichnen');
+    if (pruefung.dosenAbstand < 4 || pruefung.dosenAbstand > 8) throw new Error(`Dosen-Abstand unerwartet: ${pruefung.dosenAbstand}`);
+    if (!pruefung.doseLinksBuendig) throw new Error('Dosen-Schild nicht links ausgerichtet');
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

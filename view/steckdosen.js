@@ -604,25 +604,44 @@ function zeichneStandortSchild(svg, x, y, text) {
   svg.appendChild(g);
 }
 
-// Schild mit dem Stromkreis-Kennzeichen an der Dose (sim-2ax), im selben
-// schlichten Stil wie das Standort-Schild. Sitzt mittig in einem eigenen
-// Streifen über der Raster-Zelle (DOSEN_SCHILD_STREIFEN), damit es auch
-// große oder gedrehte Dosen nicht überdeckt, und dreht sich nicht mit ihr.
-// Es fängt keine Klicks ab.
+// Schild mit dem Stromkreis-Kennzeichen an der Dose (sim-2ax, sim-7dx), im selben
+// schlichten Stil wie das Standort-Schild. Sitzt als Aufkleber knapp über dem
+// jeweiligen Dosenrahmen, links bündig mit dem Einsatz (ca. 55 px links der
+// Mitte), und dreht sich nicht mit der Dose. Es fängt keine Klicks ab.
 const DOSEN_SCHILD_HOEHE = 14;
-const DOSEN_SCHILD_STREIFEN = 18;
-function zeichneDosenSchild(svg, cx, streifenOben, text) {
+const DOSEN_SCHILD_STREIFEN = 14;
+const DOSEN_SCHILD_EINSATZ_LINKS_MM = 55.102277 / 2;
+
+// Oberkante des Dosenrahmens relativ zu `cy` (ohne Schatten, der nach unten
+// versetzt ist), damit das Schild unabhängig von Typ und Drehung knapp über
+// dem Rahmen sitzt.
+function dosenRahmenObenRelativ(typ, rotationGrad) {
+  if (typ === 'Steckdose') {
+    const rad = (rotationGrad || 0) * Math.PI / 180;
+    return (Math.abs(Math.cos(rad)) * 76.067119 + Math.abs(Math.sin(rad)) * 79.406654) * MM / 2;
+  }
+  if (typ === 'Drehstromsteckdose') return DREHSTROM_R_AUSSEN * MM;
+  if (typ === '5-polige Anschlussdose') {
+    const rad = (rotationGrad || 0) * Math.PI / 180;
+    return (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad))) * HERD_GEHAEUSE_MM * MM / 2;
+  }
+  return 32.500786 * MM;
+}
+
+function zeichneDosenSchild(svg, cx, cy, typ, rotationGrad, text) {
   const messer = erstelleTextMesser(svg, { 'font-size': 10, 'font-weight': '600' });
-  const breite = Math.max(30, Math.ceil(messer.messe(text) + 12));
+  const breite = Math.max(28, Math.ceil(messer.messe(text) + 10));
   messer.entferne();
-  const y = streifenOben + 2;
+  const x = cx - DOSEN_SCHILD_EINSATZ_LINKS_MM * MM;
+  // 5.5 px Geometrie-Abstand ergibt inkl. Strichstärken ca. 4 px sichtbaren Abstand.
+  const y = cy - dosenRahmenObenRelativ(typ, rotationGrad) - DOSEN_SCHILD_HOEHE - 5.5;
   const g = svgEl('g', { 'data-dosen-schild': text, 'pointer-events': 'none' });
   g.appendChild(svgEl('rect', {
-    x: cx - breite / 2, y, width: breite, height: DOSEN_SCHILD_HOEHE, rx: 2,
+    x, y, width: breite, height: DOSEN_SCHILD_HOEHE, rx: 2,
     fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1
   }));
   const t = svgEl('text', {
-    x: cx, y: y + DOSEN_SCHILD_HOEHE / 2 + 3.5,
+    x: x + breite / 2, y: y + DOSEN_SCHILD_HOEHE / 2 + 3.5,
     'text-anchor': 'middle', 'font-size': 10, 'font-weight': '600', fill: '#1e293b'
   });
   t.textContent = text;
@@ -771,8 +790,8 @@ export const SteckdosenView = {
         // Endstellen-Typen) -> Anschlussdose mit drei Steckklemmen.
         zeichneAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       }
-      // Schild mit Kennzeichen (sim-2ax), nur wenn die Anlage eins vorgibt.
-      if (platz.schild) zeichneDosenSchild(geraet, cx, platz.row * reiheHoehe, platz.schild);
+      // Schild mit Kennzeichen (sim-2ax, sim-7dx), nur wenn die Anlage eins vorgibt.
+      if (platz.schild) zeichneDosenSchild(geraet, cx, cy, typ, platz.rotation, platz.schild);
     }
 
     if (legende.length > 0) {

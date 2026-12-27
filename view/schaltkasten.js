@@ -392,28 +392,35 @@ function zeichneAnlagenSchild(svg, text) {
   svg.appendChild(g);
 }
 
-// Kennzeichen-Schild (sim-mb5, sim-2t2): weißes Schild im unteren Teil der Front,
-// zwischen Schalter und unterem Klemmenbereich, im schlichten Stil des
-// Anlagen-Schilds. Schriftgröße passt sich langen Kennzeichen auf 1 TE an.
+// Kennzeichen-Schild (sim-mb5, sim-2t2, sim-7dx): weißer Aufkleber im unteren
+// Teil der Front, zwischen Schalter und unterem Klemmenbereich, im schlichten
+// Stil des Anlagen-Schilds. Auf mehrpoligen Geräten links bündig mit kleinem
+// Einzug und nur so breit wie der Text; auf 1 TE mittig über die Gerätebreite
+// (Schriftgröße passt sich langen Kennzeichen an).
 function zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen) {
   const hoehe = 15;
   const oben = y + GERAET_H - HEADER_H - hoehe - 7;
-  const schildBreite = breite - 6;
-  const innenBreite = Math.max(12, schildBreite - 4);
+  const einzug = breite > TE_PX ? 5 : 3;
+  const maxBreite = breite - 2 * einzug;
   const laenge = Math.max(1, String(kennzeichen).length);
+  const wunschBreite = Math.max(24, Math.ceil(laenge * 9 * 0.62 + 10));
+  const vollBreite = breite <= TE_PX || wunschBreite >= maxBreite;
+  const schildBreite = vollBreite ? maxBreite : wunschBreite;
+  const schildX = vollBreite ? x + (breite - schildBreite) / 2 : x + einzug;
+  const innenBreite = Math.max(12, schildBreite - 4);
   const fontSize = Math.min(9, Math.max(6.2, Math.floor((innenBreite / (laenge * 0.62)) * 10) / 10));
 
   const g = svgEl('g', { 'data-kennzeichen': kennzeichen });
   g.appendChild(svgEl('rect', {
-    x: x + 3, y: oben, width: schildBreite, height: hoehe, rx: 2,
+    x: schildX, y: oben, width: schildBreite, height: hoehe, rx: 2,
     fill: '#ffffff', stroke: '#64748b', 'stroke-width': 0.9
   }));
   g.appendChild(svgEl('line', {
-    x1: x + 4.5, y1: oben + hoehe - 1.2, x2: x + 3 + schildBreite - 1.5, y2: oben + hoehe - 1.2,
+    x1: schildX + 1.5, y1: oben + hoehe - 1.2, x2: schildX + schildBreite - 1.5, y2: oben + hoehe - 1.2,
     stroke: '#e2e8f0', 'stroke-width': 1
   }));
   const textAttrs = {
-    x: x + breite / 2, y: oben + hoehe / 2 + fontSize * 0.36,
+    x: schildX + schildBreite / 2, y: oben + hoehe / 2 + fontSize * 0.36,
     'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': '700', fill: '#0f172a'
   };
   if (laenge * fontSize * 0.62 > innenBreite) {
@@ -483,7 +490,7 @@ function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang
   });
   svg.appendChild(text);
 
-  if (kennzeichen) zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen);
+  if (kennzeichen && kennzeichen !== 'fehlt') zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen);
 
   if (schalterTyp) {
     const sBreite = schalterBreite(schalterTyp, teAnzahl);
@@ -733,7 +740,8 @@ export const SchaltkastenView = {
       label: `${hs.in}A`,
       adernEingang: hs.eingang.leitung.adern,
       adernAusgang: hs.ausgang.leitung.adern,
-      onSchraubeKlick, schalterTyp: 'einfach', bauteilName: hs.name, onSchalterKlick, schalterHandles
+      onSchraubeKlick, schalterTyp: 'einfach', bauteilName: hs.name, onSchalterKlick, schalterHandles,
+      kennzeichen: hs.kennzeichen
     });
     for (const feld of ['l1_klemme', 'l2_klemme', 'l3_klemme']) {
       if (anlage[feld]) {

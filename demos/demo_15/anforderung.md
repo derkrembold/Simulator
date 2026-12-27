@@ -59,13 +59,13 @@ der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, di
 Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
 angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- |
-| SK1        | G1     | Steckdosen Zimmer 1 | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   |              |              | ja             |
-| SK2        | G1     | Licht Zimmer 1      | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |
-| SK3        | G2     | Steckdosen Kinderzimmer | Steckdose | 2          | 1       | B        | 16     | L1    | ja   |              |              | ja             |
-| SK4        | G2     | Steckdosen Schlafzimmer | Steckdose | 1          | 1       | B        | 16     | L2    | ja   | 0,2          |              | ja             |
-| SK5        | G2     | Licht Flur          | Lichtauslass | 1            | 1       | B        | 10     | L3    | ja   |              |              | nein           |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | LS Kennzeichen |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | -------------- |
+| SK1        | G1     | Steckdosen Zimmer 1 | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   |              |              | ja             |   |
+| SK2        | G1     | Licht Zimmer 1      | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |   |
+| SK3        | G2     | Steckdosen Kinderzimmer | Steckdose | 2          | 1       | B        | 16     | L1    | ja   |              |              | ja             |   |
+| SK4        | G2     | Steckdosen Schlafzimmer | Steckdose | 1          | 1       | B        | 16     | L2    | ja   | 0,2          |              | ja             |   |
+| SK5        | G2     | Licht Flur          | Lichtauslass | 1            | 1       | B        | 10     | L3    | ja   |              |              | nein           |   |
 
 AFDD = ja macht aus dem LS ein Kombigerät "LS mit AFDD" (Brandschutzschalter): 2-polig,
 schaltet L und N, braucht 2 TE. Nur bei 1-poligem LS und nur in einer Gruppe mit RCD. Die
@@ -94,3 +94,17 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 | Anlage, Vorimpedanz        | Netz vor der Anlage (leer = 0,14 Ω)         | ein Gesamtwert, der einmal zu jedem Zi, Zs und Zref addiert wird; ΔU bleibt gleich |
 
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen.
+
+## Legende
+
+Legende im Schaltkasten (sim-zyz). Text leer = Ziel des Stromkreises bzw. "RCD" und die Ziele der Gruppe.
+
+| Gerät | Kennzeichen | Text |
+| ----- | ----------- | ---- |
+| G1    | F3-1        |      |
+| SK1   | F2-1        |      |
+| SK2   | F2-2        |      |
+| G2    | F3-2        |      |
+| SK3   | F2-3        |      |
+| SK4   | F2-4        |      |
+| SK5   | F2-5        |      |

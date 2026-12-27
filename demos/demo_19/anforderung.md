@@ -62,10 +62,10 @@ der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, di
 Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
 angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Fehler PE (Ω) |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | ------------- |
-| SK1        | G1     | Steckdosen Zimmer 1 | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   |              |              | nein           | 0,3           |
-| SK2        | G1     | Licht Zimmer 1      | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |               |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Fehler PE (Ω) | LS Kennzeichen |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | ------------- | -------------- |
+| SK1        | G1     | Steckdosen Zimmer 1 | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   |              |              | nein           | 0,3           |   |
+| SK2        | G1     | Licht Zimmer 1      | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |               |   |
 
 Drehfeld = links: An den Dosen dieses Drehstrom-Stromkreises sind L2 und L3 vertauscht
 angeklemmt (Linksdrehfeld, Mangel). Die Spalte `Drehfeld (rechts/links)` darf fehlen, leer heißt
@@ -103,3 +103,13 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen. PE-Fehler sind
 immer eine einzelne Zahl (ein Schutzleiter), Gruppen haben keinen PE-Fehler (RCD und LS führen
 keinen PE). Die Spalte `Fehler PE (Ω)` in der Stromkreis-Tabelle darf fehlen.
+
+## Legende
+
+Legende im Schaltkasten (sim-zyz). Text leer = Ziel des Stromkreises bzw. "RCD" und die Ziele der Gruppe.
+
+| Gerät | Kennzeichen | Text |
+| ----- | ----------- | ---- |
+| G1    | F3-1        |      |
+| SK1   | F2-1        |      |
+| SK2   | F2-2        |      |

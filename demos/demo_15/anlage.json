@@ -10,7 +10,8 @@
       "row": 0,
       "col": 0,
       "sk": "SK1",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-1"
     },
     {
       "row": 0,
@@ -22,25 +23,29 @@
       "row": 0,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-3"
     },
     {
       "row": 1,
       "col": 0,
       "sk": "SK1",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-1"
     },
     {
       "row": 1,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-3"
     },
     {
       "row": 2,
       "col": 0,
       "sk": "SK4",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-4"
     },
     {
       "row": 2,
@@ -231,7 +236,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "F3-1"
           },
           "stromkreise": [
             {
@@ -289,7 +295,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-1"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -388,7 +395,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-2"
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -544,7 +552,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "F3-2"
           },
           "stromkreise": [
             {
@@ -602,7 +611,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-3"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -709,7 +719,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-4"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -802,7 +813,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-5"
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -998,5 +1010,44 @@
   "hutschiene_reihenklemmen": {
     "name": "H3",
     "pe_netz": "N33"
+  },
+  "kennzeichnung": {
+    "legende": [
+      {
+        "bauteil": "RCD1",
+        "kennzeichen": "F3-1",
+        "text": "RCD Steckdosen Zimmer 1, Licht Zimmer 1"
+      },
+      {
+        "bauteil": "LS1",
+        "kennzeichen": "F2-1",
+        "text": "Steckdosen Zimmer 1"
+      },
+      {
+        "bauteil": "LS2",
+        "kennzeichen": "F2-2",
+        "text": "Licht Zimmer 1"
+      },
+      {
+        "bauteil": "RCD2",
+        "kennzeichen": "F3-2",
+        "text": "RCD Steckdosen Kinderzimmer, Steckdosen Schlafzimmer, Licht Flur"
+      },
+      {
+        "bauteil": "LS3",
+        "kennzeichen": "F2-3",
+        "text": "Steckdosen Kinderzimmer"
+      },
+      {
+        "bauteil": "LS4",
+        "kennzeichen": "F2-4",
+        "text": "Steckdosen Schlafzimmer"
+      },
+      {
+        "bauteil": "LS5",
+        "kennzeichen": "F2-5",
+        "text": "Licht Flur"
+      }
+    ]
   }
 }

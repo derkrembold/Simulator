@@ -798,7 +798,7 @@
     },
     {
       "titel": "Protokoll: Stromkreise eintragen",
-      "begruendung": "Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des LS (F2-1, F2-2, … von links oben nach rechts unten gezählt), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.",
+      "begruendung": "Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des LS (wie am Gerät oder in der Legende; fehlt es dort, ein eigenes Kennzeichen, das noch nicht vergeben ist: F2-n für einen LS), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.",
       "schritte": [
         {
           "funktion": "protokollEintragen",
@@ -4353,7 +4353,7 @@
     },
     {
       "titel": "Protokoll: RCD eintragen",
-      "begruendung": "Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (F3-1, F3-2, … von links oben nach rechts unten gezählt), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer.",
+      "begruendung": "Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (wie am Gerät oder in der Legende, sonst ein eigenes F3-n, das noch nicht vergeben ist), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer.",
       "schritte": [
         {
           "funktion": "protokollEintragen",
@@ -4363,7 +4363,7 @@
               "spalte": 0,
               "spaltenName": "Nr."
             },
-            "F3-1"
+            "-1F3"
           ],
           "ergebnis": null
         },
@@ -4375,7 +4375,7 @@
               "spalte": 1,
               "spaltenName": "Stromkreis / Zielbezeichnung"
             },
-            "RCD1 Typ B: Wechselstrom"
+            "RCD -1F3 Typ B: Wechselstrom"
           ],
           "ergebnis": null
         },
@@ -4447,7 +4447,7 @@
               "spalte": 0,
               "spaltenName": "Nr."
             },
-            "F3-1"
+            "-1F3"
           ],
           "ergebnis": null
         },
@@ -4459,7 +4459,7 @@
               "spalte": 1,
               "spaltenName": "Stromkreis / Zielbezeichnung"
             },
-            "RCD1 Typ B: Gleichstrom"
+            "RCD -1F3 Typ B: Gleichstrom"
           ],
           "ergebnis": null
         },

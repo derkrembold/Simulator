@@ -6,18 +6,33 @@
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,
   "vorimpedanz_ohm": 0.2,
+  "erwartete_maengel": [
+    {
+      "punkt": "Kennzeichnung Dosen",
+      "schluesselwoerter": [
+        "Dose + Kennzeichnung",
+        "Dose + Beschriftung",
+        "Dose + Schild",
+        "Steckdose + Kennzeichnung",
+        "Steckdose + Beschriftung",
+        "Steckdose + Schild"
+      ]
+    }
+  ],
   "steckdosen_platzierung": [
     {
       "row": 0,
       "col": 0,
       "sk": "SK1",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-1"
     },
     {
       "row": 0,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-2"
     },
     {
       "row": 0,
@@ -29,7 +44,8 @@
       "row": 1,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-2"
     },
     {
       "row": 1,
@@ -65,14 +81,16 @@
       "row": 3,
       "col": 2,
       "sk": "SK6",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-6"
     },
     {
       "row": 4,
       "col": 0,
       "sk": "SK4",
       "rotation": 0,
-      "endstelle": "Steckdose"
+      "endstelle": "Steckdose",
+      "schild": "F2-4"
     },
     {
       "row": 4,
@@ -92,7 +110,8 @@
       "col": 0,
       "sk": "SK4",
       "rotation": 0,
-      "endstelle": "Steckdose"
+      "endstelle": "Steckdose",
+      "schild": "F2-4"
     }
   ],
   "reihenklemmen": {
@@ -330,7 +349,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "F3-1"
           },
           "stromkreise": [
             {
@@ -404,7 +424,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-1"
               },
               "endstelle": "Drehstromsteckdose",
               "leitung": {
@@ -545,7 +566,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-2"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -638,7 +660,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-3"
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -745,7 +768,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-4"
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -866,7 +890,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "F3-2"
           },
           "stromkreise": [
             {
@@ -910,7 +935,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-5"
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -1003,7 +1029,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-6"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -1199,5 +1226,24 @@
   "hutschiene_reihenklemmen": {
     "name": "H3",
     "pe_netz": "N37"
+  },
+  "kennzeichnung": {
+    "legende": [
+      {
+        "bauteil": "LS1",
+        "kennzeichen": "F2-1",
+        "text": "Maschinen Drehstrom"
+      },
+      {
+        "bauteil": "LS2",
+        "kennzeichen": "F2-2",
+        "text": "Hobelbank Steckdosen"
+      },
+      {
+        "bauteil": "LS3",
+        "kennzeichen": "F2-3",
+        "text": "Werkstatt Licht"
+      }
+    ]
   }
 }

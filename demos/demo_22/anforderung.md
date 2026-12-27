@@ -88,11 +88,11 @@ der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, di
 Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
 angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- |
-| SK1        | G1     | Steckdose Werkbank  | Steckdose    | 1            | 1       | B        | 25     | L1    | ja   |              |              | nein           |
-| SK2        | G1     | Steckdose Tür       | Steckdose    | 1            | 1       | B        | 16     | L1    | ja   |              |              | nein           |
-| SK3        | G2     | Maschine            | 5-polige Anschlussdose | 1  | 3       | B        | 40     |       | ja   |              |              | nein           |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | LS Kennzeichen |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | -------------- |
+| SK1        | G1     | Steckdose Werkbank  | Steckdose    | 1            | 1       | B        | 25     | L1    | ja   |              |              | nein           |   |
+| SK2        | G1     | Steckdose Tür       | Steckdose    | 1            | 1       | B        | 16     | L1    | ja   |              |              | nein           |   |
+| SK3        | G2     | Maschine            | 5-polige Anschlussdose | 1  | 3       | B        | 40     |       | ja   |              |              | nein           |   |
 
 Drehfeld = links: An den Dosen dieses Drehstrom-Stromkreises sind L2 und L3 vertauscht
 angeklemmt (Linksdrehfeld, Mangel). Die Spalte `Drehfeld (rechts/links)` darf fehlen, leer heißt

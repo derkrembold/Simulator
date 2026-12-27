@@ -51,9 +51,9 @@ in einer Gruppe mit RCD.
 Eine Gruppe ist ein RCD mit den dahinter liegenden LS. `ohne` bei RCD Pole = LS direkt am
 Hauptschalter.
 
-| Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) | Riso Elektronik (MΩ) |
-| ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ | -------------------- |
-| G1     | 4        | B       | 30               | 40                | nein     | nein      |              |              | 0,15                 |
+| Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) | Riso Elektronik (MΩ) | RCD Kennzeichen |
+| ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ | -------------------- | --------------- |
+| G1     | 4        | B       | 30               | 40                | nein     | nein      |              |              | 0,15                 | -1F3 |
 
 ## Stromkreise
 
@@ -111,3 +111,12 @@ dann PE-Potential. RCD und LS verbinden ihre Hutschiene nie mit PE.
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen. PE-Fehler sind
 immer eine einzelne Zahl (ein Schutzleiter), Gruppen haben keinen PE-Fehler (RCD und LS führen
 keinen PE). Die Spalte `Fehler PE (Ω)` in der Stromkreis-Tabelle darf fehlen.
+
+## Legende
+
+Legende im Schaltkasten (sim-zyz). Text leer = Ziel des Stromkreises bzw. "RCD" und die Ziele der Gruppe.
+
+| Gerät | Kennzeichen | Text |
+| ----- | ----------- | ---- |
+| G1    | -1F3        |      |
+| SK1   | F2-1        |      |

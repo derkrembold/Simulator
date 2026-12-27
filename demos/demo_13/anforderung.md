@@ -45,11 +45,11 @@ RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE.
 Eine Gruppe ist ein RCD mit den dahinter liegenden LS. `ohne` bei RCD Pole = LS direkt am
 Hauptschalter.
 
-| Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) |
-| ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ |
-| G1 | 2 | F | 30 | 40 | nein | nein | 0,05 |  |
-| G2 | RCBO | A | 30 |   |   |   |  |  |
-| G3 | 2 | A | 30 | 40 | nein | nein |  |  |
+| Gruppe | RCD Pole | RCD Typ | Fehlerstrom (mA) | RCD Nennstrom (A) | Selektiv | Abklemmen | Fehler L (Ω) | Fehler N (Ω) | RCD Kennzeichen |
+| ------ | -------- | ------- | ---------------- | ----------------- | -------- | --------- | ------------ | ------------ | --------------- |
+| G1 | 2 | F | 30 | 40 | nein | nein | 0,05 |  | fehlt |
+| G2 | RCBO | A | 30 |   |   |   |  |  |   |
+| G3 | 2 | A | 30 | 40 | nein | nein |  |  |   |
 
 ## Stromkreise
 
@@ -88,3 +88,59 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 | Anlage, Vorimpedanz        | Netz vor der Anlage (leer = 0,14 Ω)         | ein Gesamtwert, der einmal zu jedem Zi, Zs und Zref addiert wird; ΔU bleibt gleich |
 
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen.
+
+## Legende
+
+Legende im Schaltkasten (sim-zyz). Text leer = Ziel des Stromkreises bzw. "RCD" und die Ziele der Gruppe.
+
+| Gerät | Kennzeichen | Text |
+| ----- | ----------- | ---- |
+| G1    | F3-1        |      |
+| SK1   | F2-1        |      |
+| SK2   | F2-2        |      |
+
+## Mängel
+
+Punkte, die der Prüfling im Protokoll unter „Folgende Mängel wurden festgestellt“ nennen muss
+(sim-03t). Geprüft wird ein Punkt nur, wenn in seiner Zeile die Spalte `Schlüsselwörter` gefüllt
+ist. Zum Aktivieren die Vorschläge kopieren oder eigene Wörter eintragen, Alternativen mit `;`
+trennen; eines davon genügt. Fehlt ein Punkt im Text, wird das ganze Feld rot, ohne Hinweis
+welcher. Zusätzlicher Text ist erlaubt. Ohne aktive Punkte darf das Feld leer bleiben. Die
+Spalte `Vorschlag` wird nicht gelesen, eigene Zeilen dürfen dazukommen.
+
+Vergleich: Groß-/Kleinschreibung, Leer- und Satzzeichen sind egal („IP 44“ = „IP44“), ä, ae und a
+gelten als gleich (ebenso ö, ü), ß = ss. Ein Schlüsselwort muss am Wortanfang stehen. Bei reinen Buchstabenwörtern ab 4 Zeichen genügt
+der Anfang („Kurzschlussstrom“ passt zu „Kurzschlussströme“). Kürzere wie „Ik“ oder „PE“ und
+alles mit Ziffern müssen ganz passen („IP44“ passt zu „IP 44“, nicht zu „IP 440“).
+
+Ein Schlüsselwort aus mehreren Teilen, getrennt durch ` + ` mit Leerzeichen (sim-2ax), passt nur,
+wenn jeder Teil im Text steht: `Dose + Beschriftung` passt zu „Dosen ohne Beschriftung“, nicht zu
+„Beschriftung Schaltkasten fehlt“. Jeder Teil muss wie oben am Wortanfang stehen, für
+„Steckdosen“ also `Steckdose + Beschriftung`. Ohne Leerzeichen („B+“) bleibt das `+` Teil des Worts.
+
+| Punkt                  | Schlüsselwörter | Vorschlag                                                          |
+| ---------------------- | --------------- | ------------------------------------------------------------------ |
+| Kurzschlussstrom       |                 | Kurzschlussstrom; Ik; Abschaltbedingung; Schleifenimpedanz; 2/3    |
+| Phasenfolge            |                 | Linksdrehfeld; Drehfeld; Phasenfolge; Drehrichtung                 |
+| Schutzleiter           |                 | Schutzleiter; PE; Hutschiene; Potentialausgleich                   |
+| Isolationswiderstand   |                 | Isolationswiderstand; Isolation; Riso                              |
+| RCD                    |                 | RCD; FI; Fehlerstromschutzschalter; Auslösezeit; Auslösestrom      |
+| RCD Prüftaste          |                 | F3-1 defekt; Prüftaste; Testtaste                                  |
+| Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |
+| Kabel und Leitungen    |                 | Leitung; Kabel; Querschnitt; Verdrahtung                           |
+| Schutzart              |                 | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
+| Dokumentation          | Kennzeichnung; Beschriftung | Dokumentation; Stromlaufplan; Schaltplan; Kennzeichnung; Beschriftung |
+| Kennzeichnung Dosen    |                 | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |
+
+## Beurteilung
+
+Punkte für „Beurteilung zu den gemessenen Stromkreisen“, Regeln wie bei Mängel.
+
+| Punkt                  | Schlüsselwörter | Vorschlag                                                          |
+| ---------------------- | --------------- | ------------------------------------------------------------------ |
+| Kurzschlussstrom       |                 | Kurzschlussstrom; Ik; Abschaltbedingung; Schleifenimpedanz; 2/3    |
+| Phasenfolge            |                 | Linksdrehfeld; Drehfeld; Phasenfolge; Drehrichtung                 |
+| Schutzleiter           |                 | Schutzleiter; PE; Hutschiene; Potentialausgleich                   |
+| Isolationswiderstand   |                 | Isolationswiderstand; Isolation; Riso                              |
+| RCD                    |                 | RCD; FI; Fehlerstromschutzschalter; Auslösezeit; Auslösestrom      |
+| Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |

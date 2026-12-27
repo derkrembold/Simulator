@@ -57,13 +57,13 @@ Die Reihenfolge bestimmt die Nummer (SK1, SK2, ...). Jeder Stromkreis bekommt ei
 der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, die Spalte
 Phase bleibt dann leer.
 
-| Stromkreis | Gruppe | Ziel | Endstelle | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) |
-| ---------- | ------ | ---- | --------- | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ |
-| SK1 | G1 | Werkstatt Drehstrom | Drehstromsteckdose | 1 | 3 | C | 32 |  | ja | 0,1 / 0 / 0,3 |  |
-| SK2 | G1 | Werkstatt Anschluss | 5-polige Anschlussdose | 1 | 3 | C | 20 |  | ja |  |  |
-| SK3 | G2 | Büro Steckdosen | Steckdose + Steckdose | 1 + 1 | 1 | B | 16 | L2 | ja | 0,2 | 0,1 |
-| SK4 | G2 | Büro Licht | Lichtauslass + Lichtauslass | 1 + 1 | 1 | B | 10 | L2 | ja |  |  |
-| SK5 | G3 | Flur Licht | Lichtauslass | 1 | 1 | B | 10 | L3 | nein | 0,2 |  |
+| Stromkreis | Gruppe | Ziel | Endstelle | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) | LS Kennzeichen | Dosen Kennzeichen |
+| ---------- | ------ | ---- | --------- | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ | -------------- | ----------------- |
+| SK1 | G1 | Werkstatt Drehstrom | Drehstromsteckdose | 1 | 3 | C | 32 |  | ja | 0,1 / 0 / 0,3 |  |   | fehlt |
+| SK2 | G1 | Werkstatt Anschluss | 5-polige Anschlussdose | 1 | 3 | C | 20 |  | ja |  |  |   |   |
+| SK3 | G2 | Büro Steckdosen | Steckdose + Steckdose | 1 + 1 | 1 | B | 16 | L2 | ja | 0,2 | 0,1 |   |   |
+| SK4 | G2 | Büro Licht | Lichtauslass + Lichtauslass | 1 + 1 | 1 | B | 10 | L2 | ja |  |  |   |   |
+| SK5 | G3 | Flur Licht | Lichtauslass | 1 | 1 | B | 10 | L3 | nein | 0,2 |  | fehlt |   |
 
 Gemischte Endstellen in einem Stromkreis: Endstelle z.B. `Steckdose + Lichtauslass` und
 Anzahl Dosen `2 + 1` (je Teil eine Anzahl). Alle Typen müssen zum LS passen (1-polig:
@@ -88,3 +88,49 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 | Anlage, Vorimpedanz        | Netz vor der Anlage (leer = 0,14 Ω)         | ein Gesamtwert, der einmal zu jedem Zi, Zs und Zref addiert wird; ΔU bleibt gleich |
 
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen.
+
+## Mängel
+
+Punkte, die der Prüfling im Protokoll unter „Folgende Mängel wurden festgestellt“ nennen muss
+(sim-03t). Geprüft wird ein Punkt nur, wenn in seiner Zeile die Spalte `Schlüsselwörter` gefüllt
+ist. Zum Aktivieren die Vorschläge kopieren oder eigene Wörter eintragen, Alternativen mit `;`
+trennen; eines davon genügt. Fehlt ein Punkt im Text, wird das ganze Feld rot, ohne Hinweis
+welcher. Zusätzlicher Text ist erlaubt. Ohne aktive Punkte darf das Feld leer bleiben. Die
+Spalte `Vorschlag` wird nicht gelesen, eigene Zeilen dürfen dazukommen.
+
+Vergleich: Groß-/Kleinschreibung, Leer- und Satzzeichen sind egal („IP 44“ = „IP44“), ä, ae und a
+gelten als gleich (ebenso ö, ü), ß = ss. Ein Schlüsselwort muss am Wortanfang stehen. Bei reinen Buchstabenwörtern ab 4 Zeichen genügt
+der Anfang („Kurzschlussstrom“ passt zu „Kurzschlussströme“). Kürzere wie „Ik“ oder „PE“ und
+alles mit Ziffern müssen ganz passen („IP44“ passt zu „IP 44“, nicht zu „IP 440“).
+
+Ein Schlüsselwort aus mehreren Teilen, getrennt durch ` + ` mit Leerzeichen (sim-2ax), passt nur,
+wenn jeder Teil im Text steht: `Dose + Beschriftung` passt zu „Dosen ohne Beschriftung“, nicht zu
+„Beschriftung Schaltkasten fehlt“. Jeder Teil muss wie oben am Wortanfang stehen, für
+„Steckdosen“ also `Steckdose + Beschriftung`. Ohne Leerzeichen („B+“) bleibt das `+` Teil des Worts.
+
+| Punkt                  | Schlüsselwörter | Vorschlag                                                          |
+| ---------------------- | --------------- | ------------------------------------------------------------------ |
+| Kurzschlussstrom       |                 | Kurzschlussstrom; Ik; Abschaltbedingung; Schleifenimpedanz; 2/3    |
+| Phasenfolge            |                 | Linksdrehfeld; Drehfeld; Phasenfolge; Drehrichtung                 |
+| Schutzleiter           |                 | Schutzleiter; PE; Hutschiene; Potentialausgleich                   |
+| Isolationswiderstand   |                 | Isolationswiderstand; Isolation; Riso                              |
+| RCD                    |                 | RCD; FI; Fehlerstromschutzschalter; Auslösezeit; Auslösestrom      |
+| RCD Prüftaste          |                 | F3-1 defekt; Prüftaste; Testtaste                                  |
+| Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |
+| Kabel und Leitungen    |                 | Leitung; Kabel; Querschnitt; Verdrahtung                           |
+| Schutzart              |                 | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
+| Dokumentation          | LS + Kennzeichnung; LS + Beschriftung; LS + Schild; LS5 + Kennzeichnung; LS5 + Beschriftung; LS5 + Schild; Leitungsschutzschalter + Kennzeichnung; Leitungsschutzschalter + Beschriftung; Leitungsschutzschalter + Schild; Sicherung + Kennzeichnung; Sicherung + Beschriftung; Schutzorgan + Kennzeichnung; Schutzorgan + Beschriftung; Betriebsmittel + Kennzeichnung; Betriebsmittel + Beschriftung | Dokumentation; Stromlaufplan; Schaltplan; Kennzeichnung; Beschriftung |
+| Kennzeichnung Dosen    | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild; Drehstromsteckdose + Kennzeichnung; Drehstromsteckdose + Beschriftung; Drehstromsteckdose + Schild | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |
+
+## Beurteilung
+
+Punkte für „Beurteilung zu den gemessenen Stromkreisen“, Regeln wie bei Mängel.
+
+| Punkt                  | Schlüsselwörter | Vorschlag                                                          |
+| ---------------------- | --------------- | ------------------------------------------------------------------ |
+| Kurzschlussstrom       |                 | Kurzschlussstrom; Ik; Abschaltbedingung; Schleifenimpedanz; 2/3    |
+| Phasenfolge            |                 | Linksdrehfeld; Drehfeld; Phasenfolge; Drehrichtung                 |
+| Schutzleiter           |                 | Schutzleiter; PE; Hutschiene; Potentialausgleich                   |
+| Isolationswiderstand   |                 | Isolationswiderstand; Isolation; Riso                              |
+| RCD                    |                 | RCD; FI; Fehlerstromschutzschalter; Auslösezeit; Auslösestrom      |
+| Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |

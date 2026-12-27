@@ -849,7 +849,7 @@
     },
     {
       "titel": "Protokoll: Stromkreise eintragen",
-      "begruendung": "Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des LS (F2-1, F2-2, … von links oben nach rechts unten gezählt; ein RCBO hat ein eigenes Kennzeichen F4-1, F4-2, …, ebenso gezählt), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.",
+      "begruendung": "Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des LS oder RCBO (wie am Gerät oder in der Legende; fehlt es dort, ein eigenes Kennzeichen, das noch nicht vergeben ist: F2-n für einen LS, F4-n für einen RCBO), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.",
       "schritte": [
         {
           "funktion": "protokollEintragen",
@@ -4644,7 +4644,7 @@
     },
     {
       "titel": "Protokoll: RCD eintragen",
-      "begruendung": "Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (F3-1, F3-2, … von links oben nach rechts unten gezählt), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer. Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.",
+      "begruendung": "Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (wie am Gerät oder in der Legende, sonst ein eigenes F3-n, das noch nicht vergeben ist), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer. Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.",
       "schritte": [
         {
           "funktion": "protokollEintragen",
@@ -5251,6 +5251,18 @@
       "titel": "Protokoll: Seite 2, Mängel und Beurteilung",
       "begruendung": "Auf Seite 2 je festgestellten Mangel und je Punkt der Beurteilung eine Linie schreiben, dann wie auf Seite 1 abschließen: Übergabe- und Zustandsbericht ankreuzen, Anlage entspricht anerkannten Regeln, Ort, Datum und Unterschrift des Prüfers.",
       "schritte": [
+        {
+          "funktion": "protokollFeld",
+          "argumente": [
+            {
+              "abschnitt": "Folgende Mängel wurden festgestellt"
+            },
+            [
+              "Kennzeichnung"
+            ]
+          ],
+          "ergebnis": null
+        },
         {
           "funktion": "protokollFeld",
           "argumente": [

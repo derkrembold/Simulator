@@ -5,6 +5,42 @@
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,
+  "erwartete_maengel": [
+    {
+      "punkt": "Dokumentation",
+      "schluesselwoerter": [
+        "LS + Kennzeichnung",
+        "LS + Beschriftung",
+        "LS + Schild",
+        "LS5 + Kennzeichnung",
+        "LS5 + Beschriftung",
+        "LS5 + Schild",
+        "Leitungsschutzschalter + Kennzeichnung",
+        "Leitungsschutzschalter + Beschriftung",
+        "Leitungsschutzschalter + Schild",
+        "Sicherung + Kennzeichnung",
+        "Sicherung + Beschriftung",
+        "Schutzorgan + Kennzeichnung",
+        "Schutzorgan + Beschriftung",
+        "Betriebsmittel + Kennzeichnung",
+        "Betriebsmittel + Beschriftung"
+      ]
+    },
+    {
+      "punkt": "Kennzeichnung Dosen",
+      "schluesselwoerter": [
+        "Dose + Kennzeichnung",
+        "Dose + Beschriftung",
+        "Dose + Schild",
+        "Steckdose + Kennzeichnung",
+        "Steckdose + Beschriftung",
+        "Steckdose + Schild",
+        "Drehstromsteckdose + Kennzeichnung",
+        "Drehstromsteckdose + Beschriftung",
+        "Drehstromsteckdose + Schild"
+      ]
+    }
+  ],
   "steckdosen_platzierung": [
     {
       "row": 0,
@@ -22,13 +58,15 @@
       "row": 0,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-3"
     },
     {
       "row": 1,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-3"
     },
     {
       "row": 2,
@@ -270,7 +308,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "F3-1"
           },
           "stromkreise": [
             {
@@ -344,7 +383,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-1"
               },
               "endstelle": "Drehstromsteckdose",
               "leitung": {
@@ -501,7 +541,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-2"
               },
               "endstelle": "5-polige Anschlussdose",
               "leitung": {
@@ -650,7 +691,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "F3-2"
           },
           "stromkreise": [
             {
@@ -694,7 +736,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-3"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -787,7 +830,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-4"
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -888,7 +932,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": null
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -1084,5 +1129,8 @@
   "hutschiene_reihenklemmen": {
     "name": "H3",
     "pe_netz": "N34"
+  },
+  "kennzeichnung": {
+    "legende": null
   }
 }

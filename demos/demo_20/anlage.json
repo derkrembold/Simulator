@@ -10,25 +10,29 @@
       "row": 0,
       "col": 0,
       "sk": "SK1",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-1"
     },
     {
       "row": 0,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-2"
     },
     {
       "row": 0,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-3"
     },
     {
       "row": 1,
       "col": 2,
       "sk": "SK3",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-3"
     }
   ],
   "reihenklemmen": {
@@ -253,7 +257,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": "-1F3"
           },
           "stromkreise": [
             {
@@ -327,7 +332,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-1"
               },
               "endstelle": "Drehstromsteckdose",
               "leitung": {
@@ -454,7 +460,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-2"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -562,7 +569,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": "F2-3"
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -758,5 +766,19 @@
   "hutschiene_reihenklemmen": {
     "name": "H3",
     "pe_netz": "N28"
+  },
+  "kennzeichnung": {
+    "legende": [
+      {
+        "bauteil": "RCD1",
+        "kennzeichen": "-1F3",
+        "text": "RCD CEE Werkbank, Steckdose Werkbank, Steckdosen Büro"
+      },
+      {
+        "bauteil": "LS1",
+        "kennzeichen": "F2-1",
+        "text": "CEE Werkbank"
+      }
+    ]
   }
 }

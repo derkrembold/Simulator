@@ -6,6 +6,15 @@
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 400,
   "vorimpedanz_ohm": 0.25,
+  "erwartete_maengel": [
+    {
+      "punkt": "Dokumentation",
+      "schluesselwoerter": [
+        "Kennzeichnung",
+        "Beschriftung"
+      ]
+    }
+  ],
   "steckdosen_platzierung": [
     {
       "row": 0,
@@ -17,7 +26,8 @@
       "row": 0,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-2"
     },
     {
       "row": 0,
@@ -29,7 +39,8 @@
       "row": 1,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-2"
     },
     {
       "row": 1,
@@ -41,25 +52,29 @@
       "row": 2,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-2"
     },
     {
       "row": 3,
       "col": 0,
       "sk": "SK4",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-4"
     },
     {
       "row": 3,
       "col": 1,
       "sk": "SK5",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-5"
     },
     {
       "row": 4,
       "col": 0,
       "sk": "SK4",
-      "rotation": 0
+      "rotation": 0,
+      "schild": "F2-4"
     },
     {
       "row": 5,
@@ -288,7 +303,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": null
           },
           "stromkreise": [
             {
@@ -362,7 +378,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": null
               },
               "endstelle": "5-polige Anschlussdose",
               "leitung": {
@@ -489,7 +506,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": null
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -582,7 +600,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": null
               },
               "endstelle": "Lichtauslass",
               "leitung": {
@@ -675,7 +694,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": null
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -787,7 +807,8 @@
                   }
                 ]
               }
-            }
+            },
+            "kennzeichen": null
           },
           "stromkreise": [
             {
@@ -845,7 +866,8 @@
                       }
                     ]
                   }
-                }
+                },
+                "kennzeichen": null
               },
               "endstelle": "Steckdose",
               "leitung": {
@@ -1041,5 +1063,44 @@
   "hutschiene_reihenklemmen": {
     "name": "H3",
     "pe_netz": "N32"
+  },
+  "kennzeichnung": {
+    "legende": [
+      {
+        "bauteil": "RCD1",
+        "kennzeichen": "F3-1",
+        "text": "RCD Herd, Steckdosen Arbeitsplatte, Licht Küche, Essplatz"
+      },
+      {
+        "bauteil": "LS1",
+        "kennzeichen": "F2-1",
+        "text": "Herd"
+      },
+      {
+        "bauteil": "LS2",
+        "kennzeichen": "F2-2",
+        "text": "Steckdosen Arbeitsplatte"
+      },
+      {
+        "bauteil": "LS3",
+        "kennzeichen": "F2-3",
+        "text": "Licht Küche"
+      },
+      {
+        "bauteil": "LS4",
+        "kennzeichen": "F2-4",
+        "text": "Essplatz"
+      },
+      {
+        "bauteil": "RCD2",
+        "kennzeichen": "F3-2",
+        "text": "RCD Geschirrspüler"
+      },
+      {
+        "bauteil": "LS5",
+        "kennzeichen": "F2-5",
+        "text": "Geschirrspüler"
+      }
+    ]
   }
 }

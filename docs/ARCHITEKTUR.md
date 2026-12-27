@@ -6048,6 +6048,23 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   gibt eine CLI nur eine Summe (`total_tokens`), steht sie unaufgeteilt unter „neu“. Anzeige nach jedem Schritt und in der
   Zusammenfassung z.B. „140k neu, 6,5 Mio. aus dem Cache, 40k Ausgabe“, `verbrauch.jsonl` mit
   den drei Werten je Agent (ältere Einträge haben noch eine Summe).
+  Testläufe des Umsetzers zeigt das Skript live an (sim-9cc): `starteProzess()` reicht die
+  Ausgabe an `testBeobachter()` (`agenten.js`), der aus den Ereignissen der CLI Start und Ende
+  jedes Befehls liest (`befehlsEreignisse()`: Claude `tool_use`/`tool_result`, Codex
+  `item.started`/`item.completed` vom Typ `command_execution`, agy `step_update` mit
+  `step_type: tool`, `ACTIVE`/`DONE`). Nur Befehlswerkzeuge zählen (Claude `Bash`, agy
+  `run_command` mit `CommandLine`), nicht etwa Datei schreiben. Als Testlauf zählt der Befehl aus
+  `test` in der Konfiguration an der Stelle eines Befehls: am Anfang, nach `;`, `&&`, `||`, `|`,
+  `(`, Zeilenumbruch oder `do`/`then`/`else`, auch mit Variablen davor und in einer Shell-Hülle.
+  Als Argument (`echo npm test`), in Anführungszeichen, in einem Kommentar oder im Inhalt eines
+  Heredocs zählt er nicht (sonst wäre ein Ticketkommentar mit „npm test grün“ ein Testlauf).
+  Die Erkennung ist eine Heuristik nur für die Anzeige, kein Shell-Parser: Ausgefallene Fälle
+  (etwa `echo "<<EOF"` vor einem Testaufruf) können eine Meldung verschlucken, in den Ablauf
+  greift sie nie ein. Die Anzeige nennt den Befehl nicht, weil der Kern für andere Projekte gedacht
+  ist: „[08:41] claude: Tests laufen …“, „[08:46] claude: Tests fertig (4 min)“, die
+  5-Minuten-Zeile ergänzt „– gerade: Tests laufen seit N min“. Ein Ergebnis (grün/rot) zeigt sie
+  nicht: Die Umsetzer leiten die Ausgabe meist in eine Datei und hängen weitere Befehle an, der
+  Exit-Code des Aufrufs sagt dann nichts über den Test.
 - `tools/orchestrate/kontingent.js`: Abo-Prüfung (`claude auth status`, `codex login status`,
   `agy usage`) und Restkontingent. Codex über `codex app-server` mit der Lese-Methode
   `account/rateLimits/read`, agy über `agy usage`, beides ohne Modellaufruf. Claude meldet sein

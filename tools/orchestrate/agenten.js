@@ -25,7 +25,7 @@ function umgebungOhneApiKeys(env, zusatz = {}) {
 // `abbrechen()`. Die Ausgabe geht vollständig in `logDatei`. `eingabe` geht
 // über stdin an den Prozess: Ein einzelnes Argument darf unter Linux höchstens
 // 128 KiB groß sein, ein Auftrag mit Diff kann größer werden.
-function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = false, eingabe = null }) {
+function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = false, eingabe = null, aufDaten = null }) {
   const kind = spawn(befehl, args, { cwd, env, detached: true, stdio: [eingabe === null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
   if (eingabe !== null) {
     kind.stdin.on('error', () => { /* Prozess hat stdin vorzeitig geschlossen */ });
@@ -38,6 +38,7 @@ function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = 
 
   kind.stdout.on('data', (d) => {
     stdout += d;
+    if (aufDaten) aufDaten(String(d));
     if (log) log.write(d);
     if (live) process.stdout.write(d);
   });
@@ -67,6 +68,103 @@ function starteProzess({ befehl, args, cwd, env, zeitgrenzeMs, logDatei, live = 
   return {
     ergebnis,
     abbrechen() { abgebrochen = true; toeteGruppe(); }
+  };
+}
+
+// Befehlsaufrufe aus einer Zeile der JSON-Ausgabe einer CLI, live gelesen:
+// Start (mit Befehlstext) und Ende, verbunden über eine id.
+//   claude: tool_use des Werkzeugs Bash mit input.command, Ende als
+//           tool_result (tool_use_id)
+//   codex:  item.started / item.completed mit item.type command_execution
+//   agy:    step_update des Werkzeugs run_command, state ACTIVE bzw. DONE;
+//           der Befehl steht in tool_info.parameters.CommandLine
+// Andere Werkzeuge (z.B. Datei schreiben) zählen nicht, auch wenn ihr Inhalt
+// wie ein Befehl aussieht.
+function befehlsEreignisse(cli, zeile) {
+  let o;
+  try { o = JSON.parse(zeile); } catch { return []; }
+  const aus = [];
+  if (cli === 'claude') {
+    const inhalt = Array.isArray(o?.message?.content) ? o.message.content : [];
+    for (const c of inhalt) {
+      if (c?.type === 'tool_use' && c.name === 'Bash' && typeof c.input?.command === 'string') aus.push({ art: 'start', id: c.id, befehl: c.input.command });
+      if (c?.type === 'tool_result' && c.tool_use_id) aus.push({ art: 'ende', id: c.tool_use_id });
+    }
+  } else if (cli === 'codex') {
+    const it = o?.item;
+    if (it?.type === 'command_execution') {
+      if (o.type === 'item.started') aus.push({ art: 'start', id: it.id, befehl: String(it.command ?? '') });
+      if (o.type === 'item.completed') aus.push({ art: 'ende', id: it.id });
+    }
+  } else if (cli === 'agy') {
+    const s = o?.step_update;
+    if (s?.step_type === 'tool' && (s.tool_name ?? s.tool_info?.name) === 'run_command') {
+      const id = `${s.conversation_id ?? ''}:${s.step_index}`;
+      const befehl = String(s.tool_info?.parameters?.CommandLine ?? '');
+      if (s.state === 'ACTIVE') aus.push({ art: 'start', id, befehl });
+      if (s.state === 'DONE') aus.push({ art: 'ende', id });
+    }
+  }
+  return aus;
+}
+
+// Ist der Befehl der Testbefehl des Projekts (cfg.test, z.B. ["npm","test"])?
+// Er muss an der Stelle eines Befehls stehen: am Anfang, nach ; && || | ( oder
+// einem Zeilenumbruch, nach do/then/else, auch mit Variablen davor
+// ("CI=1 npm test") und in einer Shell-Hülle ("bash -lc 'npm test'"). Als
+// Argument ("echo npm test"), in Anführungszeichen, in einem Kommentar oder
+// im Inhalt eines Heredocs zählt er nicht: Ein Ticketkommentar mit
+// "npm test grün" ist kein Testlauf.
+function istTestBefehl(befehl, test) {
+  if (!Array.isArray(test) || !test.length) return false;
+  let b = String(befehl ?? '').trim();
+  const huelle = b.match(/^\S*\b(?:ba|z)?sh\s+-l?c\s+(['"])([\s\S]*)\1$/);
+  if (huelle) b = huelle[2];
+  // Heredoc-Inhalt bis zur Endmarke entfernen, die Zeile mit << bleibt.
+  const zeilen = [];
+  let endmarke = null;
+  for (const z of b.split('\n')) {
+    if (endmarke) { if (z.trim() === endmarke) endmarke = null; continue; }
+    const m = z.match(/<<-?\s*(['"]?)([\w.-]+)\1/);
+    if (m) endmarke = m[2];
+    zeilen.push(z);
+  }
+  b = zeilen.join('\n')
+    .replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, ' ')
+    .replace(/(^|\s)#.*$/gm, '$1');
+  const kern = test.map((t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  const amAnfang = new RegExp(`^(?:\\w+=\\S*\\s+)*${kern}(?:$|[\\s<>])`);
+  return b.split(/;|&&|\|\||\||\n|\(|\)/)
+    .map((teil) => teil.trim().replace(/^(?:do|then|else|time)\s+/, ''))
+    .some((teil) => amAnfang.test(teil));
+}
+
+// Verfolgt live, ob ein Agent gerade den Testbefehl laufen lässt. melde(art,
+// ms) bekommt 'start' beim ersten laufenden Test und 'ende' mit der Dauer,
+// wenn keiner mehr läuft. daten(chunk) nimmt die Ausgabe in beliebigen
+// Stücken; gerade() liefert die Laufzeit in ms oder null.
+function testBeobachter({ cli, test, melde, jetzt = Date.now }) {
+  const laufend = new Map();
+  let rest = '';
+  let seit = null;
+  const zeile = (z) => {
+    for (const e of befehlsEreignisse(cli, z)) {
+      if (e.art === 'start' && !laufend.has(e.id) && istTestBefehl(e.befehl, test)) {
+        laufend.set(e.id, jetzt());
+        if (laufend.size === 1) { seit = jetzt(); melde('start', 0); }
+      } else if (e.art === 'ende' && laufend.has(e.id)) {
+        laufend.delete(e.id);
+        if (!laufend.size) { const ms = jetzt() - seit; seit = null; melde('ende', ms); }
+      }
+    }
+  };
+  return {
+    daten(chunk) {
+      const teile = (rest + chunk).split('\n');
+      rest = teile.pop();
+      for (const z of teile) if (z.trim()) zeile(z);
+    },
+    gerade: () => (seit === null ? null : jetzt() - seit)
   };
 }
 
@@ -276,4 +374,4 @@ function codexKontingent(limits) {
   return { fuenfStundenFrei: frei(limits.primary), wocheFrei: frei(limits.secondary) };
 }
 
-module.exports = { CODEX_ABO, NUR_LESEN, pruefeLeseRollen, umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, codexKontingent, jsonZeilen };
+module.exports = { CODEX_ABO, NUR_LESEN, pruefeLeseRollen, umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, codexKontingent, jsonZeilen, befehlsEreignisse, istTestBefehl, testBeobachter };

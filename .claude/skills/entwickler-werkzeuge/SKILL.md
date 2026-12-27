@@ -233,7 +233,8 @@ Orchestrate-Skript für die Agenten (sim-05a): führt ein Ticket mit den CLIs `c
 und `codex` durch Umsetzung, Review und Bewertung und hält an den Stopps aus `AGENTS.md`
 („Stopps für den Menschen“) an. **Nur der Mensch startet es, nie ein Agent.** Läuft nur über
 die Abos (prüft die Anmeldung, entfernt API-Keys aus der Umgebung) und zeigt Restkontingent und
-Tokens (getrennt nach neu, aus dem Cache und Ausgabe). Projektwerte stehen in `orchestrate.config.json`, der allgemeine Kern in
+Tokens (getrennt nach neu, aus dem Cache und Ausgabe). Lässt der Umsetzer die Tests laufen, steht
+„Tests laufen …“ im Terminal und danach „Tests fertig (N min)“. Projektwerte stehen in `orchestrate.config.json`, der allgemeine Kern in
 `tools/orchestrate/`. Logs, Zustand und Verbrauch liegen unter `~/.cache/orchestrate/simulator/`.
 
 ```

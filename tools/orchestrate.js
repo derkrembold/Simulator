@@ -14,7 +14,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { erstelleBeads } = require('./orchestrate/beads.js');
-const { umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, pruefeLeseRollen } = require('./orchestrate/agenten.js');
+const { umgebungOhneApiKeys, starteProzess, baueAufruf, werteAus, pruefeLeseRollen, testBeobachter } = require('./orchestrate/agenten.js');
 const { aboFehler, erstelleKontingent } = require('./orchestrate/kontingent.js');
 const { lauf } = require('./orchestrate/kern.js');
 const { fuehreBefehleAus, arbeitsstandText } = require('./orchestrate/befehle.js');
@@ -45,6 +45,11 @@ function ladeKonfiguration(datei, env) {
   cfg.logOrdner = cfg.logOrdner.replace(/^~/, os.homedir());
   cfg.menschKennung = env.ORCHESTRATE_MENSCH || null;
   return cfg;
+}
+
+function minutenText(ms) {
+  const min = Math.round(ms / 60000);
+  return min < 1 ? 'unter 1 min' : `${min} min`;
 }
 
 function uhrzeit() {
@@ -159,13 +164,22 @@ async function main() {
       const { befehl, args, eingabe } = baueAufruf(name, agent, { auftrag, sitzung, letzteNachrichtDatei: nachricht, nurLesen });
       const start = Date.now();
       console.log(`[${uhrzeit()}] ${name}: ${art} …`);
+      // Den Testbefehl allgemein anzeigen, ohne ihn zu nennen (sim-9cc).
+      const tests = testBeobachter({
+        cli: agent.cli, test: cfg.test,
+        melde: (was, ms) => console.log(`[${uhrzeit()}] ${name}: ${was === 'start' ? 'Tests laufen …' : `Tests fertig (${minutenText(ms)})`}`)
+      });
       laufend = starteProzess({
         befehl, args, eingabe, cwd, env: agentEnv(name),
         zeitgrenzeMs: cfg.zeitgrenzeMinuten * 60000,
         logDatei: path.join(logOrdner, `${lauf_id}-${art}-${name}.log`),
-        live: arg.ausfuehrlich
+        live: arg.ausfuehrlich,
+        aufDaten: tests.daten
       });
-      const takt = setInterval(() => console.log(`[${uhrzeit()}] ${name}: ${art} läuft seit ${Math.round((Date.now() - start) / 60000)} min`), 5 * 60000);
+      const takt = setInterval(() => {
+        const t = tests.gerade();
+        console.log(`[${uhrzeit()}] ${name}: ${art} läuft seit ${minutenText(Date.now() - start)}${t === null ? '' : ` – gerade: Tests laufen seit ${minutenText(t)}`}`);
+      }, 5 * 60000);
       const roh = await laufend.ergebnis;
       clearInterval(takt);
       laufend = null;

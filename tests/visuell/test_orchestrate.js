@@ -11,7 +11,7 @@ const { richteWaechterEin, stand, pruefeVerstoss } = require('../../tools/orches
 const { claudeEinstellungsFehler } = require('../../tools/orchestrate/kontingent.js');
 const { anzahlReviews, empfehlungDes } = require('../../tools/orchestrate/kern.js');
 const { lauf } = require('../../tools/orchestrate/kern.js');
-const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO, pruefeLeseRollen, starteProzess } = require('../../tools/orchestrate/agenten.js');
+const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO, pruefeLeseRollen, starteProzess, befehlsEreignisse, istTestBefehl, testBeobachter } = require('../../tools/orchestrate/agenten.js');
 const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
 const { fuehreBefehleAus, arbeitsstandText } = require('../../tools/orchestrate/befehle.js');
 const { umbrechen, vorschlaege, okAntwort, frageBlock, rueckfrageBlock, frageDialog, terminalSitzung, tokenText } = require('../../tools/orchestrate/anzeige.js');
@@ -185,6 +185,66 @@ async function main() {
     const e = werteAus('codex', stream);
     erwarte(e.sitzung === 't1' && JSON.stringify(e.tokens) === JSON.stringify({ neu: 200, cache: 800, ausgabe: 50 }), JSON.stringify(e));
     erwarte(e.kontingent.fuenfStundenFrei === 98 && e.kontingent.wocheFrei === 75, JSON.stringify(e.kontingent));
+  });
+
+  await pruefe('sim-9cc: Testlauf des Umsetzers live erkannt, bei allen drei CLIs, ohne den Befehl zu nennen', async () => {
+    const j = (o) => JSON.stringify(o);
+    // Ereignisse wie in den echten Logs.
+    const claudeStart = j({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_1', name: 'Bash', input: { command: 'npm test > /tmp/x.txt 2>&1; echo "exit $?"' } }] } });
+    const claudeEnde = j({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'exit 0', is_error: false }] } });
+    const codexStart = j({ type: 'item.started', item: { id: 'item_5', type: 'command_execution', command: "/usr/bin/bash -lc 'npm test'" } });
+    const codexEnde = j({ type: 'item.completed', item: { id: 'item_5', type: 'command_execution', command: "/usr/bin/bash -lc 'npm test'", exit_code: 0, status: 'completed' } });
+    const agyStart = j({ event: 'step_update', step_update: { conversation_id: 'c1', step_index: 7, state: 'ACTIVE', step_type: 'tool', tool_name: 'run_command', tool_info: { name: 'run_command', parameters: { CommandLine: 'npm test', Cwd: '/x' } } } });
+    const agyEnde = j({ event: 'step_update', step_update: { conversation_id: 'c1', step_index: 7, state: 'DONE', step_type: 'tool', tool_name: 'run_command' } });
+    erwarte(j(befehlsEreignisse('claude', claudeStart)) === j([{ art: 'start', id: 'toolu_1', befehl: 'npm test > /tmp/x.txt 2>&1; echo "exit $?"' }]), 'claude Start');
+    erwarte(j(befehlsEreignisse('codex', codexEnde)) === j([{ art: 'ende', id: 'item_5' }]), 'codex Ende');
+    erwarte(befehlsEreignisse('agy', agyStart)[0]?.befehl.includes('npm test'), 'agy Befehl');
+    erwarte(!befehlsEreignisse('claude', 'kein json').length, 'Unsinn erzeugt Ereignisse');
+    // Nur der Testbefehl als eigene Wortfolge zählt.
+    erwarte(istTestBefehl("/usr/bin/bash -lc 'npm test'", ['npm', 'test']) && istTestBefehl('cd a && npm test', ['npm', 'test']), 'Testbefehl nicht erkannt');
+    erwarte(!istTestBefehl('npm testing', ['npm', 'test']) && !istTestBefehl('node tests/visuell/test_x.js', ['npm', 'test']) && !istTestBefehl('npm test', []), 'falscher Treffer');
+    erwarte(istTestBefehl('make pruefung', ['make', 'pruefung']), 'anderer Projektbefehl nicht erkannt');
+    // Gegenprobe an echten Logs: Kommentare mit "npm test grün" sind kein Testlauf.
+    erwarte(!istTestBefehl('BEADS_ACTOR=claude bd comments add sim-x "Tests: npm test einmal am Ende grün"', ['npm', 'test']), 'Kommentartext als Test erkannt');
+    erwarte(!istTestBefehl("echo 'npm test'", ['npm', 'test']) && !istTestBefehl('cat > a.md <<EOF\nnpm test\nEOF', ['npm', 'test']), 'Zitat oder Heredoc als Test erkannt');
+    erwarte(istTestBefehl('/usr/bin/bash -lc "npm test 2>&1 | tail -5"', ['npm', 'test']), 'Hülle mit doppelten Anführungszeichen nicht erkannt');
+    // Codex-Review 1 (sim-9cc): nur an der Stelle eines Befehls.
+    const t = (b) => istTestBefehl(b, ['npm', 'test']);
+    erwarte(!t('echo npm test') && !t('git status # npm test') && !t('grep -r npm test docs'), 'Argument oder Kommentar als Test erkannt');
+    erwarte(t('cat > a.md <<EOF\nnpm test\nEOF\nnpm test > log 2>&1'), 'Testlauf nach einem Heredoc übersehen');
+    erwarte(!t("cat <<'EOF' > a.md\nnpm test\nEOF"), 'Heredoc-Inhalt als Test erkannt');
+    erwarte(t('CI=1 npm test') && t('for t in a b; do node $t.js; done; npm test > /tmp/x 2>&1') && t('(npm test)') && t('if true; then npm test; fi'), 'echter Aufruf nicht erkannt');
+    // Nur Befehlswerkzeuge: bei Claude Bash, bei agy run_command mit CommandLine.
+    erwarte(!befehlsEreignisse('claude', j({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't9', name: 'Write', input: { command: 'npm test', content: 'npm test' } }] } })).length, 'claude: anderes Werkzeug als Befehl');
+    erwarte(!befehlsEreignisse('agy', j({ event: 'step_update', step_update: { conversation_id: 'c1', step_index: 9, state: 'ACTIVE', step_type: 'tool', tool_name: 'write_to_file', tool_info: { name: 'write_to_file', parameters: { TargetFile: 'a.md', CodeContent: 'npm test' } } } })).length, 'agy: Dateischreiben als Befehl');
+    for (const [cli, start, ende] of [['claude', claudeStart, claudeEnde], ['codex', codexStart, codexEnde], ['agy', agyStart, agyEnde]]) {
+      let uhr = 1000;
+      const meldungen = [];
+      const b = testBeobachter({ cli, test: ['npm', 'test'], melde: (was, ms) => meldungen.push(`${was}:${ms}`), jetzt: () => uhr });
+      erwarte(b.gerade() === null, `${cli}: läuft schon vor dem Start`);
+      // Ausgabe in beliebigen Stücken, auch mitten in einer Zeile getrennt.
+      b.daten(start.slice(0, 20));
+      b.daten(`${start.slice(20)}\n`);
+      b.daten(`${start}\n`);
+      uhr += 120000;
+      erwarte(b.gerade() === 120000, `${cli}: gerade ${b.gerade()}`);
+      b.daten(`${ende}\n`);
+      erwarte(j(meldungen) === j(['start:0', 'ende:120000']), `${cli}: ${j(meldungen)}`);
+      erwarte(b.gerade() === null, `${cli}: läuft nach dem Ende weiter`);
+    }
+    // Andere Befehle melden nichts.
+    const still = [];
+    const b2 = testBeobachter({ cli: 'codex', test: ['npm', 'test'], melde: (w) => still.push(w) });
+    b2.daten(`${j({ type: 'item.started', item: { id: 'i1', type: 'command_execution', command: "bash -lc 'git status'" } })}\n`);
+    erwarte(!still.length, 'git status als Test gemeldet');
+    // Die Anzeige im Skript nennt den Befehl nicht.
+    const quelle = fs.readFileSync(path.join(PROJEKT_ROOT, 'tools', 'orchestrate.js'), 'utf8');
+    erwarte(/Tests laufen …/.test(quelle) && /Tests fertig \(/.test(quelle) && !/npm test/.test(quelle), 'Anzeige fehlt oder nennt den Befehl');
+    // starteProzess reicht die Ausgabe live weiter.
+    const stuecke = [];
+    const p = starteProzess({ befehl: 'node', args: ['-e', 'console.log("a"); console.log("b")'], cwd: PROJEKT_ROOT, env: process.env, aufDaten: (d) => stuecke.push(d) });
+    await p.ergebnis;
+    erwarte(stuecke.join('') === 'a\nb\n', j(stuecke));
   });
 
   await pruefe('sim-gxt: Tokens getrennt nach neu, Cache und Ausgabe, Felder wie in echten Logs', () => {

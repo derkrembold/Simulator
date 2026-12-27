@@ -103,6 +103,7 @@ async function main() {
         erwarte(VERTEILER_ARTEN.includes(v.art), `${v.id}: unbekannte art ${v.art}`);
         erwarte(g.etagen.includes(v.etage), `${v.id}: etage ${v.etage} gibt es in ${g.id} nicht`);
         erwarte(typeof v.label === 'string' && v.label, `${v.id}: label fehlt`);
+        erwarte(v.label.length <= 12, `${v.id}: label zu lang (${v.label})`);
         erwarte(Array.isArray(v.anlagen) && v.anlagen.length === 1, `${v.id}: genau eine Anlage erwartet`);
       }
     }

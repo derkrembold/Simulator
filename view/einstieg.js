@@ -174,7 +174,7 @@ function zeichneFachwerkhaus(svg, gebaeude, geo) {
   }));
 
   // Vertikale Ständer: links, rechts und Trennständer vor dem Verteilerbereich
-  const trennX = links + 74;
+  const trennX = links + 92;
   balken(links, dachTraufeY, 4.5, BODEN_Y - dachTraufeY);
   balken(rechts - 4.5, dachTraufeY, 4.5, BODEN_Y - dachTraufeY);
   balken(trennX, dachTraufeY, 4, BODEN_Y - dachTraufeY);
@@ -222,16 +222,16 @@ function zeichneFachwerkhaus(svg, gebaeude, geo) {
 
   // Haustür im EG links + Sprossenfenster mit grünen Klappläden
   svg.appendChild(svgEl('rect', {
-    x: links + 31, y: BODEN_Y - 44, width: 17, height: 40, rx: 1,
+    x: links + 40, y: BODEN_Y - 44, width: 17, height: 40, rx: 1,
     fill: 'rgba(120, 72, 36, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('rect', {
-    x: links + 34.5, y: BODEN_Y - 39, width: 10, height: 13, rx: 0.5,
+    x: links + 43.5, y: BODEN_Y - 39, width: 10, height: 13, rx: 0.5,
     fill: 'rgba(203, 213, 225, 0.45)', stroke: '#64748b', 'stroke-width': 0.8
   }));
   for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
     const { oben } = etagenY(etage);
-    const fensterX = etage === 0 ? [links + 55] : [links + 31, links + 55];
+    const fensterX = etage === 0 ? [links + 69] : [links + 40, links + 69];
     for (const fx of fensterX) zeichneFenster(svg, fx, oben + 14, 14, 21, true, true);
   }
 }
@@ -276,7 +276,7 @@ function zeichneFachwerkTrauf(svg, gebaeude, geo) {
   const zwSpitzeY = firstY - 10;
   svg.appendChild(svgEl('polygon', {
     points: `${zwLinks},${dachTraufeY} ${zwLinks},${firstY + 8} ${zwLinks + zwBreite / 2},${zwSpitzeY} ${zwLinks + zwBreite},${firstY + 8} ${zwLinks + zwBreite},${dachTraufeY}`,
-    fill: 'rgba(241, 245, 249, 0.72)', stroke: '#475569', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+    fill: '#f1f5f9', stroke: '#475569', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
   }));
   zeichneFenster(svg, zwLinks + 14, firstY + 13, 14, 19, true);
   zeichneFenster(svg, zwLinks + 36, firstY + 13, 14, 19, true);
@@ -366,7 +366,7 @@ function zeichneGelbesWohnhaus(svg, gebaeude, geo) {
   const zwBreite = 62;
   svg.appendChild(svgEl('polygon', {
     points: `${zwMitte - zwBreite / 2},${dachTraufeY} ${zwMitte - zwBreite / 2},${firstY + 6} ${zwMitte},${firstY - 12} ${zwMitte + zwBreite / 2},${firstY + 6} ${zwMitte + zwBreite / 2},${dachTraufeY}`,
-    fill: 'rgba(254, 243, 199, 0.72)', stroke: '#57534e', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+    fill: '#fef3c7', stroke: '#57534e', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
   }));
   zeichneFenster(svg, zwMitte - 18, firstY + 11, 14, 20, true);
   zeichneFenster(svg, zwMitte + 4, firstY + 11, 14, 20, true);
@@ -427,25 +427,26 @@ function zeichneModernesWohnhaus(svg, gebaeude, geo) {
 
   // Wärmepumpen-Außengerät links am Haus (am Boden)
   const wpX = links + 32;
-  const wpY = BODEN_Y - 22;
+  const wpW = 32;
+  const wpY = BODEN_Y - wpW;
   svg.appendChild(svgEl('rect', {
-    x: wpX, y: wpY, width: 22, height: 22, rx: 1.5,
+    x: wpX, y: wpY, width: wpW, height: wpW, rx: 1.5,
     fill: 'rgba(241, 245, 249, 0.85)', stroke: '#475569', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('circle', {
-    cx: wpX + 11, cy: wpY + 11, r: 6.5,
+    cx: wpX + wpW / 2, cy: wpY + wpW / 2, r: 9.5,
     fill: 'rgba(148, 163, 184, 0.35)', stroke: '#475569', 'stroke-width': 1
   }));
 
-  // Breite moderne Fenster + graue Balkonbrüstung im OG links
+  // Breite moderne Fenster + graue Balkonbrüstung im OG links (deckend)
   for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
     const { oben } = etagenY(etage);
-    const fensterX = etage === 0 ? [links + 68] : [links + 36, links + 74];
+    const fensterX = etage === 0 ? [links + 72] : [links + 40, links + 78];
     for (const fx of fensterX) zeichneFenster(svg, fx, oben + 13, 24, 22, false);
     if (etage === 1) {
       svg.appendChild(svgEl('rect', {
-        x: links + 32, y: oben + 29, width: 70, height: 11, rx: 1,
-        fill: 'rgba(100, 116, 139, 0.42)', stroke: '#475569', 'stroke-width': 1
+        x: links + 36, y: oben + 29, width: 70, height: 11, rx: 1,
+        fill: '#94a3b8', stroke: '#475569', 'stroke-width': 1
       }));
     }
   }
@@ -464,14 +465,14 @@ function zeichneModernesGewerbe(svg, gebaeude, geo) {
     fill: 'rgba(51, 65, 85, 0.42)', stroke: '#334155', 'stroke-width': 1.5
   }));
 
-  // Dunkle Fensterbänder im OG (links bis Mitte, damit rechts Platz für UV bleibt)
+  // Dunkle Fensterbänder im OG (links mit Abstand zu 1.OG, rechts Platz für UV)
   if (geo.maxEtage >= 1) {
     const { oben } = etagenY(1);
     svg.appendChild(svgEl('rect', {
-      x: links + 30, y: oben + 13, width: 118, height: 22, rx: 1,
+      x: links + 38, y: oben + 13, width: 116, height: 22, rx: 1,
       fill: 'rgba(30, 41, 59, 0.36)', stroke: '#334155', 'stroke-width': 1.2
     }));
-    for (const sx of [links + 60, links + 90, links + 120]) {
+    for (const sx of [links + 67, links + 96, links + 125]) {
       svg.appendChild(svgEl('line', {
         x1: sx, y1: oben + 13, x2: sx, y2: oben + 35,
         stroke: '#334155', 'stroke-width': 1
@@ -692,22 +693,12 @@ function zeichneFassade(svg, gebaeude, geo) {
     const { oben, unten } = etagenY(etage);
     const label = etage === -1 ? 'KG' : etage === 0 ? 'EG' : `${etage}.OG`;
     svg.appendChild(svgEl('text', {
-      x: links + 8, y: (oben + unten) / 2 + 4,
+      x: links + 6, y: (oben + unten) / 2 + 4,
       'font-size': 10, 'font-weight': 600, fill: '#475569', opacity: 0.9
     }, label));
   }
 
   return kellerUnten;
-}
-
-function zeichneSteigleitung(svg, punkte) {
-  if (punkte.length < 2) return;
-  const sortiert = [...punkte].sort((a, b) => b.y - a.y);
-  const leitungX = sortiert[0].x;
-  svg.appendChild(svgEl('line', {
-    x1: leitungX, y1: sortiert[0].y, x2: leitungX, y2: sortiert[sortiert.length - 1].y,
-    stroke: '#2563eb', 'stroke-width': 1.8, 'stroke-dasharray': '4 3', opacity: 0.5
-  }));
 }
 
 function zeichneMiniGeraet(gruppe, x, y, w, h, gehaeuse, header, schalterFarbe) {
@@ -864,12 +855,6 @@ function baueHausKarte(gebaeude, callbacks) {
 
   // Verteiler rechts im Gebäude auf Höhe der jeweiligen Etage platzieren
   const verteilerX = geo.rechts - 30;
-  const leitungsPunkte = gebaeude.verteiler.map((v) => {
-    const { oben, unten } = etagenY(v.etage);
-    return { x: verteilerX, y: (oben + unten) / 2 };
-  });
-  zeichneSteigleitung(svg, leitungsPunkte);
-
   for (const verteiler of gebaeude.verteiler) {
     const { oben, unten } = etagenY(verteiler.etage);
     zeichneVerteilerKasten(svg, verteiler, verteilerX, (oben + unten) / 2, {

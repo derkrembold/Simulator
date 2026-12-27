@@ -11,7 +11,7 @@
           "id": "altbau-fachwerk-keller",
           "art": "uv",
           "etage": -1,
-          "label": "UV Keller",
+          "label": "UV KG",
           "anlagen": [
             { "pfad": "demos/demo_22/anlage.json", "titel": "Fehlverdrahtung", "art": "demo" }
           ]
@@ -20,7 +20,7 @@
           "id": "altbau-fachwerk-eg",
           "art": "uv",
           "etage": 0,
-          "label": "UV Erdgeschoss",
+          "label": "UV EG",
           "anlagen": [
             { "pfad": "demos/demo_19/anlage.json", "titel": "Hutschienen und PE", "art": "demo" }
           ]
@@ -29,7 +29,7 @@
           "id": "altbau-fachwerk-og",
           "art": "uv",
           "etage": 1,
-          "label": "UV Obergeschoss",
+          "label": "UV 1.OG",
           "anlagen": [
             { "pfad": "demos/demo_23/anlage.json", "titel": "Kennzeichen teilweise fehlend", "art": "demo" }
           ]
@@ -47,7 +47,7 @@
           "id": "fachwerk-zwerchhaus-keller",
           "art": "uv",
           "etage": -1,
-          "label": "UV Keller",
+          "label": "UV KG",
           "anlagen": [
             { "pfad": "demos/demo_10/anlage.json", "titel": "Keller", "art": "demo" }
           ]
@@ -56,7 +56,7 @@
           "id": "fachwerk-zwerchhaus-eg",
           "art": "uv",
           "etage": 0,
-          "label": "UV Erdgeschoss",
+          "label": "UV EG",
           "anlagen": [
             { "pfad": "demos/demo_17/anlage.json", "titel": "Küche", "art": "demo", "beschreibung": "Herdanschlussdose, Steckdosen, Licht, Essplatz" }
           ]
@@ -65,7 +65,7 @@
           "id": "fachwerk-zwerchhaus-og",
           "art": "uv",
           "etage": 1,
-          "label": "UV Obergeschoss",
+          "label": "UV 1.OG",
           "anlagen": [
             { "pfad": "tests/visuell/testcase_08/anlage.json", "titel": "Wohnung mit zwei RCD", "art": "testcase" }
           ]
@@ -83,7 +83,7 @@
           "id": "putzhaus-eg",
           "art": "uv",
           "etage": 0,
-          "label": "UV Erdgeschoss",
+          "label": "UV EG",
           "anlagen": [
             { "pfad": "demos/demo_12/anlage.json", "titel": "Drei RCD mit Drehstrom", "art": "demo" }
           ]
@@ -92,7 +92,7 @@
           "id": "putzhaus-og",
           "art": "uv",
           "etage": 1,
-          "label": "UV Obergeschoss",
+          "label": "UV 1.OG",
           "anlagen": [
             { "pfad": "demos/demo_13/anlage.json", "titel": "RCD Typ F und A", "art": "demo" }
           ]
@@ -110,7 +110,7 @@
           "id": "wohnhaus-klassisch-eg",
           "art": "uv",
           "etage": 0,
-          "label": "UV Erdgeschoss",
+          "label": "UV EG",
           "anlagen": [
             { "pfad": "demos/demo_15/anlage.json", "titel": "AFDD", "art": "demo" }
           ]
@@ -128,7 +128,7 @@
           "id": "wohnhaus-modern-eg",
           "art": "uv",
           "etage": 0,
-          "label": "UV Erdgeschoss",
+          "label": "UV EG",
           "anlagen": [
             { "pfad": "demos/demo_11/anlage.json", "titel": "RCD Typ A und B", "art": "demo" }
           ]
@@ -137,7 +137,7 @@
           "id": "wohnhaus-modern-og",
           "art": "uv",
           "etage": 1,
-          "label": "UV Obergeschoss",
+          "label": "UV 1.OG",
           "anlagen": [
             { "pfad": "demos/demo_21/anlage.json", "titel": "Vier RCBO", "art": "demo" }
           ]
@@ -191,7 +191,7 @@
           "id": "gewerbe-modern-eg",
           "art": "uv",
           "etage": 0,
-          "label": "UV Erdgeschoss",
+          "label": "UV EG",
           "anlagen": [
             { "pfad": "demos/demo_20/anlage.json", "titel": "RCD Typ B", "art": "demo" }
           ]

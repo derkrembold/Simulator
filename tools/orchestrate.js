@@ -19,7 +19,7 @@ const { aboFehler, erstelleKontingent } = require('./orchestrate/kontingent.js')
 const { lauf } = require('./orchestrate/kern.js');
 const { fuehreBefehleAus, arbeitsstandText } = require('./orchestrate/befehle.js');
 const { richteWaechterEin, stand, pruefeVerstoss } = require('./orchestrate/waechter.js');
-const { frageDialog, rueckfrageBlock, terminalSitzung } = require('./orchestrate/anzeige.js');
+const { frageDialog, rueckfrageBlock, terminalSitzung, tokenText } = require('./orchestrate/anzeige.js');
 
 const SPERRE = 'ORCHESTRATE_LAUF';
 
@@ -174,7 +174,7 @@ async function main() {
       if (agent.cli === 'codex' && fs.existsSync(nachricht)) e.letzteNachricht = fs.readFileSync(nachricht, 'utf8');
       if (agent.cli === 'claude' && e.kontingent) kontingent.merkeClaude(e.kontingent);
       const minuten = Math.round((Date.now() - start) / 60000);
-      console.log(`[${uhrzeit()}] ${roh.code === 0 ? '✓' : '✗'} ${name} ${art} (${minuten} min, ${Math.round((e.tokens ?? 0) / 1000)}k Tokens)`);
+      console.log(`[${uhrzeit()}] ${roh.code === 0 ? '✓' : '✗'} ${name} ${art} (${minuten} min; Tokens: ${tokenText(e.tokens)})`);
       return e;
     }
   };
@@ -198,12 +198,14 @@ async function main() {
   }
 
   console.log(`\n■ ${arg.ticket}: ${ergebnis.grund}`);
-  let summe = 0;
+  // Tokens nur zur Einordnung, wichtiger ist das Kontingent. Eine Gesamtsumme
+  // über die Teile gibt es bewusst nicht (Cache-Lesezugriffe würden sie aufblähen).
+  const gesamt = { neu: 0, cache: 0, ausgabe: 0 };
   for (const [name, v] of Object.entries(ergebnis.verbrauch)) {
-    console.log(`  ${name.padEnd(8)} ${v.schritte} Schritt(e)  ${Math.round(v.tokens / 1000)}k Tokens`);
-    summe += v.tokens;
+    console.log(`  ${name.padEnd(8)} ${v.schritte} Schritt(e)  Tokens: ${tokenText(v.tokens)}`);
+    for (const teil of Object.keys(gesamt)) gesamt[teil] += v.tokens[teil];
   }
-  console.log(`  Gesamt   ${Math.round(summe / 1000)}k Tokens`);
+  console.log(`  Gesamt   Tokens: ${tokenText(gesamt)}`);
   fs.appendFileSync(path.join(cfg.logOrdner, 'verbrauch.jsonl'),
     JSON.stringify({ zeit: new Date().toISOString(), ticket: arg.ticket, grund: ergebnis.grund, verbrauch: ergebnis.verbrauch }) + '\n');
   benachrichtige(`${arg.ticket}: ${ergebnis.grund}`);

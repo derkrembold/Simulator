@@ -176,20 +176,35 @@ function suche(obj, schluessel) {
   return undefined;
 }
 
-function summeTokens(usage) {
-  if (!usage || typeof usage !== 'object') return 0;
-  const felder = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens',
-    'inputTokens', 'outputTokens', 'totalTokens', 'total_tokens'];
-  if (usage.total_tokens !== undefined) return usage.total_tokens;
-  if (usage.totalTokens !== undefined) return usage.totalTokens;
-  return felder.reduce((s, f) => s + (Number(usage[f]) || 0), 0);
+// Tokens getrennt nach neu verarbeitet, aus dem Cache gelesen und Ausgabe.
+// Eine Summe wäre irreführend: Cache-Lesezugriffe machen bei langen Sitzungen
+// den Großteil aus und belasten das Kontingent kaum. Die CLIs zählen
+// unterschiedlich (Felder aus echten Logs, 2026-12-26):
+// - claude: input_tokens + cache_creation_input_tokens neu, cache_read_input_tokens aus dem Cache.
+// - codex: input_tokens enthält cached_input_tokens, neu ist die Differenz.
+// - agy: input_tokens ohne Cache (total_tokens = input + output), cache_read_tokens aus dem Cache.
+// Felder auch in camelCase (z.B. inputTokens). Gibt es nur eine Summe
+// (total_tokens/totalTokens), steht sie unaufgeteilt unter neu, damit der
+// Verbrauch nicht als 0 erscheint.
+function tokenTeile(cli, usage) {
+  if (!usage || typeof usage !== 'object') return { neu: 0, cache: 0, ausgabe: 0 };
+  const n = (f) => Number(usage[f] ?? usage[f.replace(/_([a-z])/g, (_, b) => b.toUpperCase())]) || 0;
+  let t;
+  if (cli === 'claude') t = { neu: n('input_tokens') + n('cache_creation_input_tokens'), cache: n('cache_read_input_tokens'), ausgabe: n('output_tokens') };
+  else if (cli === 'codex') t = { neu: Math.max(n('input_tokens') - n('cached_input_tokens'), 0), cache: n('cached_input_tokens'), ausgabe: n('output_tokens') };
+  else t = { neu: n('input_tokens'), cache: n('cache_read_tokens'), ausgabe: n('output_tokens') };
+  if (!t.neu && !t.cache && !t.ausgabe) t.neu = n('total_tokens');
+  return t;
 }
+
+const keineTokens = () => ({ neu: 0, cache: 0, ausgabe: 0 });
+const tokenSumme = (t) => (t?.neu ?? 0) + (t?.cache ?? 0) + (t?.ausgabe ?? 0);
 
 // Wertet die Ausgabe eines Agenten aus: Sitzungs-ID, Tokens, Restkontingent
 // in Prozent (frei), Nutzung außerhalb des Abos und die letzte Nachricht.
 function werteAus(cli, stdout) {
   const objekte = jsonZeilen(stdout);
-  const ergebnis = { sitzung: null, tokens: 0, kontingent: null, ausserhalbAbo: false, fehlgeschlagen: false, letzteNachricht: '' };
+  const ergebnis = { sitzung: null, tokens: keineTokens(), kontingent: null, ausserhalbAbo: false, fehlgeschlagen: false, letzteNachricht: '' };
 
   if (cli === 'claude') {
     for (const o of objekte) {
@@ -208,7 +223,7 @@ function werteAus(cli, stdout) {
         if (info.isUsingOverage) ergebnis.ausserhalbAbo = true;
       }
       if (o.type === 'result') {
-        ergebnis.tokens = summeTokens(o.usage);
+        ergebnis.tokens = tokenTeile('claude', o.usage);
         ergebnis.letzteNachricht = o.result ?? '';
         if (o.session_id) ergebnis.sitzung = o.session_id;
       }
@@ -220,7 +235,11 @@ function werteAus(cli, stdout) {
     for (const o of objekte) {
       if (o.type === 'thread.started' && o.thread_id) ergebnis.sitzung = o.thread_id;
       const usage = o.type === 'turn.completed' ? o.usage : suche(o, ['total_token_usage']);
-      if (usage) ergebnis.tokens = Math.max(ergebnis.tokens, summeTokens(usage));
+      // total_token_usage zählt auf; der größte Stand ist der letzte.
+      if (usage) {
+        const t = tokenTeile('codex', usage);
+        if (tokenSumme(t) >= tokenSumme(ergebnis.tokens)) ergebnis.tokens = t;
+      }
       const limits = suche(o, ['rate_limits']);
       if (limits) ergebnis.kontingent = codexKontingent(limits);
     }
@@ -234,7 +253,7 @@ function werteAus(cli, stdout) {
     const r = o.event === 'result' ? o.result : null;
     if (!r) continue;
     if (r.conversation_id) ergebnis.sitzung = r.conversation_id;
-    if (r.usage) ergebnis.tokens = summeTokens(r.usage);
+    if (r.usage) ergebnis.tokens = tokenTeile('agy', r.usage);
     if (typeof r.response === 'string') ergebnis.letzteNachricht = r.response;
     const abgelehnt = (r.denied_actions ?? []).map((a) => a.display_name || a.action);
     // Fehler oder abgelehnte Aktion: Der Lauf wurde abgebrochen, eine

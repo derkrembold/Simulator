@@ -6033,7 +6033,16 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   erreicht nur das Skript), Zeitgrenze, Auswertung von Sitzung, Tokens, Kontingent und
   Nutzung außerhalb des Abos aus `claude -p --output-format stream-json`, `codex exec --json`
   und `agy -p --output-format json` (das Format von agy ist nicht dokumentiert, die Auswertung
-  sucht deshalb tolerant nach den Feldern).
+  sucht deshalb tolerant nach den Feldern). Tokens weist `tokenTeile()` getrennt aus (sim-gxt):
+  neu verarbeitet, aus dem Cache gelesen, Ausgabe. Eine Summe wäre irreführend, weil
+  Cache-Lesezugriffe bei langen Sitzungen den Großteil ausmachen (im Lauf an sim-2ax 6,5 Mio. von
+  6,7 Mio.) und das Kontingent kaum belasten. Die CLIs zählen verschieden: Bei Claude ist neu
+  `input_tokens + cache_creation_input_tokens`, Cache `cache_read_input_tokens`; bei Codex
+  enthält `input_tokens` schon `cached_input_tokens`, neu ist die Differenz; bei agy ist
+  `input_tokens` ohne Cache, Cache `cache_read_tokens`. Felder werden auch in camelCase gelesen;
+  gibt eine CLI nur eine Summe (`total_tokens`), steht sie unaufgeteilt unter „neu“. Anzeige nach jedem Schritt und in der
+  Zusammenfassung z.B. „140k neu, 6,5 Mio. aus dem Cache, 40k Ausgabe“, `verbrauch.jsonl` mit
+  den drei Werten je Agent (ältere Einträge haben noch eine Summe).
 - `tools/orchestrate/kontingent.js`: Abo-Prüfung (`claude auth status`, `codex login status`,
   `agy usage`) und Restkontingent. Codex über `codex app-server` mit der Lese-Methode
   `account/rateLimits/read`, agy über `agy usage`, beides ohne Modellaufruf. Claude meldet sein

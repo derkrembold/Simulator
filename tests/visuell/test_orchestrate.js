@@ -14,7 +14,7 @@ const { lauf } = require('../../tools/orchestrate/kern.js');
 const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO, pruefeLeseRollen, starteProzess } = require('../../tools/orchestrate/agenten.js');
 const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
 const { fuehreBefehleAus, arbeitsstandText } = require('../../tools/orchestrate/befehle.js');
-const { umbrechen, vorschlaege, okAntwort, frageBlock, rueckfrageBlock, frageDialog, terminalSitzung } = require('../../tools/orchestrate/anzeige.js');
+const { umbrechen, vorschlaege, okAntwort, frageBlock, rueckfrageBlock, frageDialog, terminalSitzung, tokenText } = require('../../tools/orchestrate/anzeige.js');
 const { PassThrough } = require('stream');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
@@ -106,7 +106,7 @@ function attrappe(verhalten, extra = {}) {
     async fuehreAus(agent, art, auftrag, sitzung) {
       protokoll.push({ agent, art, auftrag, sitzung });
       const e = (verhalten[agent] ?? (() => ({})))(art, auftrag, t) ?? {};
-      return { code: 0, tokens: 1000, sitzung: `${agent}-sitzung`, ...e };
+      return { code: 0, tokens: { neu: 1000, cache: 5000, ausgabe: 100 }, sitzung: `${agent}-sitzung`, ...e };
     },
     ...extra
   };
@@ -150,7 +150,7 @@ async function main() {
       { type: 'result', result: 'fertig', usage: { input_tokens: 2, cache_creation_input_tokens: 4136, cache_read_input_tokens: 3943, output_tokens: 4 } }
     ].map((o) => JSON.stringify(o)).join('\n');
     const e = werteAus('claude', stream);
-    erwarte(e.sitzung === 'abc' && e.tokens === 8085 && e.letzteNachricht === 'fertig', JSON.stringify(e));
+    erwarte(e.sitzung === 'abc' && JSON.stringify(e.tokens) === JSON.stringify({ neu: 4138, cache: 3943, ausgabe: 4 }) && e.letzteNachricht === 'fertig', JSON.stringify(e));
     erwarte(e.kontingent.fuenfStundenFrei === 94 && e.kontingent.wocheFrei === 81 && !e.ausserhalbAbo, JSON.stringify(e.kontingent));
     const ueber = werteAus('claude', JSON.stringify({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, unifiedWindows: {} } }));
     erwarte(ueber.ausserhalbAbo, 'Nutzung außerhalb des Abos nicht erkannt');
@@ -163,8 +163,35 @@ async function main() {
       { type: 'turn.completed', usage: { input_tokens: 1000, cached_input_tokens: 800, output_tokens: 50 } }
     ].map((o) => JSON.stringify(o)).join('\n');
     const e = werteAus('codex', stream);
-    erwarte(e.sitzung === 't1' && e.tokens === 1050, JSON.stringify(e));
+    erwarte(e.sitzung === 't1' && JSON.stringify(e.tokens) === JSON.stringify({ neu: 200, cache: 800, ausgabe: 50 }), JSON.stringify(e));
     erwarte(e.kontingent.fuenfStundenFrei === 98 && e.kontingent.wocheFrei === 75, JSON.stringify(e.kontingent));
+  });
+
+  await pruefe('sim-gxt: Tokens getrennt nach neu, Cache und Ausgabe, Felder wie in echten Logs', () => {
+    const zeile = (o) => JSON.stringify(o);
+    // Werte aus den Logs des Laufs an sim-2ax (2026-12-26).
+    const claude = werteAus('claude', zeile({ type: 'result', result: 'x', usage: { input_tokens: 18, cache_creation_input_tokens: 6824, cache_read_input_tokens: 1952798, output_tokens: 4066, output_tokens_details: { thinking_tokens: 331 } } }));
+    erwarte(JSON.stringify(claude.tokens) === JSON.stringify({ neu: 6842, cache: 1952798, ausgabe: 4066 }), JSON.stringify(claude.tokens));
+    // Codex: Cache steckt in input_tokens; total_token_usage zählt auf, der letzte Stand gilt.
+    const codex = werteAus('codex', [
+      zeile({ type: 'event', payload: { total_token_usage: { input_tokens: 20000, cached_input_tokens: 5000, output_tokens: 100 } } }),
+      zeile({ type: 'turn.completed', usage: { input_tokens: 41287, cached_input_tokens: 11392, cache_write_input_tokens: 0, output_tokens: 274, reasoning_output_tokens: 0 } })
+    ].join('\n'));
+    erwarte(JSON.stringify(codex.tokens) === JSON.stringify({ neu: 29895, cache: 11392, ausgabe: 274 }), JSON.stringify(codex.tokens));
+    // agy: input_tokens ohne Cache (total = input + output), Cache größer als die Eingabe möglich.
+    const agy = werteAus('agy', zeile({ event: 'result', result: { status: 'SUCCESS', response: 'r', usage: { input_tokens: 39074, output_tokens: 3460, thinking_tokens: 2923, cache_read_tokens: 81563, total_tokens: 42534 } } }));
+    erwarte(JSON.stringify(agy.tokens) === JSON.stringify({ neu: 39074, cache: 81563, ausgabe: 3460 }), JSON.stringify(agy.tokens));
+    erwarte(JSON.stringify(werteAus('claude', '').tokens) === JSON.stringify({ neu: 0, cache: 0, ausgabe: 0 }), 'ohne usage nicht null');
+    // Codex-Review (sim-gxt): camelCase und reine Summen gehen nicht verloren.
+    const camel = werteAus('codex', zeile({ type: 'turn.completed', usage: { inputTokens: 1000, cachedInputTokens: 800, outputTokens: 50 } }));
+    erwarte(JSON.stringify(camel.tokens) === JSON.stringify({ neu: 200, cache: 800, ausgabe: 50 }), `camelCase: ${JSON.stringify(camel.tokens)}`);
+    for (const usage of [{ total_tokens: 15 }, { totalTokens: 15 }]) {
+      const nur = werteAus('agy', zeile({ event: 'result', result: { status: 'SUCCESS', response: 'r', usage } }));
+      erwarte(JSON.stringify(nur.tokens) === JSON.stringify({ neu: 15, cache: 0, ausgabe: 0 }), `nur Summe ${JSON.stringify(usage)}: ${JSON.stringify(nur.tokens)}`);
+    }
+    // Anzeige
+    erwarte(tokenText({ neu: 140123, cache: 6470000, ausgabe: 40210 }) === '140k neu, 6,5 Mio. aus dem Cache, 40k Ausgabe', tokenText({ neu: 140123, cache: 6470000, ausgabe: 40210 }));
+    erwarte(tokenText({ neu: 512, cache: 0, ausgabe: 4 }) === '512 neu, 0 aus dem Cache, 4 Ausgabe', tokenText({ neu: 512, cache: 0, ausgabe: 4 }));
   });
 
   await pruefe('Auswertung agy usage: Prozent frei der Gemini-Modelle', () => {
@@ -181,7 +208,7 @@ async function main() {
     erwarte(!ticket.labels.has('review'), 'Label review bleibt stehen');
     erwarte(protokoll[1].sitzung === null, 'Codex setzt eine Sitzung fort');
     erwarte(protokoll[2].sitzung === 'claude-sitzung', 'Bewertung setzt die Sitzung des Umsetzers nicht fort');
-    erwarte(r.verbrauch.claude.schritte === 2 && r.verbrauch.codex.tokens === 1000, JSON.stringify(r.verbrauch));
+    erwarte(r.verbrauch.claude.schritte === 2 && JSON.stringify(r.verbrauch.claude.tokens) === JSON.stringify({ neu: 2000, cache: 10000, ausgabe: 200 }) && r.verbrauch.codex.tokens.neu === 1000, JSON.stringify(r.verbrauch));
   });
 
   await pruefe('sim-gdo: nach 3 Reviews Rückfrage, Nein beendet den Lauf', async () => {
@@ -989,7 +1016,7 @@ async function main() {
       { event: 'result', result: { conversation_id: 'c1', status: 'SUCCESS', response: 'Review-Text', usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 } } }
     ].map((o) => JSON.stringify(o)).join('\n');
     const e = werteAus('agy', gut);
-    erwarte(e.sitzung === 'c1' && e.letzteNachricht === 'Review-Text' && e.tokens === 15 && !e.hinweis, JSON.stringify(e));
+    erwarte(e.sitzung === 'c1' && e.letzteNachricht === 'Review-Text' && JSON.stringify(e.tokens) === JSON.stringify({ neu: 10, cache: 0, ausgabe: 5 }) && !e.hinweis, JSON.stringify(e));
     const abgelehnt = JSON.stringify({ event: 'result', result: { conversation_id: 'c2', status: 'SUCCESS', response: '', denied_actions: [{ action: 'command', display_name: 'Bash' }] } });
     erwarte(/abgelehnt: Bash/.test(werteAus('agy', abgelehnt).hinweis ?? ''), 'Ablehnung nicht gemeldet');
   });

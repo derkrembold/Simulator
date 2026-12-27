@@ -166,6 +166,17 @@ async function frageDialog(frage, { lies, schreibe, mensch, breite, farbe }) {
   }
 }
 
+// Tokens lesbar: "140k neu, 6,5 Mio. aus dem Cache, 40k Ausgabe".
+function zahlKurz(n) {
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace('.', ',')} Mio.`;
+  if (n >= 1000) return `${Math.round(n / 1000)}k`;
+  return String(n);
+}
+
+function tokenText(t) {
+  return `${zahlKurz(t?.neu ?? 0)} neu, ${zahlKurz(t?.cache ?? 0)} aus dem Cache, ${zahlKurz(t?.ausgabe ?? 0)} Ausgabe`;
+}
+
 // Eine Eingabe-Sitzung: fn bekommt lies(prompt), das eine Zeile liefert, oder
 // null ohne Terminal bzw. wenn die Eingabe endet (Ctrl+D). Zeilen kommen in
 // eine Warteschlange, damit beim Einfügen mehrerer Zeilen keine verloren geht.
@@ -221,4 +232,4 @@ async function terminalSitzung(fn, { eingabe, ausgabe, istTerminal, terminal, ru
   }
 }
 
-module.exports = { terminalSitzung, umbrechen, vorschlaege, okAntwort, frageBlock, rueckfrageBlock, frageDialog, wannText };
+module.exports = { tokenText, zahlKurz, terminalSitzung, umbrechen, vorschlaege, okAntwort, frageBlock, rueckfrageBlock, frageDialog, wannText };

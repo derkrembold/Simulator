@@ -196,9 +196,11 @@ async function lauf(optionen, io) {
     }
     schritte += 1;
     const e = await io.fuehreAus(agentName, art, auftrag, sitzung);
-    verbrauch[agentName] = verbrauch[agentName] ?? { schritte: 0, tokens: 0 };
-    verbrauch[agentName].schritte += 1;
-    verbrauch[agentName].tokens += e.tokens ?? 0;
+    // Tokens getrennt aufsummieren (neu, aus dem Cache, Ausgabe), siehe
+    // tokenTeile() in agenten.js.
+    const v = verbrauch[agentName] = verbrauch[agentName] ?? { schritte: 0, tokens: { neu: 0, cache: 0, ausgabe: 0 } };
+    v.schritte += 1;
+    for (const teil of ['neu', 'cache', 'ausgabe']) v.tokens[teil] += Number(e.tokens?.[teil]) || 0;
     if (e.ausserhalbAbo) return { stopp: `${agentName} verbraucht außerhalb des Abos` };
     if (e.verstoss) return { stopp: `Verstoß durch ${agentName}: ${e.verstoss}. Bitte prüfen, bevor es weitergeht` };
     if (e.abgebrochen) return { stopp: 'Schritt abgebrochen (Ctrl+C)' };

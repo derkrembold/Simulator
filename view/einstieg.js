@@ -80,7 +80,17 @@ function hausGeometrie(gebaeude) {
   return { maxEtage, hatKeller, breite, links, rechts, dachTraufeY };
 }
 
-function zeichneFenster(svg, x, y, w, h, mitSprosse = false) {
+function zeichneFenster(svg, x, y, w, h, mitSprosse = false, mitLaeden = false) {
+  if (mitLaeden) {
+    // Grüne Klappläden links und rechts neben dem Fenster
+    const ladenW = 4.2;
+    for (const lx of [x - ladenW - 1, x + w + 1]) {
+      svg.appendChild(svgEl('rect', {
+        x: lx, y: y + 0.5, width: ladenW, height: h - 1, rx: 0.5,
+        fill: 'rgba(22, 101, 52, 0.52)', stroke: '#14532d', 'stroke-width': 0.7
+      }));
+    }
+  }
   // Halbtransparentes Fenster mit Rahmen, Fensterbank und leichtem Glasreflex
   svg.appendChild(svgEl('rect', {
     x, y, width: w, height: h, rx: 1,
@@ -210,19 +220,281 @@ function zeichneFachwerkhaus(svg, gebaeude, geo) {
     fill: 'none', stroke: '#475569', 'stroke-width': 4.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
   }));
 
-  // Haustür im EG links + Sprossenfenster (einheitliche Sturzhöhe oben+14 = BODEN_Y-44)
+  // Haustür im EG links + Sprossenfenster mit grünen Klappläden
   svg.appendChild(svgEl('rect', {
-    x: links + 34, y: BODEN_Y - 44, width: 18, height: 40, rx: 1,
+    x: links + 31, y: BODEN_Y - 44, width: 17, height: 40, rx: 1,
     fill: 'rgba(120, 72, 36, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('rect', {
-    x: links + 38, y: BODEN_Y - 39, width: 10, height: 13, rx: 0.5,
+    x: links + 34.5, y: BODEN_Y - 39, width: 10, height: 13, rx: 0.5,
     fill: 'rgba(203, 213, 225, 0.45)', stroke: '#64748b', 'stroke-width': 0.8
   }));
   for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
     const { oben } = etagenY(etage);
-    const fensterX = etage === 0 ? [links + 55] : [links + 35, links + 55];
-    for (const fx of fensterX) zeichneFenster(svg, fx, oben + 14, 16, 21, true);
+    const fensterX = etage === 0 ? [links + 55] : [links + 31, links + 55];
+    for (const fx of fensterX) zeichneFenster(svg, fx, oben + 14, 14, 21, true, true);
+  }
+}
+
+function zeichneFachwerkTrauf(svg, gebaeude, geo) {
+  const { links, rechts, breite, dachTraufeY, maxEtage } = geo;
+  const firstY = dachTraufeY - 44;
+
+  zeichneSchornstein(svg, rechts - 62, firstY, firstY, 16);
+
+  // EG: grauer Putz, OG: warmer Kalkputz mit Fachwerk
+  const egOben = BODEN_Y - ETAGEN_HOEHE;
+  svg.appendChild(svgEl('rect', {
+    x: links, y: egOben, width: breite, height: BODEN_Y - egOben,
+    fill: 'rgba(226, 232, 240, 0.54)', stroke: '#57534e', 'stroke-width': 2
+  }));
+  if (maxEtage >= 1) {
+    svg.appendChild(svgEl('rect', {
+      x: links, y: dachTraufeY, width: breite, height: egOben - dachTraufeY,
+      fill: 'rgba(250, 247, 240, 0.58)', stroke: '#57534e', 'stroke-width': 2
+    }));
+    const holz = 'rgba(120, 72, 36, 0.48)';
+    const balken = (x, y, w, h) => svg.appendChild(svgEl('rect', {
+      x, y, width: w, height: h, fill: holz
+    }));
+    balken(links, dachTraufeY, breite, 4);
+    balken(links, egOben - 3.5, breite, 3.5);
+    for (const sx of [links, links + 52, links + 96, rechts - 4.5]) {
+      balken(sx, dachTraufeY, 4.5, egOben - dachTraufeY);
+    }
+    balken(links + 4, egOben - 14, 92, 3);
+  }
+
+  // Traufständiges Satteldach mit Zwerchhaus-Giebel links-mittig
+  svg.appendChild(svgEl('polygon', {
+    points: `${links - 8},${dachTraufeY} ${links + 18},${firstY} ${rechts - 18},${firstY} ${rechts + 8},${dachTraufeY}`,
+    fill: 'rgba(180, 83, 9, 0.27)', stroke: '#475569', 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  // Zwerchhaus (Giebelaufsatz über dem linken Bereich)
+  const zwLinks = links + 26;
+  const zwBreite = 64;
+  const zwSpitzeY = firstY - 10;
+  svg.appendChild(svgEl('polygon', {
+    points: `${zwLinks},${dachTraufeY} ${zwLinks},${firstY + 8} ${zwLinks + zwBreite / 2},${zwSpitzeY} ${zwLinks + zwBreite},${firstY + 8} ${zwLinks + zwBreite},${dachTraufeY}`,
+    fill: 'rgba(241, 245, 249, 0.72)', stroke: '#475569', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+  }));
+  zeichneFenster(svg, zwLinks + 14, firstY + 13, 14, 19, true);
+  zeichneFenster(svg, zwLinks + 36, firstY + 13, 14, 19, true);
+
+  // Überdachte Eingangstür im EG links + Fenster im EG/OG
+  svg.appendChild(svgEl('rect', {
+    x: links + 32, y: BODEN_Y - 40, width: 18, height: 40, rx: 1,
+    fill: 'rgba(120, 72, 36, 0.30)', stroke: '#64748b', 'stroke-width': 1.2
+  }));
+  svg.appendChild(svgEl('polygon', {
+    points: `${links + 28},${BODEN_Y - 40} ${links + 41},${BODEN_Y - 49} ${links + 54},${BODEN_Y - 40}`,
+    fill: 'rgba(180, 83, 9, 0.32)', stroke: '#475569', 'stroke-width': 1.2
+  }));
+  for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
+    const { oben } = etagenY(etage);
+    const fensterX = etage === 0 ? [links + 62] : [links + 32, links + 62];
+    for (const fx of fensterX) zeichneFenster(svg, fx, oben + 14, 16, 20, false);
+  }
+}
+
+function zeichnePutzhaus(svg, gebaeude, geo) {
+  const { links, rechts, breite, dachTraufeY } = geo;
+  const firstY = dachTraufeY - 52;
+
+  zeichneSchornstein(svg, rechts - 64, firstY, firstY, 16);
+
+  // Weißes Putzhaus mit dezentem Sockel
+  svg.appendChild(svgEl('rect', {
+    x: links, y: dachTraufeY, width: breite, height: BODEN_Y - dachTraufeY,
+    fill: 'rgba(255, 255, 255, 0.62)', stroke: '#475569', 'stroke-width': 2
+  }));
+  svg.appendChild(svgEl('rect', {
+    x: links + 1, y: BODEN_Y - 6, width: breite - 2, height: 6,
+    fill: 'rgba(148, 163, 184, 0.28)'
+  }));
+
+  // Hohes rotes Ziegeldach (traufständig) mit Dachflächenfenstern
+  svg.appendChild(svgEl('polygon', {
+    points: `${links - 8},${dachTraufeY} ${links + 14},${firstY} ${rechts - 14},${firstY} ${rechts + 8},${dachTraufeY}`,
+    fill: 'rgba(180, 83, 9, 0.28)', stroke: '#475569', 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  for (const dx of [links + 68, links + 116]) {
+    svg.appendChild(svgEl('rect', {
+      x: dx, y: firstY + 18, width: 16, height: 18, rx: 1,
+      fill: 'rgba(226, 232, 240, 0.52)', stroke: '#475569', 'stroke-width': 1.2
+    }));
+  }
+
+  // Eingangstür mit kleinem Rundbogen-Vordach + Sprossenfenster
+  svg.appendChild(svgEl('rect', {
+    x: links + 34, y: BODEN_Y - 42, width: 19, height: 42, rx: 1,
+    fill: 'rgba(100, 116, 139, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
+  }));
+  svg.appendChild(svgEl('path', {
+    d: `M ${links + 31} ${BODEN_Y - 44} Q ${links + 43.5} ${BODEN_Y - 52} ${links + 56} ${BODEN_Y - 44}`,
+    fill: 'none', stroke: '#475569', 'stroke-width': 2, opacity: 0.75
+  }));
+  for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
+    const { oben } = etagenY(etage);
+    const fensterX = etage === 0 ? [links + 64] : [links + 35, links + 64];
+    for (const fx of fensterX) zeichneFenster(svg, fx, oben + 14, 17, 22, true);
+  }
+}
+
+function zeichneGelbesWohnhaus(svg, gebaeude, geo) {
+  const { links, rechts, breite, dachTraufeY } = geo;
+  const firstY = dachTraufeY - 42;
+
+  zeichneSchornstein(svg, rechts - 68, firstY, firstY, 16);
+
+  // Warmgelbe Putzfassade mit Grausockel
+  svg.appendChild(svgEl('rect', {
+    x: links, y: dachTraufeY, width: breite, height: BODEN_Y - dachTraufeY,
+    fill: 'rgba(254, 243, 199, 0.62)', stroke: '#57534e', 'stroke-width': 2
+  }));
+  svg.appendChild(svgEl('rect', {
+    x: links + 1, y: BODEN_Y - 7, width: breite - 2, height: 7,
+    fill: 'rgba(100, 116, 139, 0.30)'
+  }));
+
+  // Rotes Satteldach mit Mittel-Zwerchhaus
+  svg.appendChild(svgEl('polygon', {
+    points: `${links - 8},${dachTraufeY} ${links + 18},${firstY} ${rechts - 18},${firstY} ${rechts + 8},${dachTraufeY}`,
+    fill: 'rgba(180, 83, 9, 0.28)', stroke: '#475569', 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  const zwMitte = (links + rechts) / 2 - 14;
+  const zwBreite = 62;
+  svg.appendChild(svgEl('polygon', {
+    points: `${zwMitte - zwBreite / 2},${dachTraufeY} ${zwMitte - zwBreite / 2},${firstY + 6} ${zwMitte},${firstY - 12} ${zwMitte + zwBreite / 2},${firstY + 6} ${zwMitte + zwBreite / 2},${dachTraufeY}`,
+    fill: 'rgba(254, 243, 199, 0.72)', stroke: '#57534e', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+  }));
+  zeichneFenster(svg, zwMitte - 18, firstY + 11, 14, 20, true);
+  zeichneFenster(svg, zwMitte + 4, firstY + 11, 14, 20, true);
+
+  // Freitreppe & Eingangstür im EG links-mittig
+  svg.appendChild(svgEl('rect', {
+    x: links + 40, y: BODEN_Y - 45, width: 20, height: 37, rx: 1,
+    fill: 'rgba(120, 72, 36, 0.30)', stroke: '#57534e', 'stroke-width': 1.2
+  }));
+  for (let s = 0; s < 3; s++) {
+    svg.appendChild(svgEl('rect', {
+      x: links + 38 - s * 2, y: BODEN_Y - 8 + s * 2.6, width: 24 + s * 4, height: 2.6,
+      fill: 'rgba(148, 163, 184, 0.55)', stroke: '#475569', 'stroke-width': 0.6
+    }));
+  }
+
+  for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
+    const { oben } = etagenY(etage);
+    const fensterX = etage === 0 ? [links + 74] : [links + 38, links + 74];
+    for (const fx of fensterX) zeichneFenster(svg, fx, oben + 13, 17, 23, true);
+  }
+}
+
+function zeichneModernesWohnhaus(svg, gebaeude, geo) {
+  const { links, rechts, breite, dachTraufeY } = geo;
+  const firstY = dachTraufeY - 42;
+
+  // Moderne weiße Putzfassade
+  svg.appendChild(svgEl('rect', {
+    x: links, y: dachTraufeY, width: breite, height: BODEN_Y - dachTraufeY,
+    fill: 'rgba(255, 255, 255, 0.66)', stroke: '#475569', 'stroke-width': 2
+  }));
+
+  // Anthrazit-Satteldach mit PV-Anlage
+  svg.appendChild(svgEl('polygon', {
+    points: `${links - 8},${dachTraufeY} ${links + 20},${firstY} ${rechts - 20},${firstY} ${rechts + 8},${dachTraufeY}`,
+    fill: 'rgba(30, 41, 59, 0.34)', stroke: '#334155', 'stroke-width': 2, 'stroke-linejoin': 'round'
+  }));
+  // PV-Modulfeld auf dem Dach
+  const pvX = links + 34;
+  const pvY = firstY + 7;
+  const pvW = 92;
+  const pvH = 28;
+  svg.appendChild(svgEl('rect', {
+    x: pvX, y: pvY, width: pvW, height: pvH, rx: 1.5,
+    fill: 'rgba(30, 58, 138, 0.52)', stroke: '#1e3a8a', 'stroke-width': 1.2
+  }));
+  for (let px = pvX + 23; px < pvX + pvW; px += 23) {
+    svg.appendChild(svgEl('line', {
+      x1: px, y1: pvY, x2: px, y2: pvY + pvH,
+      stroke: '#93c5fd', 'stroke-width': 0.8, opacity: 0.55
+    }));
+  }
+  svg.appendChild(svgEl('line', {
+    x1: pvX, y1: pvY + pvH / 2, x2: pvX + pvW, y2: pvY + pvH / 2,
+    stroke: '#93c5fd', 'stroke-width': 0.8, opacity: 0.55
+  }));
+
+  // Wärmepumpen-Außengerät links am Haus (am Boden)
+  const wpX = links + 32;
+  const wpY = BODEN_Y - 22;
+  svg.appendChild(svgEl('rect', {
+    x: wpX, y: wpY, width: 22, height: 22, rx: 1.5,
+    fill: 'rgba(241, 245, 249, 0.85)', stroke: '#475569', 'stroke-width': 1.2
+  }));
+  svg.appendChild(svgEl('circle', {
+    cx: wpX + 11, cy: wpY + 11, r: 6.5,
+    fill: 'rgba(148, 163, 184, 0.35)', stroke: '#475569', 'stroke-width': 1
+  }));
+
+  // Breite moderne Fenster + graue Balkonbrüstung im OG links
+  for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
+    const { oben } = etagenY(etage);
+    const fensterX = etage === 0 ? [links + 68] : [links + 36, links + 74];
+    for (const fx of fensterX) zeichneFenster(svg, fx, oben + 13, 24, 22, false);
+    if (etage === 1) {
+      svg.appendChild(svgEl('rect', {
+        x: links + 32, y: oben + 29, width: 70, height: 11, rx: 1,
+        fill: 'rgba(100, 116, 139, 0.42)', stroke: '#475569', 'stroke-width': 1
+      }));
+    }
+  }
+}
+
+function zeichneModernesGewerbe(svg, gebaeude, geo) {
+  const { links, rechts, breite, dachTraufeY } = geo;
+
+  // Weiß-graue Büro-/Gewerbefassade mit Flachdach-Attika
+  svg.appendChild(svgEl('rect', {
+    x: links, y: dachTraufeY, width: breite, height: BODEN_Y - dachTraufeY,
+    fill: 'rgba(248, 250, 252, 0.62)', stroke: '#475569', 'stroke-width': 2
+  }));
+  svg.appendChild(svgEl('rect', {
+    x: links - 4, y: dachTraufeY - 8, width: breite + 8, height: 8, rx: 1,
+    fill: 'rgba(51, 65, 85, 0.42)', stroke: '#334155', 'stroke-width': 1.5
+  }));
+
+  // Dunkle Fensterbänder im OG (links bis Mitte, damit rechts Platz für UV bleibt)
+  if (geo.maxEtage >= 1) {
+    const { oben } = etagenY(1);
+    svg.appendChild(svgEl('rect', {
+      x: links + 30, y: oben + 13, width: 118, height: 22, rx: 1,
+      fill: 'rgba(30, 41, 59, 0.36)', stroke: '#334155', 'stroke-width': 1.2
+    }));
+    for (const sx of [links + 60, links + 90, links + 120]) {
+      svg.appendChild(svgEl('line', {
+        x1: sx, y1: oben + 13, x2: sx, y2: oben + 35,
+        stroke: '#334155', 'stroke-width': 1
+      }));
+    }
+  }
+
+  // EG: Glaseingang + zwei Rolltore links/mittig
+  svg.appendChild(svgEl('rect', {
+    x: links + 30, y: BODEN_Y - 40, width: 26, height: 40, rx: 1,
+    fill: 'rgba(148, 163, 184, 0.30)', stroke: '#475569', 'stroke-width': 1.2
+  }));
+  for (const tx of [links + 62, links + 94]) {
+    svg.appendChild(svgEl('rect', {
+      x: tx, y: BODEN_Y - 38, width: 26, height: 38, rx: 1,
+      fill: 'rgba(100, 116, 139, 0.34)', stroke: '#475569', 'stroke-width': 1.2
+    }));
+    for (let r = 1; r <= 3; r++) {
+      svg.appendChild(svgEl('line', {
+        x1: tx + 1, y1: BODEN_Y - 38 + r * 9, x2: tx + 25, y2: BODEN_Y - 38 + r * 9,
+        stroke: '#475569', 'stroke-width': 0.8, opacity: 0.65
+      }));
+    }
   }
 }
 
@@ -387,9 +659,20 @@ function zeichneFassade(svg, gebaeude, geo) {
     zeichneFenster(svg, links + 30, BODEN_Y + 12, 22, 12, false);
   }
 
-  if (gebaeude.typ === 'efh') {
+  const stil = gebaeude.stil || gebaeude.typ;
+  if (stil === 'fachwerk-trauf') {
+    zeichneFachwerkTrauf(svg, gebaeude, geo);
+  } else if (stil === 'putzhaus-weiss') {
+    zeichnePutzhaus(svg, gebaeude, geo);
+  } else if (stil === 'wohnhaus-gelb') {
+    zeichneGelbesWohnhaus(svg, gebaeude, geo);
+  } else if (stil === 'wohnhaus-modern') {
+    zeichneModernesWohnhaus(svg, gebaeude, geo);
+  } else if (stil === 'gewerbe-modern') {
+    zeichneModernesGewerbe(svg, gebaeude, geo);
+  } else if (stil === 'efh' || stil === 'fachwerk-giebel') {
     zeichneFachwerkhaus(svg, gebaeude, geo);
-  } else if (gebaeude.typ === 'zfh') {
+  } else if (stil === 'zfh') {
     zeichneZweifamilienhaus(svg, gebaeude, geo);
   } else {
     zeichneGewerbehalle(svg, gebaeude, geo);
@@ -451,6 +734,7 @@ function zeichneVerteilerKasten(svg, verteiler, x, mitteY, callbacks) {
   const kx = x - kastenW / 2;
   const ky = mitteY - kastenH / 2;
 
+  const anlage = verteiler.anlagen[0];
   const gruppe = svgEl('g', {
     class: 'verteiler-kasten',
     role: 'button',
@@ -458,7 +742,7 @@ function zeichneVerteilerKasten(svg, verteiler, x, mitteY, callbacks) {
     'data-verteiler': verteiler.id,
     'data-etage': String(verteiler.etage),
     'data-verteiler-art': verteiler.art,
-    'aria-label': `${verteiler.label} (${verteiler.anlagen.length} ${verteiler.anlagen.length === 1 ? 'Anlage' : 'Anlagen'})`
+    'aria-label': `${verteiler.label}: ${anlage.titel} (${anlage.art === 'demo' ? 'Demo' : 'Testcase'})`
   });
 
   // Durchsichtige Klickfläche über Kasten und Beschriftung, damit auch
@@ -697,22 +981,15 @@ export const EinstiegView = {
 
     const zeigeTooltip = (gebaeude, verteiler, ankerEl) => {
       if (!hatHover() || !popover.hidden) return;
+      const a = verteiler.anlagen[0];
       tooltip.replaceChildren();
       tooltip.appendChild(htmlEl('div', { class: 'tooltip-titel' }, `${gebaeude.name} · ${verteiler.label}`));
-      if (verteiler.anlagen.length === 1) {
-        const a = verteiler.anlagen[0];
-        const zeile = htmlEl('div', { class: 'tooltip-info' },
-          `${a.titel} (${a.art === 'demo' ? 'Demo' : 'Testcase'})`);
-        tooltip.appendChild(zeile);
-        if (a.beschreibung) {
-          tooltip.appendChild(htmlEl('div', { class: 'tooltip-beschreibung' }, a.beschreibung));
-        }
-        tooltip.appendChild(htmlEl('div', { class: 'tooltip-hinweis' }, 'Klicken zum Starten'));
-      } else {
-        tooltip.appendChild(htmlEl('div', { class: 'tooltip-info' },
-          `${verteiler.anlagen.length} Anlagen hinterlegt`));
-        tooltip.appendChild(htmlEl('div', { class: 'tooltip-hinweis' }, 'Klicken zum Auswählen'));
+      tooltip.appendChild(htmlEl('div', { class: 'tooltip-info' },
+        `${a.titel} (${a.art === 'demo' ? 'Demo' : 'Testcase'})`));
+      if (a.beschreibung) {
+        tooltip.appendChild(htmlEl('div', { class: 'tooltip-beschreibung' }, a.beschreibung));
       }
+      tooltip.appendChild(htmlEl('div', { class: 'tooltip-hinweis' }, 'Klicken zum Starten'));
       tooltip.hidden = false;
       positioniereSchwebend(tooltip, ankerEl);
     };
@@ -775,7 +1052,7 @@ export const EinstiegView = {
 
     const callbacks = {
       onKlick: (gebaeude, verteiler, ankerEl) => {
-        if (verteiler.anlagen.length === 1 && hatHover()) {
+        if (hatHover()) {
           window.location.assign(anlagenLink(verteiler.anlagen[0].pfad));
           return;
         }

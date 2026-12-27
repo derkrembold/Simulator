@@ -103,7 +103,7 @@ async function main() {
         erwarte(VERTEILER_ARTEN.includes(v.art), `${v.id}: unbekannte art ${v.art}`);
         erwarte(g.etagen.includes(v.etage), `${v.id}: etage ${v.etage} gibt es in ${g.id} nicht`);
         erwarte(typeof v.label === 'string' && v.label, `${v.id}: label fehlt`);
-        erwarte(Array.isArray(v.anlagen) && v.anlagen.length > 0, `${v.id}: keine Anlagen`);
+        erwarte(Array.isArray(v.anlagen) && v.anlagen.length === 1, `${v.id}: genau eine Anlage erwartet`);
       }
     }
   });
@@ -178,13 +178,11 @@ async function main() {
     });
   }
 
-  await pruefe('Einstieg: Popover-Link einer Anlage startet die Simulation per ?anlage=', async () => {
+  await pruefe('Einstieg: Direkter Klick auf Verteiler startet die Simulation per ?anlage=', async () => {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
-    await page.locator('#einstieg [data-verteiler="efh-eg"]').click();
-    await page.waitForSelector('#einstieg [data-verteiler-popover="efh-eg"]');
     const pfad = 'demos/demo_17/anlage.json';
-    await page.locator(`#einstieg [data-verteiler-popover="efh-eg"] a[data-anlage="${pfad}"]`).click();
+    await page.locator('#einstieg [data-verteiler="fachwerk-zwerchhaus-eg"]').click();
     await page.waitForSelector('#schaltkasten svg');
     erwarte(new URL(page.url()).searchParams.get('anlage') === pfad, `URL ${page.url()}`);
     erwarte(await page.locator('#einstieg').isHidden(), '#einstieg ist sichtbar');
@@ -203,7 +201,7 @@ async function main() {
     await page.close();
   });
 
-  await pruefe('Einstieg: Straßenansicht, Popover-Wechsel, Hover-Info und 1-Klick-Start', async () => {
+  await pruefe('Einstieg: Straßenansicht, Hover-Tooltip mit Anlagentitel und Tastatur-Start', async () => {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
     await page.waitForSelector('#einstieg .haus-svg');
@@ -214,45 +212,33 @@ async function main() {
     erwarte(verteiler === erwarteteVerteiler, `${verteiler} Verteiler, erwartet ${erwarteteVerteiler}`);
     erwarte(await page.locator('#einstieg [data-filter]').count() === 0, 'Filter-Buttons noch vorhanden');
 
-    // Popover über Hausgrenzen wechseln und Tastatur-Fokus (Enter -> Escape) prüfen
-    await page.locator('#einstieg [data-verteiler="efh-eg"]').click();
-    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-eg"]').isVisible(), 'efh-eg Popover fehlt');
-    await page.locator('#einstieg [data-verteiler="zfh-keller"]').click();
-    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-eg"]').count() === 0, 'efh-eg Popover bleibt offen');
-    erwarte(await page.locator('#einstieg [data-verteiler-popover="zfh-keller"]').isVisible(), 'zfh-keller Popover fehlt');
-    await page.keyboard.press('Escape');
-    erwarte(await page.locator('#einstieg [data-verteiler-popover]').count() === 0, 'Popover schließt mit Escape nicht');
-    const fokusNachEscape = await page.evaluate(() => document.activeElement?.getAttribute('data-verteiler'));
-    erwarte(fokusNachEscape === 'zfh-keller', `Fokus nach Escape auf ${fokusNachEscape}, erwartet zfh-keller`);
+    // Hover-Tooltip zeigt Anlagentitel
+    await page.locator('#einstieg [data-verteiler="altbau-fachwerk-keller"]').hover();
+    const tooltip = page.locator('#einstieg .verteiler-tooltip');
+    erwarte(await tooltip.isVisible(), 'Hover-Tooltip fehlt');
+    const tooltipText = await tooltip.textContent();
+    erwarte(tooltipText && tooltipText.includes('Fehlverdrahtung'), `Tooltip-Text ohne Anlagentitel: ${tooltipText}`);
 
-    await page.locator('#einstieg [data-verteiler="efh-eg"]').focus();
+    // Tastatur-Start mit Enter auf fokussiertem Verteiler
+    await page.locator('#einstieg [data-verteiler="altbau-fachwerk-eg"]').focus();
     await page.keyboard.press('Enter');
-    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-eg"]').isVisible(), 'Enter öffnet Popover nicht');
-    const fokusImPopover = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-verteiler-popover="efh-eg"]')));
-    erwarte(fokusImPopover, 'Fokus nach Enter nicht im Popover');
-    await page.keyboard.press('Escape');
-
-    // Hover-Tooltip + 1-Klick-Start bei Einzelanlage
-    await page.locator('#einstieg [data-verteiler="efh-keller"]').hover();
-    erwarte(await page.locator('#einstieg .verteiler-tooltip').isVisible(), 'Hover-Tooltip fehlt');
-    await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
     await page.waitForSelector('#schaltkasten svg');
-    erwarte(new URL(page.url()).searchParams.get('anlage') === 'demos/demo_10/anlage.json', `URL ${page.url()}`);
+    erwarte(new URL(page.url()).searchParams.get('anlage') === 'demos/demo_19/anlage.json', `URL ${page.url()}`);
     await page.close();
   });
 
-  await pruefe('Einstieg: Touch-Gerät ohne Hover öffnet auch bei 1 Anlage das Info-Popover und schließt bei Resize', async () => {
+  await pruefe('Einstieg: Touch-Gerät ohne Hover öffnet Info-Popover und schließt bei Resize', async () => {
     const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
-    await page.waitForSelector('#einstieg [data-verteiler="efh-keller"]');
-    await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
-    erwarte(await page.locator('#einstieg [data-verteiler-popover="efh-keller"]').isVisible(), 'Touch-Popover bei 1 Anlage fehlt');
+    await page.waitForSelector('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]');
+    await page.locator('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]').click();
+    erwarte(await page.locator('#einstieg [data-verteiler-popover="fachwerk-zwerchhaus-keller"]').isVisible(), 'Touch-Popover bei 1 Anlage fehlt');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator('#einstieg [data-verteiler-popover]').waitFor({ state: 'detached' });
     erwarte(await page.locator('#einstieg .verteiler-popover-backdrop').isHidden(), 'Backdrop nach Resize noch sichtbar');
-    await page.locator('#einstieg [data-verteiler="efh-keller"]').click();
-    await page.locator('#einstieg [data-verteiler-popover="efh-keller"] a[data-anlage="demos/demo_10/anlage.json"]').click();
+    await page.locator('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]').click();
+    await page.locator('#einstieg [data-verteiler-popover="fachwerk-zwerchhaus-keller"] a[data-anlage="demos/demo_10/anlage.json"]').click();
     await page.waitForSelector('#schaltkasten svg');
     await context.close();
   });

@@ -1,13 +1,50 @@
 {
   "gebaeude": [
     {
-      "id": "efh",
-      "name": "Einfamilienhaus",
+      "id": "altbau-fachwerk",
+      "name": "Fachwerkhaus",
       "typ": "efh",
+      "stil": "fachwerk-giebel",
       "etagen": [-1, 0, 1],
       "verteiler": [
         {
-          "id": "efh-keller",
+          "id": "altbau-fachwerk-keller",
+          "art": "uv",
+          "etage": -1,
+          "label": "UV Keller",
+          "anlagen": [
+            { "pfad": "demos/demo_22/anlage.json", "titel": "Fehlverdrahtung", "art": "demo" }
+          ]
+        },
+        {
+          "id": "altbau-fachwerk-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Erdgeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_19/anlage.json", "titel": "Hutschienen und PE", "art": "demo" }
+          ]
+        },
+        {
+          "id": "altbau-fachwerk-og",
+          "art": "uv",
+          "etage": 1,
+          "label": "UV Obergeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_23/anlage.json", "titel": "Kennzeichen teilweise fehlend", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fachwerk-zwerchhaus",
+      "name": "Altbau mit Zwerchhaus",
+      "typ": "efh",
+      "stil": "fachwerk-trauf",
+      "etagen": [-1, 0, 1],
+      "verteiler": [
+        {
+          "id": "fachwerk-zwerchhaus-keller",
           "art": "uv",
           "etage": -1,
           "label": "UV Keller",
@@ -16,44 +53,34 @@
           ]
         },
         {
-          "id": "efh-eg",
+          "id": "fachwerk-zwerchhaus-eg",
           "art": "uv",
           "etage": 0,
           "label": "UV Erdgeschoss",
           "anlagen": [
-            { "pfad": "demos/demo_17/anlage.json", "titel": "Küche", "art": "demo", "beschreibung": "Herdanschlussdose, Steckdosen, Licht, Essplatz" },
-            { "pfad": "tests/visuell/testcase_08/anlage.json", "titel": "Wohnung mit zwei RCD", "art": "testcase" }
+            { "pfad": "demos/demo_17/anlage.json", "titel": "Küche", "art": "demo", "beschreibung": "Herdanschlussdose, Steckdosen, Licht, Essplatz" }
           ]
         },
         {
-          "id": "efh-og",
+          "id": "fachwerk-zwerchhaus-og",
           "art": "uv",
           "etage": 1,
           "label": "UV Obergeschoss",
           "anlagen": [
-            { "pfad": "demos/demo_11/anlage.json", "titel": "RCD Typ A und B", "art": "demo" }
+            { "pfad": "tests/visuell/testcase_08/anlage.json", "titel": "Wohnung mit zwei RCD", "art": "testcase" }
           ]
         }
       ]
     },
     {
-      "id": "zfh",
-      "name": "Zweifamilienhaus",
-      "typ": "zfh",
-      "etagen": [-1, 0, 1],
+      "id": "putzhaus",
+      "name": "Putzhaus",
+      "typ": "efh",
+      "stil": "putzhaus-weiss",
+      "etagen": [0, 1],
       "verteiler": [
         {
-          "id": "zfh-keller",
-          "art": "uv",
-          "etage": -1,
-          "label": "UV Keller",
-          "anlagen": [
-            { "pfad": "demos/demo_19/anlage.json", "titel": "Hutschienen und PE", "art": "demo" },
-            { "pfad": "demos/demo_22/anlage.json", "titel": "Fehlverdrahtung", "art": "demo" }
-          ]
-        },
-        {
-          "id": "zfh-eg",
+          "id": "putzhaus-eg",
           "art": "uv",
           "etage": 0,
           "label": "UV Erdgeschoss",
@@ -62,13 +89,57 @@
           ]
         },
         {
-          "id": "zfh-og",
+          "id": "putzhaus-og",
           "art": "uv",
           "etage": 1,
           "label": "UV Obergeschoss",
           "anlagen": [
-            { "pfad": "demos/demo_13/anlage.json", "titel": "RCD Typ F und A", "art": "demo" },
+            { "pfad": "demos/demo_13/anlage.json", "titel": "RCD Typ F und A", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wohnhaus-klassisch",
+      "name": "Wohnhaus",
+      "typ": "zfh",
+      "stil": "wohnhaus-gelb",
+      "etagen": [0, 1],
+      "verteiler": [
+        {
+          "id": "wohnhaus-klassisch-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Erdgeschoss",
+          "anlagen": [
             { "pfad": "demos/demo_15/anlage.json", "titel": "AFDD", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wohnhaus-modern",
+      "name": "Modernes Wohnhaus",
+      "typ": "zfh",
+      "stil": "wohnhaus-modern",
+      "etagen": [0, 1],
+      "verteiler": [
+        {
+          "id": "wohnhaus-modern-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Erdgeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_11/anlage.json", "titel": "RCD Typ A und B", "art": "demo" }
+          ]
+        },
+        {
+          "id": "wohnhaus-modern-og",
+          "art": "uv",
+          "etage": 1,
+          "label": "UV Obergeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_21/anlage.json", "titel": "Vier RCBO", "art": "demo" }
           ]
         }
       ]
@@ -77,6 +148,7 @@
       "id": "schreinerei",
       "name": "Schreinerei",
       "typ": "gewerbe",
+      "stil": "gewerbe-halle",
       "etagen": [0],
       "verteiler": [
         {
@@ -94,6 +166,7 @@
       "id": "werkstatt",
       "name": "Werkstatt",
       "typ": "gewerbe",
+      "stil": "gewerbe-halle",
       "etagen": [0],
       "verteiler": [
         {
@@ -102,10 +175,25 @@
           "etage": 0,
           "label": "UV Werkstatt",
           "anlagen": [
-            { "pfad": "demos/demo_18/anlage.json", "titel": "Drehstrom", "art": "demo" },
-            { "pfad": "demos/demo_20/anlage.json", "titel": "RCD Typ B", "art": "demo" },
-            { "pfad": "demos/demo_21/anlage.json", "titel": "Vier RCBO", "art": "demo" },
-            { "pfad": "demos/demo_23/anlage.json", "titel": "Kennzeichen teilweise fehlend", "art": "demo" }
+            { "pfad": "demos/demo_18/anlage.json", "titel": "Drehstrom", "art": "demo" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gewerbe-modern",
+      "name": "Gewerbegebäude",
+      "typ": "gewerbe",
+      "stil": "gewerbe-modern",
+      "etagen": [0, 1],
+      "verteiler": [
+        {
+          "id": "gewerbe-modern-eg",
+          "art": "uv",
+          "etage": 0,
+          "label": "UV Erdgeschoss",
+          "anlagen": [
+            { "pfad": "demos/demo_20/anlage.json", "titel": "RCD Typ B", "art": "demo" }
           ]
         }
       ]

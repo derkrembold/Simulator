@@ -348,7 +348,14 @@ async function main() {
     d = await dialog(['']);
     erwarte(d.antwort === null, 'leere erste Zeile ist nicht später');
     d = await dialog(['ok', '', 'j']);
+    erwarte(d.antwort === 'Alle Vorschläge übernommen: 1. B', `alte Gewohnheit ok, Enter, Enter: ${JSON.stringify(d.antwort)}`);
+    // sim-5ae: getipptes ok beendet die Eingabe sofort, die Bestätigung bleibt.
+    d = await dialog(['ok', 'j']);
+    erwarte(d.antwort === 'Alle Vorschläge übernommen: 1. B' && /Passt das\?/.test(d.aus), JSON.stringify(d.antwort));
+    d = await dialog(['OK', '']);
     erwarte(d.antwort === 'Alle Vorschläge übernommen: 1. B', JSON.stringify(d.antwort));
+    d = await dialog(['ok', 'und C bei 2', '', ''], 'Ohne Vorschlag?');
+    erwarte(d.antwort === 'ok\nund C bei 2', `ohne Vorschläge ist ok eine normale Zeile: ${JSON.stringify(d.antwort)}`);
     d = await dialog(['A', '', 'n', 'C', '', '']);
     erwarte(d.antwort === 'C' && /Neue Antwort/.test(d.aus), JSON.stringify(d.antwort));
     d = await dialog(['A', '', 'n', '']);
@@ -413,6 +420,50 @@ async function main() {
     s1.eingabe.write('j\n');
     antwort = await s1.p;
     erwarte(antwort === 'Erste Zeile\n\nZweite Zeile', JSON.stringify(antwort));
+    // sim-5ae: getipptes ok zeigt sofort die Vorschau, eingefügtes ok mit weiterem Text nicht.
+    s1 = sitzung(true);
+    s1.eingabe.write('ok\n'); await warte(RUHE * 3);
+    erwarte(/Ins Ticket als derk:\n   Alle Vorschläge übernommen: 1\. B/.test(s1.gezeigt) && !s1.fertig, `getipptes ok ohne Vorschau: ${s1.gezeigt}`);
+    s1.eingabe.write('\n');
+    erwarte(await s1.p === 'Alle Vorschläge übernommen: 1. B', 'ok nicht übernommen');
+    s1 = sitzung(true);
+    s1.eingabe.write('\x1b[200~ok\naber 1 anders\n\x1b[201~'); await warte(RUHE * 2);
+    erwarte(!/Ins Ticket/.test(s1.gezeigt), 'eingefügtes ok mit Folgetext beendet die Antwort');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    s1.eingabe.write('\n');
+    erwarte(await s1.p === 'ok\naber 1 anders', 'eingefügter Text nicht vollständig');
+    s1 = sitzung();
+    s1.eingabe.write('ok\naber 1 anders\n'); await warte(RUHE * 2);
+    erwarte(!/Ins Ticket/.test(s1.gezeigt), 'ok mit Folgezeile in einem Block (ohne Markierung) beendet die Antwort');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    s1.eingabe.write('\n');
+    erwarte(await s1.p === 'ok\naber 1 anders', 'Text ohne Markierung nicht vollständig');
+    // Codex-Review 1 (sim-5ae): ok mit angefangener Folgezeile in einem Block ohne Markierung.
+    s1 = sitzung(true);
+    s1.eingabe.write('ok\nj'); await warte(RUHE * 3);
+    erwarte(!/Ins Ticket/.test(s1.gezeigt), 'ok mit angefangener Folgezeile zeigt schon die Vorschau');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    erwarte(!/Ins Ticket/.test(s1.gezeigt) && !s1.fertig, 'Enter nach der Folgezeile hat bestätigt');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    s1.eingabe.write('\n');
+    erwarte(await s1.p === 'ok\nj', 'Folgezeile fehlt');
+    // Eingefügtes ok, erst mit getipptem Enter abgeschlossen, gilt als eingefügt.
+    s1 = sitzung(true);
+    s1.eingabe.write('\x1b[200~ok\x1b[201~'); await warte(10);
+    s1.eingabe.write('\n'); await warte(RUHE * 3);
+    erwarte(!/Ins Ticket/.test(s1.gezeigt), 'eingefügtes ok mit getipptem Enter springt zur Vorschau');
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    erwarte(/Ins Ticket/.test(s1.gezeigt) && !s1.fertig, 'Vorschau fehlt');
+    s1.eingabe.write('\n');
+    erwarte(await s1.p === 'Alle Vorschläge übernommen: 1. B', 'ok nicht übernommen');
+    // Ein eingefügtes j, getippt abgeschlossen, bestätigt nicht.
+    s1 = sitzung(true);
+    s1.eingabe.write('A\n\n'); await warte(RUHE * 2);
+    s1.eingabe.write('\x1b[200~j\x1b[201~'); await warte(10);
+    s1.eingabe.write('\n'); await warte(RUHE * 2);
+    erwarte(!s1.fertig, 'eingefügtes j mit getipptem Enter hat bestätigt');
+    s1.eingabe.write('\n');
+    erwarte(await s1.p === 'A', 'A nicht übernommen');
     // Ende der Eingabe mitten in der Antwort, und ganz ohne Terminal.
     s1 = sitzung();
     s1.eingabe.write('halb');

@@ -100,7 +100,7 @@ function frageBlock({ ticket, titel, von, wann, text }, { breite = 80, farbe = f
     }
   }
   const hinweise = [' Antwort, auch mehrzeilig. Fertig mit einer leeren Zeile.'];
-  if (vorschlaege(text).length) hinweise.push('   ok    = alle Vorschläge übernehmen');
+  if (vorschlaege(text).length) hinweise.push('   ok    = alle Vorschläge übernehmen (ohne leere Zeile)');
   hinweise.push('   leer  = später antworten (Frage bleibt am Ticket)');
   zeilen.push('─'.repeat(breite), ...hinweise.flatMap((h) => umbrechen(h, breite)));
   return zeilen.join('\n');
@@ -144,6 +144,12 @@ async function frageDialog(frage, { lies, schreibe, mensch, breite, farbe }) {
         break;
       }
       zeilen.push(z.replace(/\s+$/, ''));
+      // "ok" von Hand als erste Zeile ist immer eine ganze Antwort: gleich zur
+      // Bestätigung, ohne Leerzeile. Eingefügtes "ok" oder eines, dem weitere
+      // Zeichen folgen (auch eine angefangene Zeile, kurz abgewartet), läuft
+      // normal weiter.
+      if (zeilen.length === 1 && /^ok$/i.test(z.trim()) && vorschlaege(frage.text).length
+        && !lies.eingefuegt?.() && !lies.gepuffert?.() && !(await lies.nochMehr?.())) break;
     }
     while (zeilen.length && !zeilen[zeilen.length - 1]) zeilen.pop();
     if (!zeilen.length) return null;
@@ -194,9 +200,12 @@ async function terminalSitzung(fn, { eingabe, ausgabe, istTerminal, terminal, ru
   const aus = () => ausgabe.write(EINFUEGEN_AUS);
   process.once('exit', aus);
   let imEinfuegen = false;
+  // Eine Zeile gilt als eingefügt, wenn irgendein Teil von ihr eingefügt war,
+  // auch wenn erst ein getipptes Enter sie abschließt.
+  let teilsEingefuegt = false;
   const tasten = (_s, k) => {
-    if (k?.name === 'paste-start') imEinfuegen = true;
-    if (k?.name === 'paste-end') imEinfuegen = false;
+    if (k?.name === 'paste-start') { imEinfuegen = true; teilsEingefuegt = true; }
+    if (k?.name === 'paste-end') { imEinfuegen = false; teilsEingefuegt = Boolean(rl.line); }
   };
   eingabe.on('keypress', tasten);
   const zeilen = [];
@@ -204,7 +213,8 @@ async function terminalSitzung(fn, { eingabe, ausgabe, istTerminal, terminal, ru
   let zuletztEingefuegt = false;
   let zu = false;
   rl.on('line', (z) => {
-    const eintrag = { z, eingefuegt: imEinfuegen, zeit: Date.now() };
+    const eintrag = { z, eingefuegt: imEinfuegen || teilsEingefuegt, zeit: Date.now() };
+    teilsEingefuegt = imEinfuegen;
     if (wartend && wartend.nimmt(eintrag)) { const w = wartend; wartend = null; w.resolve(eintrag); } else if (!wartend || !wartend.getippt) zeilen.push(eintrag);
   });
   rl.on('close', () => { zu = true; if (wartend) { const w = wartend; wartend = null; w.resolve(null); } });
@@ -222,6 +232,14 @@ async function terminalSitzung(fn, { eingabe, ausgabe, istTerminal, terminal, ru
   };
   lies.gepuffert = () => zeilen.length > 0;
   lies.eingefuegt = () => zuletztEingefuegt;
+  // Kommt nach einer Zeile kurz darauf noch etwas (ganze oder angefangene
+  // Zeile, laufende Einfügung)? Angefangenes steht nur in rl.line. Ein
+  // eingefügter Block ist sofort da, deshalb reicht ein kurzer Blick; die
+  // Sperre der Bestätigung (ruheMs) kommt danach noch dazu.
+  lies.nochMehr = async () => {
+    await new Promise((r) => setTimeout(r, Math.min(ruheMs, 50)));
+    return zeilen.length > 0 || Boolean(rl.line) || imEinfuegen;
+  };
   try {
     return await fn({ lies });
   } finally {

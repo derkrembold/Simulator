@@ -6054,12 +6054,15 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   Block mit Kopf (Ticket, Titel, wer, wann), vollständig und auf Terminalbreite umgebrochen
   (Absätze und Einzug bleiben), Zeilen `Vorschlag: …` hervorgehoben. Die Antwort ist mehrzeilig
   (Ende mit leerer Zeile, leere erste Zeile = später), `ok` übernimmt alle Vorschläge und wird
-  ausgeschrieben ins Ticket gestellt, davor zeigt das Skript die Antwort und fragt `[J/n]` (nur
+  ausgeschrieben ins Ticket gestellt. Ein von Hand getipptes `ok` als erste Zeile beendet die
+  Eingabe sofort ohne leere Zeile (sim-5ae), eingefügtes `ok` oder eines mit Folgezeilen nicht.
+  Davor zeigt das Skript die Antwort und fragt `[J/n]` (nur
   Enter, `j` oder `ja` übernimmt, `n`/`nein` heißt neu eingeben, sonst fragt es erneut). Die
   übrigen Rückfragen bekommen denselben Kopf in kurz, Einzelheiten (letztes Review, Empfehlung,
   Ablehnung) darunter. Farbe nur im Terminal und nicht bei `NO_COLOR`. Die Aufträge an den
   Umsetzer geben dafür eine feste Fragenform vor (`FRAGENFORM` in `kern.js`: nummeriert, je
-  Frage eine Zeile `Vorschlag:`). Der Kern reicht die Frage ungekürzt mit Kopfdaten an
+  Frage eine Zeile `Vorschlag:`, jede Antwortmöglichkeit für sich verständlich, also
+  „A) wie beschrieben“ statt „A) so“). Der Kern reicht die Frage ungekürzt mit Kopfdaten an
   `io.frage(text, info)` weiter, `io.bestaetige(text, details)` bekommt die Einzelheiten. Die
   Eingabe liest `terminalSitzung()` über eine Warteschlange von Zeilen, damit beim Einfügen
   mehrerer Zeilen auf einmal keine verloren geht (`rl.question` fängt nur die erste). Die

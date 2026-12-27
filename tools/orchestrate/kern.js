@@ -6,7 +6,7 @@
 
 // Feste Form für Fragen an den Menschen: Das Terminal hebt die Vorschläge
 // hervor, und "ok" übernimmt sie alle (tools/orchestrate/anzeige.js).
-const FRAGENFORM = 'Form einer Frage: jede Frage nummeriert in einer eigenen Zeile ("1. …"), mögliche Antworten darunter (z.B. "A) …"), dann je Frage eine eigene Zeile "Vorschlag: <deine Empfehlung>".';
+const FRAGENFORM = 'Form einer Frage: jede Frage nummeriert in einer eigenen Zeile ("1. …"), mögliche Antworten darunter (z.B. "A) …"), jede für sich verständlich (z.B. "A) wie beschrieben", nicht "A) so"), dann je Frage eine eigene Zeile "Vorschlag: <deine Empfehlung>".';
 
 function auftragUmsetzen(ctx) {
   const teile = [

@@ -655,10 +655,15 @@ async function main() {
         p('Steckdosen ohne Beschriftung', 'Steckdose + Beschriftung'), p('Beschriftung an der Dose fehlt', 'Dose + Beschriftung'),
         p('RCD Typ B+ fehlt', 'B+'), p('Drehfeld links', 'Drehfeld'),
         // falsch:
-        p('Beschriftung Schaltkasten fehlt', 'Dose + Beschriftung'), p('Steckdose defekt', 'Dose + Beschriftung')
+        p('Beschriftung Schaltkasten fehlt', 'Dose + Beschriftung'), p('Steckdose defekt', 'Dose + Beschriftung'),
+        // sim-6bp: alle Teile in derselben Zeile; ohne Teile über Zeilen hinweg wie bisher
+        p('Drehfeld links\nLS ohne Schild, Dose i.O.', 'LS + Schild'),
+        p('Leitungsschutzschalter F1 defekt\nDose ohne Schild', 'Leitungsschutzschalter + Schild'),
+        p('Dose defekt\r\nBeschriftung fehlt', 'Dose + Beschriftung'),
+        p('Phasenfolge falsch\nDrehfeld links', 'Drehfeld')
       ].join();
     });
-    erwarteGleich(ergebnis, 'true,true,true,true,false,false', 'Ergebnisse');
+    erwarteGleich(ergebnis, 'true,true,true,true,false,false,true,false,false,true', 'Ergebnisse');
     await page.close();
   });
 
@@ -670,6 +675,10 @@ async function main() {
     'testcase_12');
   await fall('Dosen-Punkt (sim-2ax, Review Codex): "Beschriftung Schaltkasten fehlt" rot',
     schreibeSeite2(['Beschriftung Schaltkasten fehlt'], []),
+    async (e, page) => erwarteGleich((await rotInSeite2(page))['Folgende Mängel wurden festgestellt'] > 0, true, 'Mängel rot'),
+    'testcase_12');
+  await fall('Dosen-Punkt (sim-6bp): Dose und Beschriftung auf zwei Linien verteilt rot',
+    schreibeSeite2(['Steckdose SK2 defekt', 'Beschriftung Schaltkasten fehlt'], []),
     async (e, page) => erwarteGleich((await rotInSeite2(page))['Folgende Mängel wurden festgestellt'] > 0, true, 'Mängel rot'),
     'testcase_12');
 

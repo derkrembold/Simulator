@@ -114,8 +114,9 @@ der Anfang („Kurzschlussstrom“ passt zu „Kurzschlussströme“). Kürzere 
 alles mit Ziffern müssen ganz passen („IP44“ passt zu „IP 44“, nicht zu „IP 440“).
 
 Ein Schlüsselwort aus mehreren Teilen, getrennt durch ` + ` mit Leerzeichen (sim-2ax), passt nur,
-wenn jeder Teil im Text steht: `Dose + Beschriftung` passt zu „Dosen ohne Beschriftung“, nicht zu
-„Beschriftung Schaltkasten fehlt“. Jeder Teil muss wie oben am Wortanfang stehen, für
+wenn alle Teile in derselben Zeile stehen (sim-6bp): `Dose + Beschriftung` passt zu „Dosen ohne
+Beschriftung“, nicht zu „Beschriftung Schaltkasten fehlt“ und nicht zu „Dose defekt“ in einer und
+„Beschriftung fehlt“ in einer anderen Zeile. Jeder Teil muss wie oben am Wortanfang stehen, für
 „Steckdosen“ also `Steckdose + Beschriftung`. Ohne Leerzeichen („B+“) bleibt das `+` Teil des Worts.
 
 | Punkt                  | Schlüsselwörter | Vorschlag                                                          |

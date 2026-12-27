@@ -5862,8 +5862,9 @@ einem eigenen Streifen über jeder Reihe (`data-dosen-schild`), den es nur gibt,
 Schild hat. `dosenSchildMaengel()` liefert fehlende und falsche Schilder, `dosenMangelPunkt()` den
 Mängel-Punkt dazu (Name mit „Dose“, jedes Schlüsselwort aus Teilen wie `Dose + Beschriftung`).
 Fehlt er, lehnt das Demo-Werkzeug ab, der Fahrplan-Generator meldet einen Hinweis. Schlüsselwörter
-aus Teilen mit ` + ` prüft der Check mit `passtSchluesselwort()` (jeder Teil muss im Text stehen),
-der Fahrplan schreibt alle Teile als eine Zeile.
+aus Teilen mit ` + ` prüft der Check mit `passtSchluesselwort()`: alle Teile müssen in derselben
+Zeile stehen (sim-6bp, Festlegung Mensch; die Linien auf Seite 2 sind einzelne Felder, der Check
+verbindet sie mit Zeilenumbruch). Der Fahrplan schreibt alle Teile als eine Zeile.
 
 **Fehlerwiderstände (sim-vdo):** Die Fehler aus der Anforderung landen in der Fehlertabelle von
 `netzplan.md` (Spalten Netz, Widerstand, Ort) und damit in `graph.fehlertabelle`. Eine Zahl gilt

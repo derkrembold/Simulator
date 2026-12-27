@@ -110,10 +110,16 @@ export function enthaeltSchluesselwort(text, schluesselwort) {
 }
 
 // Ein Schlüsselwort aus mehreren Teilen, getrennt durch " + " mit
-// Leerzeichen (sim-2ax), passt nur, wenn jeder Teil im Text steht, z.B.
-// "Dose + Beschriftung". "B+" ohne Leerzeichen bleibt ein Wort.
+// Leerzeichen (sim-2ax), passt nur, wenn alle Teile in derselben Zeile des
+// Texts stehen (sim-6bp), z.B. "Dose + Beschriftung". So erfüllen
+// "Leitungsschutzschalter" in einer Zeile und "Schild" in einer anderen
+// nicht "Leitungsschutzschalter + Schild". Ein Schlüsselwort ohne Teile
+// sucht im ganzen Text. "B+" ohne Leerzeichen bleibt ein Wort.
 export function passtSchluesselwort(text, schluesselwort) {
-  return String(schluesselwort ?? '').split(/\s+\+\s+/).every((teil) => enthaeltSchluesselwort(text, teil));
+  const teile = String(schluesselwort ?? '').split(/\s+\+\s+/);
+  if (teile.length === 1) return enthaeltSchluesselwort(text, teile[0]);
+  return String(text ?? '').split(/\r?\n/)
+    .some((zeile) => teile.every((teil) => enthaeltSchluesselwort(zeile, teil)));
 }
 
 // Jeder Punkt muss mit mindestens einem seiner Schlüsselwörter im Text stehen.

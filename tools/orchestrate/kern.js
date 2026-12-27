@@ -36,12 +36,27 @@ function labelHinweise(ctx) {
     .map(([label, z]) => `Wenn ${z.wann}: Label ${label} setzen, dann prüft ${z.reviewer} zusätzlich.`);
 }
 
+// Feste Zeile, mit der der Umsetzer ab reviewsBisRueckfrage ein weiteres
+// Review empfiehlt oder nicht; das Skript zeigt sie bei der Rückfrage an.
+const EMPFEHLUNG = 'Empfehlung weiteres Review';
+
+// Führt ein Befund oder eine Antwort über das Ticket hinaus, wird daraus ein
+// eigenes Ticket, über das der Mensch entscheidet (AGENTS.md, "Stopps").
+function folgearbeitHinweis(ctx) {
+  return `Führt ein Review-Befund oder eine Antwort zu Änderungen außerhalb dieses Tickets (gemeinsamer Code, der auch andere Funktionen betrifft, oder deutlich größerer Umfang), setze das nicht um. Schlage stattdessen ein eigenes Ticket vor: Kommentar mit kurzem Zuschnitt des neuen Tickets und der Folge für dieses Ticket (z.B. "${ctx.ticket} ohne X fertigstellen, X als eigenes Ticket"), Label ${ctx.cfg.labels.frage}, dann aufhören. Stimmt der Mensch zu, lege das Ticket an (bd create), verweise im Kommentar darauf und bringe ${ctx.ticket} im bisherigen Umfang zu Ende.`;
+}
+
 function auftragBewerten(ctx, reviewer = [ctx.cfg.reviewer]) {
   const von = reviewer.length > 1 ? `neue Reviews von ${reviewer.join(' und ')}` : `ein neues Review von ${reviewer[0]}`;
+  const empfehlung = (ctx.reviews ?? 0) >= ctx.cfg.reviewsBisRueckfrage
+    ? [`Am Ticket stehen schon ${ctx.reviews} Reviews von ${ctx.cfg.reviewer}, vor einem weiteren fragt das Skript den Menschen. Setzt du ${ctx.cfg.labels.review} wieder, schreibe in deinen Kommentar eine eigene Zeile "${EMPFEHLUNG}: ja – <Begründung in einem Satz>" oder "${EMPFEHLUNG}: nein – <Begründung in einem Satz>".`]
+    : [];
   return [
     `Am Ticket ${ctx.ticket} stehen ${von}. Lies und bewerte jedes davon (bd comments ${ctx.ticket}) nach ${ctx.cfg.regelDatei} ("Ablauf", Schritt 4).`,
     'Setze Sinnvolles um, begründe den Rest in einem Kommentar am Ticket.',
+    folgearbeitHinweis(ctx),
     `Ist danach ein weiteres Review nötig, setze das Label ${ctx.cfg.labels.review} wieder. Sonst schreibe in den Kommentar, dass das Ticket an den Menschen geht.`,
+    ...empfehlung,
     ...labelHinweise(ctx),
     ...testHinweis(ctx),
     `Bei einer offenen Frage: Kommentar und Label ${ctx.cfg.labels.frage}, dann aufhören.`,
@@ -53,6 +68,7 @@ function auftragAntwort(ctx) {
   return [
     `Der Mensch hat deine Frage am Ticket ${ctx.ticket} beantwortet (letzter Kommentar, bd comments ${ctx.ticket}).`,
     `Arbeite damit weiter nach ${ctx.cfg.regelDatei}. Die übrigen Regeln gelten unverändert: bei neuer Frage Label ${ctx.cfg.labels.frage}, wenn fertig Label ${ctx.cfg.labels.review}.`,
+    folgearbeitHinweis(ctx),
     ...labelHinweise(ctx),
     ...testHinweis(ctx),
     'Nicht committen, nicht pushen, kein Ticket schließen.'
@@ -108,6 +124,21 @@ function letzterKommentar(kommentare, ohne = null) {
 // reviewsBisRueckfrage gilt je Ticket, nicht je Lauf des Skripts.
 function anzahlReviews(kommentare, reviewer) {
   return kommentare.filter((k) => k.author === reviewer).length;
+}
+
+// Empfehlung des Umsetzers zum nächsten Review: die Zeile aus seinem letzten
+// Kommentar nach dem letzten Review, sonst null.
+function empfehlungDes(kommentare, umsetzer, reviewer) {
+  let ab = -1;
+  kommentare.forEach((k, i) => { if (k.author === reviewer) ab = i; });
+  const eigene = kommentare.slice(ab + 1).filter((k) => k.author === umsetzer);
+  const letzter = eigene[eigene.length - 1];
+  // Zeile für Zeile, auch als Aufzählung oder fett geschrieben
+  // ("- **Empfehlung …:** ja – …"). Zitate (">") zählen nicht, verlangt sind
+  // ja oder nein mit Begründung. Gilt die letzte passende Zeile.
+  const muster = new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?\\**${EMPFEHLUNG}[ \\t*]*:[ \\t*]*(ja|nein)[ \\t*]*[–-][ \\t]*(\\S.*)$`, 'i');
+  const treffer = String(letzter?.text ?? '').split('\n').map((z) => z.match(muster)).filter(Boolean).pop();
+  return treffer ? `${treffer[1].toLowerCase()} – ${treffer[2].replace(/\*+[ \t]*$/, '').trim()}` : null;
 }
 
 function kurz(text, zeilen = 4) {
@@ -267,7 +298,8 @@ async function lauf(optionen, io) {
       // Review, ob es sich noch lohnt (kein festes Ende).
       if (anzahl >= cfg.reviewsBisRueckfrage) {
         const letztesReview = [...kommentare].reverse().find((k) => k.author === cfg.reviewer);
-        io.melde(`${anzahl} Reviews erreicht. Letztes Review von ${cfg.reviewer}:\n${kurz(letztesReview?.text, 8)}`);
+        const empfehlung = empfehlungDes(kommentare, umsetzer, cfg.reviewer);
+        io.melde(`${anzahl} Reviews erreicht. Letztes Review von ${cfg.reviewer}:\n${kurz(letztesReview?.text, 8)}\nEmpfehlung ${umsetzer}: ${empfehlung ?? 'keine Empfehlung'}`);
         if (!(await io.bestaetige('Lohnt sich ein weiteres Review?'))) {
           return ende(`wartet auf den Menschen: nach ${anzahl} Reviews kein weiteres gewünscht`);
         }
@@ -295,7 +327,7 @@ async function lauf(optionen, io) {
       if (r.e.sitzung) zustand.sitzungen[umsetzer] = r.e.sitzung;
       nachUmsetzer('umsetzen');
     } else if (zustand.letzter === 'review') {
-      const r = await schritt(umsetzer, 'bewerten', auftragBewerten(ctx(), zustand.reviewer), zustand.sitzungen[umsetzer]);
+      const r = await schritt(umsetzer, 'bewerten', auftragBewerten({ ...ctx(), reviews: anzahlReviews(kommentare, cfg.reviewer) }, zustand.reviewer), zustand.sitzungen[umsetzer]);
       if (r.stopp) return ende(r.stopp);
       if (r.e.sitzung) zustand.sitzungen[umsetzer] = r.e.sitzung;
       nachUmsetzer('bewerten');
@@ -313,4 +345,4 @@ async function lauf(optionen, io) {
   }
 }
 
-module.exports = { lauf, ticketText, anzahlReviews, kurz, auftragUmsetzen, auftragReview, auftragZusatzReview };
+module.exports = { lauf, ticketText, anzahlReviews, kurz, empfehlungDes, auftragUmsetzen, auftragBewerten, auftragAntwort, auftragReview, auftragZusatzReview };

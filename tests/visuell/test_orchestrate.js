@@ -9,7 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { richteWaechterEin, stand, pruefeVerstoss } = require('../../tools/orchestrate/waechter.js');
 const { claudeEinstellungsFehler } = require('../../tools/orchestrate/kontingent.js');
-const { anzahlReviews } = require('../../tools/orchestrate/kern.js');
+const { anzahlReviews, empfehlungDes } = require('../../tools/orchestrate/kern.js');
 const { lauf } = require('../../tools/orchestrate/kern.js');
 const { umgebungOhneApiKeys, baueAufruf, werteAus, CODEX_ABO, pruefeLeseRollen, starteProzess } = require('../../tools/orchestrate/agenten.js');
 const { parseAgyUsage } = require('../../tools/orchestrate/kontingent.js');
@@ -192,6 +192,69 @@ async function main() {
     erwarte(protokoll.filter((p) => p.agent === 'codex').length === 3, `${protokoll.filter((p) => p.agent === 'codex').length} Reviews`);
     erwarte(fragen.length === 1 && /weiteres Review/.test(fragen[0]), fragen.join(' | '));
     erwarte(/nach 3 Reviews kein weiteres/.test(r.grund), r.grund);
+  });
+
+  await pruefe('sim-l7i: Empfehlung des Umsetzers wird bei der Rückfrage angezeigt, fehlt sie: keine Empfehlung', async () => {
+    for (const [zeile, erwartet] of [
+      ['- **Empfehlung weiteres Review:** nein – Fix ist eine Bedingung und ein Testfall', 'Empfehlung claude: nein – Fix ist eine Bedingung und ein Testfall'],
+      [null, 'Empfehlung claude: keine Empfehlung']
+    ]) {
+      const meldungen = [];
+      const auftraege = [];
+      const { io } = attrappe({
+        claude: (art, a, t) => {
+          auftraege.push(a);
+          // Die Bewertung nach Review 2 steht vor dem letzten Review; ihre
+          // Empfehlung darf bei der Rückfrage nach Review 3 nicht zählen.
+          // Ohne Empfehlung setzt er nach Review 3 nur das Label, ohne Kommentar.
+          const text = auftraege.length === 3 ? 'Empfehlung weiteres Review: ja – alt' : `${art}${zeile ? `\n${zeile}` : ''}`;
+          if (zeile || auftraege.length !== 4) t.kommentiere('claude', text);
+          t.setzeLabel('review');
+        },
+        codex: reviewer
+      }, { melde: (text) => meldungen.push(text), bestaetige: async () => false });
+      await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+      const rueckfrage = meldungen.find((m) => /3 Reviews erreicht/.test(m)) ?? '';
+      erwarte(rueckfrage.includes(erwartet), `Rückfrage ohne '${erwartet}': ${rueckfrage}`);
+      // Bewerten nach Review 1 und 2 ohne Vorgabe, nach Review 3 mit.
+      const bewerten = auftraege.slice(1);
+      erwarte(bewerten.length === 3, `${bewerten.length} Bewertungen`);
+      erwarte(!/Empfehlung weiteres Review/.test(bewerten[0]) && !/Empfehlung weiteres Review/.test(bewerten[1]), 'Empfehlung schon vor Review 3 verlangt');
+      erwarte(/3 Reviews von codex/.test(bewerten[2]) && /Empfehlung weiteres Review: ja/.test(bewerten[2]), 'Empfehlung nach Review 3 nicht verlangt');
+    }
+    // Codex-Review 1 (sim-l7i): zeilenweise, ohne Zitate, nur ja oder nein mit Begründung.
+    const nach = (text) => empfehlungDes([{ author: 'codex', text: 'r' }, { author: 'claude', text }], 'claude', 'codex');
+    for (const [text, erwartet] of [
+      ['> Empfehlung weiteres Review: ja – zitiert\nEmpfehlung weiteres Review: nein – eigene Zeile', 'nein – eigene Zeile'],
+      ['> Empfehlung weiteres Review: ja – nur zitiert', null],
+      ['Empfehlung weiteres Review:\nnächster Absatz', null],
+      ['Empfehlung weiteres Review: vielleicht', null],
+      ['Empfehlung weiteres Review: ja', null],
+      ['**Empfehlung weiteres Review**: Nein - klein', 'nein – klein']
+    ]) {
+      erwarte(nach(text) === erwartet, `${JSON.stringify(text)} ergibt ${JSON.stringify(nach(text))} statt ${JSON.stringify(erwartet)}`);
+    }
+  });
+
+  await pruefe('sim-l7i: Bewerten und Antwort verlangen bei größerer Folgearbeit ein eigenes Ticket statt Mitmachen', async () => {
+    const auftraege = {};
+    const { io, protokoll } = attrappe({
+      claude: (art, a, t) => {
+        auftraege[art] = a;
+        if (art === 'umsetzen') { t.kommentiere('claude', 'Welche Norm?'); t.setzeLabel('frage'); return; }
+        if (art === 'antwort') { t.kommentiere('claude', 'fertig'); t.setzeLabel('review'); return; }
+        // Bewerten: Befund geht über das Ticket hinaus, Vorschlag als Frage.
+        t.kommentiere('claude', 'Vorschlag: sim-x ohne Check-Umbau fertigstellen, Umbau als eigenes Ticket?');
+        t.setzeLabel('frage');
+      },
+      codex: reviewer
+    }, { frage: (() => { let n = 0; return async () => (n++ === 0 ? 'so' : null); })() });
+    const r = await lauf({ ticket: 'sim-x', umsetzer: 'claude', cfg: CFG }, io);
+    for (const art of ['bewerten', 'antwort']) {
+      erwarte(/außerhalb dieses Tickets/.test(auftraege[art]) && /eigenes Ticket vor/.test(auftraege[art]) && /bd create/.test(auftraege[art]), `Regel fehlt im Auftrag ${art}`);
+    }
+    erwarte(protokoll.map((p) => p.art).join(' ') === 'umsetzen antwort review bewerten', protokoll.map((p) => p.art).join(' '));
+    erwarte(/offene Frage wartet/.test(r.grund), r.grund);
   });
 
   await pruefe('sim-gdo: Ja nach Review 3 erlaubt Review 4, danach erneute Rückfrage', async () => {

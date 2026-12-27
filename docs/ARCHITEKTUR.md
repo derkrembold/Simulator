@@ -6022,6 +6022,13 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   Antwort verlangen gezielte Tests während der Arbeit und genau einen vollen Test am Ende
   (`test` in `orchestrate.config.json`), bei Rot bessert er im selben Schritt nach. Das Skript
   startet keinen eigenen Test mehr; vorher lief der volle Test je Runde zwei- bis dreimal.
+  Ab `reviewsBisRueckfrage` verlangt der Bewertungsauftrag vom Umsetzer, wenn er `review` erneut
+  setzt, die Zeile `Empfehlung weiteres Review: ja|nein – <Begründung>` (sim-l7i). Bei der
+  Rückfrage zeigt das Skript sie neben dem letzten Review an (`empfehlungDes()`: nur aus einem
+  Kommentar des Umsetzers nach dem letzten Review, Zeile für Zeile, auch als Aufzählung oder fett;
+  Zitate mit `>` zählen nicht, verlangt sind `ja` oder `nein` mit Begründung), sonst „keine
+  Empfehlung“. Bewerten und Antwort enthalten außerdem die Regel, größere Folgearbeit als
+  eigenes Ticket vorzuschlagen (Label `frage`) statt sie mitzumachen.
 - `tools/orchestrate/agenten.js`: Kommandozeilen der CLIs, Start in eigener Prozessgruppe (Ctrl+C
   erreicht nur das Skript), Zeitgrenze, Auswertung von Sitzung, Tokens, Kontingent und
   Nutzung außerhalb des Abos aus `claude -p --output-format stream-json`, `codex exec --json`

@@ -160,7 +160,16 @@ die Labels.
   Kommentar festhalten. Setzt Claude so ein Oberflächen-Ticket um, macht Gemini zusätzlich das
   Bedienbarkeits-Review.
 - **Nach 3 Reviews** besprechen Umsetzer und Mensch, ob sich ein weiteres Review lohnt. Das
-  ist kein festes Ende, der Mensch entscheidet.
+  ist kein festes Ende, der Mensch entscheidet. Setzt der Umsetzer danach `review` erneut,
+  schreibt er in seinen Kommentar eine eigene Zeile
+  `Empfehlung weiteres Review: ja|nein – <Begründung in einem Satz>`. Das Skript zeigt sie bei
+  seiner Rückfrage neben dem letzten Review an.
+- **Größere Folgearbeit:** Führt ein Review-Befund oder eine Antwort zu Änderungen außerhalb des
+  Tickets (gemeinsamer Code, der auch andere Funktionen betrifft, oder deutlich größerer
+  Umfang), setzt der Umsetzer das nicht mit um. Er schlägt ein eigenes Ticket vor: Frage als
+  Kommentar mit kurzem Zuschnitt des neuen Tickets und der Folge für das laufende (z.B. „ohne X
+  fertigstellen, X als eigenes Ticket“), Label `frage`. Stimmt der Mensch zu, legt der Umsetzer
+  das Ticket an, verweist darauf und bringt das laufende im bisherigen Umfang zu Ende.
 
 ### Orchestrate-Skript
 

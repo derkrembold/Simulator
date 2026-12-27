@@ -43,13 +43,33 @@ const SAUBER = umgebungOhneWaechter(process.env);
 for (const k of Object.keys(process.env)) if (!(k in SAUBER)) delete process.env[k];
 Object.assign(process.env, SAUBER);
 
+// Hängt eine Prüfung (Promise ohne Timer), leert sich die Event-Schleife und
+// Node endet still mit 0. Deshalb hat jede Prüfung eine Zeitgrenze für das
+// Warten auf ihr Promise (synchrones Blockieren unterbricht sie nicht), und beim
+// Beenden ohne Durchlauf bis zum Ende wird der Lauf rot (sim-egh).
+const ZEITGRENZE_MS = 120000;
+let zuletztBegonnen = null;
+let durchgelaufen = false;
+process.on('exit', (code) => {
+  if (durchgelaufen || code !== 0) return;
+  console.log(`ABBRUCH: Lauf endete vorzeitig, zuletzt begonnen: ${zuletztBegonnen ?? '(keine Prüfung)'}`);
+  process.exitCode = 1;
+});
+
 async function pruefe(name, fn) {
+  zuletztBegonnen = name;
+  let uhr;
+  const grenze = new Promise((_, nein) => {
+    uhr = setTimeout(() => nein(new Error(`hängt, nach ${ZEITGRENZE_MS / 1000} s nicht mehr gewartet`)), ZEITGRENZE_MS);
+  });
   try {
-    await fn();
+    await Promise.race([fn(), grenze]);
     console.log(`${name}: PASS`);
   } catch (err) {
     console.log(`${name}: FAIL – ${err.message}`);
     alleBestanden = false;
+  } finally {
+    clearTimeout(uhr);
   }
 }
 
@@ -1145,6 +1165,7 @@ async function main() {
     erwarte(r.status === 2 && /Nur der Mensch/.test(r.stderr), `Status ${r.status}: ${r.stderr}`);
   });
 
+  durchgelaufen = true;
   if (!alleBestanden) process.exit(1);
 }
 

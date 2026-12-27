@@ -6018,6 +6018,10 @@ Aufbau, zweigeteilt für die spätere eigenständige Version (sim-z3g):
   am Anfang die Wächter-Umgebung eines Laufs (`ORCHESTRATE_LAUF`, `GIT_CONFIG_*`, Wächter-Ordner
   im PATH), weil sie eigene Wegwerf-Repos und Wächter anlegt und darin committet. So ist sie
   auch grün, wenn ein Umsetzer sie im Lauf mit `npm test` startet.
+  Hängt eine Prüfung (etwa ein Promise im Terminal-Dialog ohne Timer), endete Node früher still
+  mit 0 und `npm test` blieb grün (sim-egh). Jetzt hat jede Prüfung eine Zeitgrenze für das Warten
+  auf ihr Promise (120 s, dann FAIL mit Namen; synchrones Blockieren unterbricht sie nicht), und endet der Prozess, ohne bis zum Ende gelaufen zu sein, meldet er `ABBRUCH`
+  mit der zuletzt begonnenen Prüfung und endet mit 1.
   Getestet wird nur vom Umsetzer (sim-ynf): Die Aufträge zum Umsetzen, Bewerten und nach einer
   Antwort verlangen gezielte Tests während der Arbeit und genau einen vollen Test am Ende
   (`test` in `orchestrate.config.json`), bei Rot bessert er im selben Schritt nach. Das Skript

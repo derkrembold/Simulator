@@ -53,9 +53,9 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 
 |         | Spalte 1 | Spalte 2 | Spalte 3 |
 |---------|----------|----------|----------|
-| Reihe 1 | SK1 | SK2 | SK3 |
+| Reihe 1 | SK1 | SK2+Deckel | SK3 |
 | Reihe 2 | – | – | SK3 |
-| Reihe 3 | SK4 | SK5 | – |
+| Reihe 3 | SK4 | SK5+Deckel | – |
 | Reihe 4 | SK4 | – | – |
 
 ## Legende

@@ -7,7 +7,9 @@
 //   Auswahl der Betriebsmittel n.i.O.:
 //     - Steckdose oder Drehstromsteckdose ohne RCD (weder Gruppen-RCD noch RCBO),
 //     - ein LS oder RCD mit größerem Bemessungsstrom als der Hauptschalter
-//       (Gleichheit i.O.).
+//       (Gleichheit i.O.),
+//     - Steckdose oder Drehstromsteckdose ohne den nötigen Klappdeckel
+//       (Schutzart, sim-brg).
 //   Schutz- und Überwachungseinrichtungen n.i.O.:
 //     - Summe der LS-Bemessungsströme hinter einem RCD je Außenleiter größer
 //       als dessen Bemessungsstrom (ein 3-poliger LS zählt auf jedem seiner
@@ -19,6 +21,29 @@ import { leitungsBefunde } from './leitungsregeln.js';
 
 export const HERD_MINDEST_LS = 20;
 export const DREHSTROMSTECKDOSE_MINDEST_LS = 16;
+
+// Endstellen, die es mit Klappdeckel (IP44) gibt.
+export const DOSEN_MIT_KLAPPDECKEL = ['Steckdose', 'Drehstromsteckdose'];
+
+// Dosen ohne den nötigen Klappdeckel (sim-brg): `platz.klappdeckel` in
+// anlage.steckdosen_platzierung ist true (Deckel da), 'fehlt' (nötig, aber
+// nicht da: Mangel Schutzart) oder nicht gesetzt (kein Deckel nötig).
+export function fehlendeKlappdeckel(anlage) {
+  return (anlage.steckdosen_platzierung ?? []).filter((p) => p.klappdeckel === 'fehlt');
+}
+
+// Erwarteter Mängel-Punkt zur Schutzart: jedes seiner Schlüsselwörter nennt
+// die Schutzart, den Klappdeckel oder Dose und Deckel zusammen ("Dose +
+// Deckel", nur Dose, Steckdose oder Drehstromsteckdose), damit kein anderer
+// Mangel ("Deckel Schaltkasten", "Abzweigdose") den Punkt erfüllt.
+export function schutzartMangelPunkt(punkte) {
+  const passt = (wort) => {
+    const teile = String(wort).trim().split(/\s+\+\s+/);
+    return teile.some((t) => /^(schutzart|ip\s?x?\d|spritzwasser|klappdeckel)/i.test(t))
+      || (teile.some((t) => /^((drehstrom)?steck)?dosen?$/i.test(t)) && teile.some((t) => /^deckel$/i.test(t)));
+  };
+  return (punkte ?? []).find((p) => p.schluesselwoerter.length > 0 && p.schluesselwoerter.every(passt)) ?? null;
+}
 
 // Endstellen-Typen eines Stromkreises: sein Haupttyp und die Typen einzelner
 // Dosen aus der Platzierung (gemischte Endstellen).
@@ -44,6 +69,9 @@ export function betriebsmittelBefunde(anlage) {
       const typen = endstellenTypen(anlage, sk);
       if (!g.rcd && !sk.ls.rcbo && (typen.has('Steckdose') || typen.has('Drehstromsteckdose'))) {
         befunde.push({ geraet: sk.ls.name, text: `${sk.bezeichnung} versorgt eine Steckdose ohne RCD` });
+      }
+      for (const p of fehlendeKlappdeckel(anlage).filter((d) => d.sk === sk.bezeichnung)) {
+        befunde.push({ geraet: sk.ls.name, text: `${sk.bezeichnung} ${p.endstelle ?? sk.endstelle} Reihe ${p.row + 1} Spalte ${p.col + 1} ohne Klappdeckel (Schutzart)` });
       }
     }
   }

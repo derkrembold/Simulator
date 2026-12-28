@@ -8,6 +8,19 @@
   "vorimpedanz_ohm": 0.2,
   "erwartete_maengel": [
     {
+      "punkt": "Schutzart",
+      "schluesselwoerter": [
+        "Schutzart",
+        "IP44",
+        "IP54",
+        "IPX4",
+        "spritzwassergeschützt",
+        "Klappdeckel",
+        "Dose + Deckel",
+        "Steckdose + Deckel"
+      ]
+    },
+    {
       "punkt": "Kennzeichnung Dosen",
       "schluesselwoerter": [
         "Dose + Kennzeichnung",
@@ -25,6 +38,7 @@
       "col": 0,
       "sk": "SK1",
       "rotation": 0,
+      "klappdeckel": true,
       "schild": "F2-1"
     },
     {
@@ -32,6 +46,7 @@
       "col": 1,
       "sk": "SK2",
       "rotation": 0,
+      "klappdeckel": true,
       "schild": "F2-2"
     },
     {
@@ -45,6 +60,7 @@
       "col": 1,
       "sk": "SK2",
       "rotation": 0,
+      "klappdeckel": "fehlt",
       "schild": "F2-2"
     },
     {
@@ -57,7 +73,8 @@
       "row": 2,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "klappdeckel": true
     },
     {
       "row": 2,
@@ -90,6 +107,7 @@
       "sk": "SK4",
       "rotation": 0,
       "endstelle": "Steckdose",
+      "klappdeckel": true,
       "schild": "F2-4"
     },
     {
@@ -111,6 +129,7 @@
       "sk": "SK4",
       "rotation": 0,
       "endstelle": "Steckdose",
+      "klappdeckel": "fehlt",
       "schild": "F2-4"
     }
   ],

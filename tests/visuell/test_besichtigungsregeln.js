@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { betriebsmittelBefunde, schutzBefunde } = require('../../model/besichtigungsregeln.js');
+const { betriebsmittelBefunde, schutzBefunde, schutzartMangelPunkt } = require('../../model/besichtigungsregeln.js');
 const { leitungsBefunde } = require('../../model/leitungsregeln.js');
 const { erwarteteKreuze } = require('../../controller/protokoll_check.js');
 
@@ -69,9 +69,27 @@ pruefe('Schutz: 3-poliger LS an Herdanschlussdose unter 20 A, LS an Drehstromste
   erwarteGleich(texte(schutzBefunde(anlage({ rcd: 63, stromkreise: [sk(1, 20, '5-polige Anschlussdose', drei), sk(2, 16, 'Drehstromsteckdose', drei)] }))), '', 'genau');
 });
 
-pruefe('Bestehende Anlagen: keine Befunde zu Auswahl und Schutz (Bestand korrigiert, sim-18i)', () => {
+pruefe('Auswahl: nötiger Klappdeckel fehlt n.i.O., mit Deckel oder ohne Bedarf i.O. (sim-brg)', () => {
+  const mit = (klappdeckel) => ({ ...anlage({ stromkreise: [sk(1, 16)] }), steckdosen_platzierung: [{ row: 1, col: 2, sk: 'SK1', klappdeckel }] });
+  erwarteGleich(texte(betriebsmittelBefunde(mit('fehlt'))), 'LS1 SK1 Steckdose Reihe 2 Spalte 3 ohne Klappdeckel (Schutzart)', 'fehlt');
+  erwarteGleich(texte(betriebsmittelBefunde(mit(true))), '', 'Deckel da');
+  erwarteGleich(texte(betriebsmittelBefunde(mit(undefined))), '', 'nicht nötig');
+});
+
+pruefe('Mängel-Punkt Schutzart: jedes Schlüsselwort nennt Schutzart oder Deckel der Dose (sim-brg)', () => {
+  const gilt = (...schluesselwoerter) => schutzartMangelPunkt([{ punkt: 'x', schluesselwoerter }]) !== null;
+  erwarteGleich(gilt('Schutzart', 'IP44', 'IPX4', 'IP 54', 'spritzwassergeschützt', 'Klappdeckel', 'Dose + Deckel', 'Steckdosen + Deckel', 'Drehstromsteckdose + Deckel'), true, 'passend');
+  erwarteGleich([gilt('Abzweigdose + Deckel'), gilt('Schutzart', 'Verteilerdose + Deckel'), gilt('Dose + Deckel Schaltkasten')].join(), 'false,false,false', 'andere Dosen und Deckel (Review Codex)');
+  erwarteGleich([gilt('Schutzart', 'Kabel'), gilt('Deckel'), gilt('Steckdose'), gilt(), schutzartMangelPunkt(undefined) !== null].join(), 'false,false,false,false,false', 'unpassend');
+});
+
+pruefe('Bestehende Anlagen: keine Befunde zu Auswahl und Schutz (Bestand korrigiert, sim-18i), nur demo_16 ohne Klappdeckel (sim-brg)', () => {
   const mit = anlagen.filter((p) => betriebsmittelBefunde(lies(path.join(p, 'anlage.json'))).length + schutzBefunde(lies(path.join(p, 'anlage.json'))).length > 0);
-  erwarteGleich(mit.map((p) => path.basename(p)).join(), '', 'Anlagen');
+  erwarteGleich(mit.map((p) => path.basename(p)).join(), 'demo_16', 'Anlagen');
+  const demo16 = lies(path.join(ROOT, 'demos/demo_16/anlage.json'));
+  erwarteGleich(texte(schutzBefunde(demo16)), '', 'demo_16 Schutz');
+  erwarteGleich(betriebsmittelBefunde(demo16).map((b) => b.text).join(' / '),
+    'SK2 Steckdose Reihe 2 Spalte 2 ohne Klappdeckel (Schutzart) / SK4 Steckdose Reihe 6 Spalte 1 ohne Klappdeckel (Schutzart)', 'demo_16 Auswahl');
 });
 
 pruefe('Fahrpläne kreuzen Auswahl, Kabel und Schutz an: n.i.O. genau bei Befunden, sonst i.O.', () => {

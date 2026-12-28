@@ -486,7 +486,7 @@
     },
     {
       "titel": "Zuordnung Endstelle 0-0: LS1",
-      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS1 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS1 (SK1). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe.",
+      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS1 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS1 (SK1). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe. Vor jeder Messung an dieser Dose den Klappdeckel aufklappen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -564,7 +564,7 @@
     },
     {
       "titel": "Zuordnung Endstelle 0-1: LS2",
-      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS2 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS2 (SK2). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe.",
+      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS2 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS2 (SK2). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe. Vor jeder Messung an dieser Dose den Klappdeckel aufklappen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -720,7 +720,7 @@
     },
     {
       "titel": "Zuordnung Endstelle 2-1: LS2",
-      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS2 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS2 (SK2). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe.",
+      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS2 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS2 (SK2). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe. Vor jeder Messung an dieser Dose den Klappdeckel aufklappen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -1110,7 +1110,7 @@
     },
     {
       "titel": "Zuordnung Endstelle 4-0: LS4",
-      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS4 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS4 (SK4). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe.",
+      "begruendung": "Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann LS4 aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu LS4 (SK4). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe. Vor jeder Messung an dieser Dose den Klappdeckel aufklappen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -8418,13 +8418,13 @@
     },
     {
       "titel": "Protokoll: Besichtigen ankreuzen",
-      "begruendung": "Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O. Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O. Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.",
+      "begruendung": "Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt, jede Steckdose und Drehstromsteckdose in Werkstatt- und Maschinenräumen einen Klappdeckel (Schutzart IP44) hat und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O. Hier n.i.O.: F2-2 SK2 Steckdose Reihe 2 Spalte 2 ohne Klappdeckel (Schutzart); F2-4 SK4 Steckdose Reihe 6 Spalte 1 ohne Klappdeckel (Schutzart). Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O. Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.",
       "schritte": [
         {
           "funktion": "protokollAnkreuzen",
           "argumente": [
             "Auswahl der Betriebsmittel",
-            "i.O."
+            "n.i.O."
           ],
           "ergebnis": null
         },
@@ -8734,6 +8734,7 @@
               "abschnitt": "Folgende Mängel wurden festgestellt"
             },
             [
+              "Schutzart",
               "Dose Kennzeichnung"
             ]
           ],

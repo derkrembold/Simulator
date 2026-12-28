@@ -58,12 +58,12 @@ der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, di
 Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
 angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Drehfeld (rechts/links) | Dosen Kennzeichen |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | ----------------------- | ----------------- |
-| SK1        | G1     | CEE Werkbank        | Drehstromsteckdose | 1      | 3       | C        | 16     |       | ja   |              |              | nein           | rechts                  |   |
-| SK2        | G1     | CEE Kompressor      | Drehstromsteckdose | 1      | 3       | C        | 16     |       | ja   |              |              | nein           | links                   | SK1 |
-| SK3        | G1     | Steckdosen Werkbank | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   |              |              | nein           |                         |   |
-| SK4        | G1     | Licht Werkstatt     | Lichtauslass | 2            | 1       | B        | 10     | L2    | ja   |              |              | nein           |                         |   |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Drehfeld (rechts/links) | Dosen Kennzeichen | Klappdeckel     |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | ----------------------- | ----------------- | --------------- |
+| SK1        | G1     | CEE Werkbank        | Drehstromsteckdose | 1      | 3       | C        | 16     |       | ja   |              |              | nein           | rechts                  |   | ja              |
+| SK2        | G1     | CEE Kompressor      | Drehstromsteckdose | 1      | 3       | C        | 16     |       | ja   |              |              | nein           | links                   | SK1 | ja              |
+| SK3        | G1     | Steckdosen Werkbank | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   |              |              | nein           |                         |   | ja              |
+| SK4        | G1     | Licht Werkstatt     | Lichtauslass | 2            | 1       | B        | 10     | L2    | ja   |              |              | nein           |                         |   |                 |
 
 AFDD = ja macht aus dem LS ein Kombigerät "LS mit AFDD" (Brandschutzschalter): 2-polig,
 schaltet L und N, braucht 2 TE. Nur bei 1-poligem LS und nur in einer Gruppe mit RCD. Die

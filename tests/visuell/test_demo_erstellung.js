@@ -613,6 +613,38 @@ pruefe('Dosen-Schilder (sim-2ax): alle Schilder richtig, dann ist kein Dosen-Pun
   bedingung(ergebnis.fehler.length === 0, JSON.stringify(ergebnis.fehler));
 });
 
+// sim-brg: Spalte Klappdeckel, Grundlage demos/demo_16 (SK1 "ja", SK2 "ja;
+// fehlt; ja", SK4 Lichtauslass + 2 Steckdosen "nein; ja; fehlt", SK6 leer).
+const DECKEL_TEXT = fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_16', 'anforderung.md'), 'utf8');
+const deckelText = (alt, neu) => {
+  bedingung(DECKEL_TEXT.includes(alt), `"${alt}" nicht in demo_16`);
+  return DECKEL_TEXT.replace(alt, neu);
+};
+const deckelVon = (anlage, sk) => anlage.steckdosen_platzierung.filter((p) => p.sk === sk).map((p) => String(p.klappdeckel)).join();
+pruefe('Klappdeckel (sim-brg): ja, fehlt und nein je Dose, leer ohne Feld', () => {
+  const { anlage } = erzeuge(DECKEL_TEXT);
+  bedingung(deckelVon(anlage, 'SK1') === 'true', deckelVon(anlage, 'SK1'));
+  bedingung(deckelVon(anlage, 'SK2') === 'true,fehlt,true', deckelVon(anlage, 'SK2'));
+  bedingung(deckelVon(anlage, 'SK4') === 'undefined,true,fehlt', deckelVon(anlage, 'SK4'));
+  bedingung(deckelVon(anlage, 'SK6') === 'undefined,undefined', deckelVon(anlage, 'SK6'));
+});
+pruefe('Klappdeckel (sim-brg): ein Wert gilt für alle Steckdosen, nicht für den Lichtauslass; Kennzeichnung bleibt aus', () => {
+  const { anlage } = erzeuge(deckelText('| nein; ja; fehlt |', '| ja |'));
+  bedingung(deckelVon(anlage, 'SK4') === 'undefined,true,true', deckelVon(anlage, 'SK4'));
+  const demo21 = erzeuge(fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_21', 'anforderung.md'), 'utf8')).anlage;
+  bedingung(!('kennzeichnung' in demo21) && deckelVon(demo21, 'SK5') === 'true', 'demo_21');
+});
+pruefe('Klappdeckel (sim-brg): ohne Mängel-Punkt Schutzart abgelehnt', () => {
+  const ergebnis = erzeugeModell(DECKEL_TEXT.replace(/\| Schutzart  .*\n/, ''), tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.some((f) => f.includes('unter Mängel fehlt ein Punkt zur Schutzart')), JSON.stringify(ergebnis.fehler));
+});
+lehntAb('Klappdeckel mit falscher Anzahl (sim-brg)', deckelText('| ja; fehlt; ja   |', '| ja; fehlt |'),
+  'Stromkreis SK2: Klappdeckel "ja; fehlt" hat 2 Werte, der Stromkreis 3 Dosen');
+lehntAb('Klappdeckel mit ungültigem Wert (sim-brg)', deckelText('| ja; fehlt; ja   |', '| ja; offen; ja |'),
+  'Stromkreis SK2: Klappdeckel "offen" ungültig');
+lehntAb('Klappdeckel am Lichtauslass (sim-brg)', deckelText('| nein; ja; fehlt |', '| ja; ja; fehlt |'),
+  'Stromkreis SK4: Klappdeckel gibt es nur an Steckdose und Drehstromsteckdose, nicht an Lichtauslass');
+
 lehntAb('Dosen Kennzeichen mit falscher Anzahl (sim-2ax)',
   kennzeichenText([['| ja; SK4           |', '| ja; fehlt; SK4    |']]),
   'Stromkreis SK1: Dosen Kennzeichen "ja; fehlt; SK4" hat 3 Werte, der Stromkreis 2 Dosen');

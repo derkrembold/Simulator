@@ -93,13 +93,13 @@ der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, di
 Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
 angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- |
-| SK1        | G1     | Licht Werkstatt     | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |
-| SK2        | G2     | Steckdose Werkstatt | Steckdose    | 1            | 1       | B        | 16     | L2    | ja   |              |              | nein           |
-| SK3        | G3     | Steckdosen Büro     | Steckdose    | 2            | 1       | B        | 16     | L3    | ja   |              |              | nein           |
-| SK4        | G4     | Steckdosen Sozialraum | Steckdose  | 2            | 1       | B        | 16     | L1    | ja   |              |              | nein           |
-| SK5        | G5     | Drehstromsteckdose Werkstatt | Drehstromsteckdose | 1 | 3     | C        | 16     |       | ja   |              |              | nein           |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Klappdeckel     |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | --------------- |
+| SK1        | G1     | Licht Werkstatt     | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja   |              |              | nein           |                 |
+| SK2        | G2     | Steckdose Werkstatt | Steckdose    | 1            | 1       | B        | 16     | L2    | ja   |              |              | nein           | ja              |
+| SK3        | G3     | Steckdosen Büro     | Steckdose    | 2            | 1       | B        | 16     | L3    | ja   |              |              | nein           |                 |
+| SK4        | G4     | Steckdosen Sozialraum | Steckdose  | 2            | 1       | B        | 16     | L1    | ja   |              |              | nein           |                 |
+| SK5        | G5     | Drehstromsteckdose Werkstatt | Drehstromsteckdose | 1 | 3     | C        | 16     |       | ja   |              |              | nein           | ja              |
 
 Drehfeld = links: An den Dosen dieses Drehstrom-Stromkreises sind L2 und L3 vertauscht
 angeklemmt (Linksdrehfeld, Mangel). Die Spalte `Drehfeld (rechts/links)` darf fehlen, leer heißt

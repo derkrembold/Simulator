@@ -22,7 +22,7 @@ const { erstelleRekorder } = require('./fahrplan_rekorder.js');
 const basis = require('./messgeraet_steuerung.js');
 const { bewerteAbschaltung } = require('../model/abschaltbedingung.js');
 const { leitungsBefunde } = require('../model/leitungsregeln.js');
-const { betriebsmittelBefunde, schutzBefunde } = require('../model/besichtigungsregeln.js');
+const { betriebsmittelBefunde, schutzBefunde, fehlendeKlappdeckel, schutzartMangelPunkt } = require('../model/besichtigungsregeln.js');
 const { PROTOKOLL_REGELN, TITEL_MAENGEL, TITEL_BEURTEILUNG, HEUTE, hatDrehstromEndstelle } = require('../model/protokoll_soll.js');
 const { standardKennzeichen, kennzeichenDerAnlage, dosenSchildMaengel, dosenMangelPunkt } = require('../model/kennzeichen.js');
 const messgeraet = erstelleRekorder(basis);
@@ -282,9 +282,10 @@ function endstellenVon(anlage, sk) {
 // gehört die Endstelle zu diesem LS.
 async function messeZuordnung(testcase, anlage, sk, endstelle) {
   const ctx = await starteAbschnitt(testcase, anlage);
+  const mitDeckel = (anlage.steckdosen_platzierung ?? []).some((p) => `${p.row}-${p.col}` === endstelle && p.klappdeckel === true);
   messgeraet.abschnittBeginnen(
     `Zuordnung Endstelle ${endstelle}: ${sk.ls.name}`,
-    `Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann ${sk.ls.name} aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu ${sk.ls.name} (${sk.bezeichnung}). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe.`
+    `Welcher Stromkreis versorgt diese Endstelle? Spannung an der Endstelle messen, dann ${sk.ls.name} aus- und wieder einschalten. Fällt die Spannung weg, gehört die Endstelle zu ${sk.ls.name} (${sk.bezeichnung}). Für die Zuordnung den LS schalten, nicht den RCD: der schaltet die ganze Gruppe.${mitDeckel ? ' Vor jeder Messung an dieser Dose den Klappdeckel aufklappen.' : ''}`
   );
   await messgeraet.drehknopfAufModus(ctx, 'V~');
   await messgeraet.messspitzeSetzen(ctx, { endstelle, netz: aderNetz(sk, sk.phasen[0]) }); // schwarz
@@ -1248,7 +1249,7 @@ async function berechneProtokoll(testcase) {
   ];
   const lsVon = new Map(stromkreise.map(({ sk }) => [sk.bezeichnung, nummern.get(sk.ls.name)]));
   const befundTexte = befunde.map((b) => `${lsVon.get(b.sk) ?? nummern.get(b.sk) ?? b.sk} ${b.ort}: ${b.text}`);
-  const geraetTexte = (liste) => liste.map((b) => `${nummern.get(b.geraet) ?? b.geraet} ${b.text}`);
+  const geraetTexte = (liste) => liste.map((b) => `${nummern.get(b.geraet)?.kz ?? b.geraet} ${b.text}`);
   for (const text of geraetTexte(auswahl)) console.log('Auswahl der Betriebsmittel:', text);
   for (const text of geraetTexte(schutz)) console.log('Schutz- und Überwachungseinrichtungen:', text);
   for (const text of befundTexte) console.log('Kabel und Leitungen:', text);
@@ -1263,6 +1264,12 @@ async function berechneProtokoll(testcase) {
   if (dosenMaengel.length > 0 && !dosenMangelPunkt(anlage.erwartete_maengel)) {
     console.log('Hinweis Dosen-Schild: Schild fehlt oder ist falsch, aber kein Mängel-Punkt zu den Dosen (Name mit Dose, jedes Schlüsselwort wie Dose + Beschriftung). Mängel-Punkt Kennzeichnung Dosen in anforderung.md eintragen?');
   }
+  if (fehlendeKlappdeckel(anlage).length > 0 && !schutzartMangelPunkt(anlage.erwartete_maengel)) {
+    console.log('Hinweis Klappdeckel: fehlt an einer Dose, aber kein Mängel-Punkt nennt nur die Schutzart. Mängel-Punkt Schutzart in anforderung.md eintragen?');
+  }
+  // Die Regel zum Klappdeckel nur nennen, wenn die Anlage Klappdeckel hat.
+  const deckelRegel = (anlage.steckdosen_platzierung ?? []).some((p) => p.klappdeckel)
+    ? ', jede Steckdose und Drehstromsteckdose in Werkstatt- und Maschinenräumen einen Klappdeckel (Schutzart IP44) hat' : '';
   const hier = (texte) => (texte.length > 0 ? ` Hier n.i.O.: ${texte.join('; ')}.` : '');
   // Mangel wie im Check (pruefeProtokoll()): Mängel-Punkte der Anlage, ein
   // Stromkreis im 2/3-Band, ein n.i.O. aus dem Fahrplan oder ein Punkt, der
@@ -1272,7 +1279,7 @@ async function berechneProtokoll(testcase) {
     || PROTOKOLL_REGELN.some((r) => r.art === 'nio');
   const ohnePunkte = (punkte) => punkte.map((p) => p.punkt);
   await kreuzeAn(testcase, 'Protokoll: Besichtigen ankreuzen',
-    `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O.${hier(geraetTexte(auswahl))} `
+    `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt${deckelRegel} und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O.${hier(geraetTexte(auswahl))} `
     + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O.${hier(befundTexte)} `
     + `Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.${hier(geraetTexte(schutz))}`,
     besichtigenPunkte, felderFuer(ABSCHNITTE_BESICHTIGEN, anlage, mangel, ohnePunkte(besichtigenPunkte)));

@@ -59,12 +59,12 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 
 |         | Spalte 1 | Spalte 2 | Spalte 3 |
 |---------|----------|----------|----------|
-| Reihe 1 | SK1 | SK2#ja | SK3 |
-| Reihe 2 | – | SK2#ja | SK3 |
-| Reihe 3 | – | SK2#fehlt | SK3 |
+| Reihe 1 | SK1+Deckel | SK2#ja+Deckel | SK3 |
+| Reihe 2 | – | SK2#ja+Deckel fehlt | SK3 |
+| Reihe 3 | – | SK2#fehlt+Deckel | SK3 |
 | Reihe 4 | SK4 | SK5 | SK6 |
-| Reihe 5 | SK4:Steckdose | SK5 | SK6:Lichtauslass |
-| Reihe 6 | SK4:Steckdose | – | – |
+| Reihe 5 | SK4:Steckdose+Deckel | SK5 | SK6:Lichtauslass |
+| Reihe 6 | SK4:Steckdose+Deckel fehlt | – | – |
 
 ## Legende
 
@@ -90,4 +90,5 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 
 | Punkt | Schlüsselwörter |
 |---|---|
+| Schutzart | Schutzart; IP44; IP54; IPX4; spritzwassergeschützt; Klappdeckel; Dose + Deckel; Steckdose + Deckel |
 | Kennzeichnung Dosen | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |

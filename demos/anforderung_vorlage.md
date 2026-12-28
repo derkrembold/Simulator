@@ -143,6 +143,15 @@ eines falsch, ist das ein Mangel, und unter Mängel muss ein eigener Punkt dazu 
 im Abschnitt Mängel). Sonst lehnt das Werkzeug die Anforderung ab. Nr. in der Messtabelle bleibt
 davon unberührt.
 
+Optional `Klappdeckel` (sim-brg): Steckdosen und Drehstromsteckdosen mit Klappdeckel (Schutzart
+IP44), z.B. in Werkstatt oder Schreinerei. Leer oder `nein` = kein Deckel und keiner nötig
+(trockener Raum wie Büro), `ja` = mit Deckel, `fehlt` = nötig, aber nicht da. Ein Wert gilt für alle
+Steckdosen des Stromkreises, sonst je Dose einer, mit `;` getrennt (z.B. `ja; fehlt`; für einen
+Lichtauslass `nein`). `fehlt` ist ein Mangel: „Auswahl der Betriebsmittel“ wird n.i.O., und unter
+Mängel muss der Punkt „Schutzart“ aktiv sein, bei dem jedes Schlüsselwort Schutzart, IP-Code,
+Spritzwasser, Klappdeckel oder `Dose + Deckel` nennt. Sonst lehnt das Werkzeug die Anforderung ab. Welche
+Räume versorgt werden, weiß der Prüfling von der Einstiegsseite, sonst fragt er nach.
+
 Gemischte Endstellen in einem Stromkreis: Endstelle z.B. `Steckdose + Lichtauslass` und
 Anzahl Dosen `2 + 1` (je Teil eine Anzahl). Alle Typen müssen zum LS passen (1-polig:
 Steckdose, Lichtauslass; 3-polig: Drehstromsteckdose, 5-polige Anschlussdose).
@@ -250,7 +259,7 @@ Beschriftung“, nicht zu „Beschriftung Schaltkasten fehlt“ und nicht zu „
 | RCD Prüftaste          |                 | F3-1 defekt; Prüftaste; Testtaste                                  |
 | Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |
 | Kabel und Leitungen    |                 | Leitung; Kabel; Querschnitt; Verdrahtung                           |
-| Schutzart              |                 | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
+| Schutzart              |                 | Schutzart; IP44; IP54; IPX4; spritzwassergeschützt; Klappdeckel; Dose + Deckel; Steckdose + Deckel |
 | Dokumentation          |                 | Dokumentation; Stromlaufplan; Schaltplan; Kennzeichnung; Beschriftung |
 | Kennzeichnung Dosen    |                 | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |
 

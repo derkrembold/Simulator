@@ -373,7 +373,11 @@ async function messspitzeSetzen(ctx, ziel) {
   // `endstelle` ("Reihe-Spalte", siehe view/steckdosen.js): Kontakt dieser
   // Endstelle statt einer Schraube im Schaltkasten.
   if (endstelle) {
-    await ctx.page.locator(`#steckdosen [data-endstelle="${endstelle}"] [data-netz="${netz}"]`).first().click();
+    const dose = ctx.page.locator(`#steckdosen [data-endstelle="${endstelle}"]`);
+    // Ein geschlossener Klappdeckel (sim-brg) verdeckt die Kontakte.
+    const deckel = dose.locator('[data-klappdeckel="zu"]');
+    if (await deckel.count() > 0) await deckel.click();
+    await dose.locator(`[data-netz="${netz}"]`).first().click();
     return;
   }
   const teile = [];

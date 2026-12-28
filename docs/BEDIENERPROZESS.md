@@ -73,7 +73,7 @@ Punkte nicht vor, berechnet der Check das Soll selbst aus der Anlage (`besichtig
 
 | Vorgabe                                      | Pflicht | Defaultwert | Prüfkriterium                                                                                                                                                                                                                               |
 | -------------------------------------------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auswahl der Betriebsmittel                   | Ja      | i.O., bei Fehler n.i.O. | Im Simulator (sim-18i, `model/besichtigungsregeln.js`) n.i.O., wenn eine Steckdose oder Drehstromsteckdose ohne RCD (weder Gruppen-RCD noch RCBO) angeschlossen ist, oder ein LS oder RCD einen größeren Bemessungsstrom hat als der Hauptschalter (gleich ist i.O.). |
+| Auswahl der Betriebsmittel                   | Ja      | i.O., bei Fehler n.i.O. | Im Simulator (sim-18i, `model/besichtigungsregeln.js`) n.i.O., wenn eine Steckdose oder Drehstromsteckdose ohne RCD (weder Gruppen-RCD noch RCBO) angeschlossen ist, ein LS oder RCD einen größeren Bemessungsstrom hat als der Hauptschalter (gleich ist i.O.) oder einer Steckdose oder Drehstromsteckdose der nötige Klappdeckel fehlt (Schutzart IP44, z.B. in der Werkstatt, sim-brg). |
 | Trenn- und Schaltgeräte                      | Ja      | i.O.        | Es sollte ein Trenngerät, also Hauptschalter, da sein.                                                                                                                                                                                      |
 | Brandabschottungen                           | Nein    |             | Nicht besonders relevant in Simulation                                                                                                                                                                                                      |
 | Gebäudesystemtechnik                         | Nein    |             | Nicht besonders relevant in Simulation                                                                                                                                                                                                      |
@@ -265,6 +265,11 @@ In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchn
   Stromkreis / Betriebsmittel" (ohnehin immer) und ein eigener Mängel-Punkt auf Seite 2, den die
   Anforderung vorgibt. Der Text muss Dose und Beschriftung zusammen nennen (z.B. "Steckdosen ohne
   Kennzeichnung"); "Beschriftung Schaltkasten fehlt" allein genügt nicht. Nr. in der Messtabelle bleibt wie oben, das Dosen-Schild zählt dafür nicht.
+- **Klappdeckel (sim-brg, umgesetzt):** Steckdosen und Drehstromsteckdosen in Werkstatt und
+  Schreinerei haben einen Klappdeckel (IP44). Klick auf den Deckel klappt ihn auf und zu, erst offen
+  sind die Kontakte frei. In trockenen Räumen (Büro, Sozialraum) ist keiner nötig; um
+  welche Räume es geht, weiß der Prüfling von der Einstiegsseite, sonst fragt er nach. Fehlt ein nötiger Deckel, ist das ein Mangel: n.i.O. bei "Auswahl der
+  Betriebsmittel" und ein Mängel-Punkt "Schutzart" auf Seite 2. Beispiel: `demos/demo_16`.
 - **Weitere Kennzeichen (sim-23w, P3, nach sim-0ns):** S, E, Q und X aus der Tabelle oben für
   Endstellen und Schalter. Noch offen: wo sie erscheinen (Zielbezeichnung, Schaltkasten, Dosen,
   Check), die Nummerierung, und welche Kennzeichen Lichtauslass, Drehstromsteckdose und

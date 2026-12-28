@@ -35,7 +35,10 @@ function klicke(element) {
 // einen Kontakt dieser Endstelle statt im Schaltkasten.
 function messspitzeSetzen({ bauteil, netz, endstelle }) {
   if (endstelle) {
-    klicke(document.querySelector(`#steckdosen [data-endstelle="${endstelle}"] [data-netz="${netz}"]`));
+    const dose = document.querySelector(`#steckdosen [data-endstelle="${endstelle}"]`);
+    // Wie ein Mensch: einen geschlossenen Klappdeckel (sim-brg) erst aufklappen.
+    klicke(dose?.querySelector('[data-klappdeckel="zu"]'));
+    klicke(dose?.querySelector(`[data-netz="${netz}"]`));
     return;
   }
   const teile = ['#schaltkasten svg circle'];

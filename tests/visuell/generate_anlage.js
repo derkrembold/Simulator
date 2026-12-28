@@ -387,11 +387,14 @@ function parseSteckdosenPlatzierung(abschnitt) {
       // des eigenen Stromkreises, "#fehlt" = kein Schild, "#SK3" = Kennzeichen
       // des Stromkreises SK3 (falsch beschriftet). Ohne "#" gilt der Standard
       // (DOSEN_MIT_SCHILD in model/kennzeichen.js).
-      const treffer = wert.match(/^(SK\d+)(?::([^@#]+?))?(?:@(\d+))?(?:#(SK\d+|ja|fehlt))?$/);
+      // Zuletzt optional der Klappdeckel (sim-brg): "+Deckel" = vorhanden,
+      // "+Deckel fehlt" = nötig, aber nicht da (Mangel Schutzart).
+      const treffer = wert.match(/^(SK\d+)(?::([^@#+]+?))?(?:@(\d+))?(?:#(SK\d+|ja|fehlt))?(\+Deckel( fehlt)?)?$/);
       if (!treffer) return;
       const platz = { row, col, sk: treffer[1], rotation: treffer[3] ? parseInt(treffer[3], 10) : 0 };
       if (treffer[2]) platz.endstelle = treffer[2].trim();
       if (treffer[4]) platz.schildRoh = treffer[4];
+      if (treffer[5]) platz.klappdeckel = treffer[6] ? 'fehlt' : true;
       platzierungen.push(platz);
     });
   });

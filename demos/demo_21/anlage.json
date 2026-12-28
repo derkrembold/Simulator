@@ -17,7 +17,8 @@
       "row": 0,
       "col": 1,
       "sk": "SK2",
-      "rotation": 0
+      "rotation": 0,
+      "klappdeckel": true
     },
     {
       "row": 0,
@@ -41,7 +42,8 @@
       "row": 2,
       "col": 1,
       "sk": "SK5",
-      "rotation": 0
+      "rotation": 0,
+      "klappdeckel": true
     },
     {
       "row": 3,

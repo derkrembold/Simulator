@@ -18,6 +18,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const generator = require('../tests/visuell/generate_anlage.js');
 const { passtKennzeichen, dosenSchildMaengel, dosenMangelPunkt } = require('../model/kennzeichen.js');
+const { DOSEN_MIT_KLAPPDECKEL, fehlendeKlappdeckel, schutzartMangelPunkt } = require('../model/besichtigungsregeln.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
 const DEMOS_ORDNER = path.join(PROJEKT_ROOT, 'demos');
@@ -235,6 +236,10 @@ function parseAnforderung(text) {
       // mit Schild, sonst ohne), "ja", "fehlt" oder "SKn" (falsch: Kennzeichen
       // eines anderen Stromkreises).
       dosenKennzeichenRoh: (z['Dosen Kennzeichen'] ?? '').trim(),
+      // Optionale Spalte (sim-brg): Klappdeckel (IP44) je Dose, mit ";"
+      // getrennt oder ein Wert für alle Steckdosen des Stromkreises. Leer oder
+      // "nein" = keiner nötig, "ja", "fehlt" = nötig, aber nicht da (Mangel).
+      klappdeckelRoh: (z.Klappdeckel ?? '').trim(),
       mitKennzeichenSpalte: 'LS Kennzeichen' in z || 'Dosen Kennzeichen' in z
     };
   });
@@ -431,6 +436,7 @@ function pruefeAnforderung(anf) {
   }
 
   pruefeKennzeichnung(anf, muss);
+  pruefeKlappdeckel(anf, muss);
 
   for (const [tabelle, punkte] of [['Mängel', anf.maengel], ['Beurteilung', anf.beurteilung]]) {
     for (const p of punkte) {
@@ -495,6 +501,33 @@ function dosenSchilder(s) {
   const werte = s.dosenKennzeichenRoh === '' ? [''] : s.dosenKennzeichenRoh.split(';').map((w) => w.trim());
   if (werte.length === 1) return Array.from({ length: s.dosen ?? 0 }, () => werte[0]);
   return werte.length === s.dosen ? werte : null;
+}
+
+// Klappdeckel je Dose (sim-brg) aus der Spalte Klappdeckel: Liste mit einem
+// Eintrag je Dose ('' = keiner nötig), null bei falscher Anzahl. Ein einzelner
+// Wert gilt für alle Steckdosen und Drehstromsteckdosen, nicht für
+// Anschlussdosen desselben Stromkreises.
+function klappdeckel(s) {
+  const werte = s.klappdeckelRoh.split(';').map((w) => w.trim()).map((w) => (w === 'nein' ? '' : w));
+  if (werte.length === 1 && s.dosenTypen.some((t) => DOSEN_MIT_KLAPPDECKEL.includes(t))) {
+    return s.dosenTypen.map((t) => (DOSEN_MIT_KLAPPDECKEL.includes(t) ? werte[0] : ''));
+  }
+  if (werte.length === 1) return s.dosenTypen.map(() => werte[0]);
+  return werte.length === s.dosen ? werte : null;
+}
+
+function pruefeKlappdeckel(anf, muss) {
+  for (const s of anf.stromkreise) {
+    const werte = klappdeckel(s);
+    if (werte === null) {
+      muss(false, `Stromkreis ${s.name}: Klappdeckel "${s.klappdeckelRoh}" hat ${s.klappdeckelRoh.split(';').length} Werte, der Stromkreis ${s.dosen} Dosen (ein Wert für alle oder je Dose einer, mit ";" getrennt)`);
+      continue;
+    }
+    werte.forEach((w, i) => {
+      muss(['', 'ja', 'fehlt'].includes(w), `Stromkreis ${s.name}: Klappdeckel "${w}" ungültig (leer, nein, ja oder fehlt)`);
+      muss(w === '' || DOSEN_MIT_KLAPPDECKEL.includes(s.dosenTypen[i]), `Stromkreis ${s.name}: Klappdeckel gibt es nur an Steckdose und Drehstromsteckdose, nicht an ${s.dosenTypen[i]}`);
+    });
+  }
 }
 
 // Kennzeichen-Zelle in bauteile.md (sim-mb5): leer = "Standard" (die
@@ -1109,10 +1142,12 @@ function schreibeBauteile(anf, modell, demoName) {
     for (let r = 0; r < reihen; r++) {
       // Weicht der Typ der Dose vom Haupttyp des Stromkreises ab, steht er
       // in der Zelle ("SK1:Lichtauslass", sim-lfi).
-      // Ein Schild abweichend vom Standard steht dahinter ("SK1#SK3", sim-2ax).
+      // Ein Schild abweichend vom Standard steht dahinter ("SK1#SK3", sim-2ax),
+      // zuletzt der Klappdeckel ("SK1+Deckel", "SK1+Deckel fehlt", sim-brg).
       const zelle = (s) => {
         const schild = mitKennzeichnung(anf) ? dosenSchilder(s)[r] : '';
-        return (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`) + (schild ? `#${schild}` : '');
+        return (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`) + (schild ? `#${schild}` : '')
+          + ({ ja: '+Deckel', fehlt: '+Deckel fehlt' }[klappdeckel(s)[r]] ?? '');
       };
       const zellen = Array.from({ length: spalten }, (_, i) => (block[i] && r < block[i].dosen ? zelle(block[i]) : '–'));
       zeilen.push(`| Reihe ${++reihenNr} | ${zellen.join(' | ')} |`);
@@ -1178,6 +1213,12 @@ function erzeugeModell(anforderungText, ordner, demoName) {
   const dosenMaengel = dosenSchildMaengel(anlage);
   if (dosenMaengel.length > 0 && !dosenMangelPunkt(anf.maengel)) {
     return { fehler: [`Dosen-Schild fehlt oder ist falsch (${dosenMaengel.map((m) => `${m.sk} ${m.art}`).join(', ')}): unter Mängel fehlt ein Punkt zu den Dosen (Name mit "Dose", jedes Schlüsselwort verlangt Dose und Beschriftung zusammen), z.B. Kennzeichnung Dosen mit "Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild"`] };
+  }
+  // Fehlt ein nötiger Klappdeckel, verlangt der Check einen Mängel-Punkt zur
+  // Schutzart (sim-brg, Entscheidung des Menschen).
+  const ohneDeckel = fehlendeKlappdeckel(anlage);
+  if (ohneDeckel.length > 0 && !schutzartMangelPunkt(anf.maengel)) {
+    return { fehler: [`Klappdeckel fehlt (${ohneDeckel.map((p) => p.sk).join(', ')}): unter Mängel fehlt ein Punkt zur Schutzart (jedes Schlüsselwort nennt Schutzart, IP-Code, Spritzwasser, Klappdeckel oder Dose + Deckel), z.B. Schutzart mit "Schutzart; IP44; Klappdeckel"`] };
   }
   const graph = generator.generiereGraph(ordner);
   fs.writeFileSync(path.join(ordner, 'anlage.json'), JSON.stringify(anlage, null, 2));

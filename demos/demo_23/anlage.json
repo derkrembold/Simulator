@@ -18,6 +18,7 @@
       "col": 1,
       "sk": "SK2",
       "rotation": 0,
+      "klappdeckel": true,
       "schild": "F4-2"
     },
     {
@@ -46,6 +47,7 @@
       "col": 1,
       "sk": "SK5",
       "rotation": 0,
+      "klappdeckel": true,
       "schild": "F2-1"
     },
     {

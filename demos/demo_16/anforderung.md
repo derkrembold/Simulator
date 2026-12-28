@@ -56,14 +56,14 @@ der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, di
 Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
 angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                          | Endstelle                | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Dosen Kennzeichen |
-| ---------- | ------ | ----------------------------- | ------------------------ | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ | -------------- | ----------------- |
-| SK1        | G1     | Maschinen Drehstrom           | Drehstromsteckdose       | 1            | 3       | C        | 20     |       | ja  | 0,1 / 0,2 / 0,15 |  | nein           |   |
-| SK2        | G1     | Hobelbank Steckdosen          | Steckdose                | 3            | 1       | B        | 16     | L1    | ja  | 0,2 | 0,1 | ja             | ja; ja; fehlt |
-| SK3        | G1     | Werkstatt Licht               | Lichtauslass             | 3            | 1       | B        | 10     | L2    | ja  | 0,05 | 0,08 | nein           |   |
-| SK4        | G1     | Maschinenraum Licht, Steckdose | Lichtauslass + Steckdose | 1 + 2        | 1       | B        | 16     | L3    | ja  | 0,15 | 0,12 | ja             |   |
-| SK5        | G2     | Lager Licht                   | Lichtauslass             | 2            | 1       | B        | 10     | L1    | ja  | 0,3 | 0,1 | nein           |   |
-| SK6        | G2     | Büro Steckdose und Licht      | Steckdose + Lichtauslass | 1 + 1        | 1       | B        | 16     | L1    | ja  | 0,1 | 0,25 | nein           |   |
+| Stromkreis | Gruppe | Ziel                          | Endstelle                | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Dosen Kennzeichen | Klappdeckel     |
+| ---------- | ------ | ----------------------------- | ------------------------ | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ | -------------- | ----------------- | --------------- |
+| SK1        | G1     | Maschinen Drehstrom           | Drehstromsteckdose       | 1            | 3       | C        | 20     |       | ja  | 0,1 / 0,2 / 0,15 |  | nein           |   | ja              |
+| SK2        | G1     | Hobelbank Steckdosen          | Steckdose                | 3            | 1       | B        | 16     | L1    | ja  | 0,2 | 0,1 | ja             | ja; ja; fehlt | ja; fehlt; ja   |
+| SK3        | G1     | Werkstatt Licht               | Lichtauslass             | 3            | 1       | B        | 10     | L2    | ja  | 0,05 | 0,08 | nein           |   |                 |
+| SK4        | G1     | Maschinenraum Licht, Steckdose | Lichtauslass + Steckdose | 1 + 2        | 1       | B        | 16     | L3    | ja  | 0,15 | 0,12 | ja             |   | nein; ja; fehlt |
+| SK5        | G2     | Lager Licht                   | Lichtauslass             | 2            | 1       | B        | 10     | L1    | ja  | 0,3 | 0,1 | nein           |   |                 |
+| SK6        | G2     | Büro Steckdose und Licht      | Steckdose + Lichtauslass | 1 + 1        | 1       | B        | 16     | L1    | ja  | 0,1 | 0,25 | nein           |   |                 |
 
 AFDD = ja macht aus dem LS ein Kombigerät "LS mit AFDD" (Brandschutzschalter): 2-polig,
 schaltet L und N, braucht 2 TE. Nur bei 1-poligem LS und nur in einer Gruppe mit RCD. Die
@@ -133,7 +133,7 @@ Beschriftung“, nicht zu „Beschriftung Schaltkasten fehlt“ und nicht zu „
 | RCD Prüftaste          |                 | F3-1 defekt; Prüftaste; Testtaste                                  |
 | Spannungsfall          |                 | Spannungsfall; Spannungsabfall                                     |
 | Kabel und Leitungen    |                 | Leitung; Kabel; Querschnitt; Verdrahtung                           |
-| Schutzart              |                 | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
+| Schutzart              | Schutzart; IP44; IP54; IPX4; spritzwassergeschützt; Klappdeckel; Dose + Deckel; Steckdose + Deckel | Schutzart; IP44; IPX4; spritzwassergeschützt                       |
 | Dokumentation          |                 | Dokumentation; Stromlaufplan; Schaltplan; Kennzeichnung; Beschriftung |
 | Kennzeichnung Dosen    | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild | Dose + Kennzeichnung; Dose + Beschriftung; Dose + Schild; Steckdose + Kennzeichnung; Steckdose + Beschriftung; Steckdose + Schild |
 

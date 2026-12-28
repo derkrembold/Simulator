@@ -5866,6 +5866,15 @@ aus Teilen mit ` + ` prüft der Check mit `passtSchluesselwort()`: alle Teile m�
 Zeile stehen (sim-6bp, Festlegung Mensch; die Linien auf Seite 2 sind einzelne Felder, der Check
 verbindet sie mit Zeilenumbruch). Der Fahrplan schreibt alle Teile als eine Zeile.
 
+**Klappdeckel (sim-brg):** Spalte `Klappdeckel` im Demo-Werkzeug (je Dose leer/`nein`, `ja`,
+`fehlt`), in `bauteile.md` hinter der Zelle der Platzierung (`SK1+Deckel`, `SK2#fehlt+Deckel fehlt`).
+`anlage.json` bekommt je Platzierung `klappdeckel`: `true` (die View zeichnet den Deckel), `'fehlt'`
+(nötig, aber nicht da) oder kein Feld (keiner nötig). `fehlendeKlappdeckel()` und
+`schutzartMangelPunkt()` in `model/besichtigungsregeln.js` liefern Befund und Mängel-Punkt;
+`betriebsmittelBefunde()` macht daraus das n.i.O. für Fahrplan und Check. `messspitzeSetzen()` in
+`tools/messgeraet_steuerung.js` und `controller/fahrplan_ausfuehrung.js` klappt einen geschlossenen
+Deckel vor dem Setzen auf, der Fahrplan hat dafür keinen eigenen Schritt.
+
 **Fehlerwiderstände (sim-vdo):** Die Fehler aus der Anforderung landen in der Fehlertabelle von
 `netzplan.md` (Spalten Netz, Widerstand, Ort) und damit in `graph.fehlertabelle`. Eine Zahl gilt
 für den ersten Außenleiter, `a / b / c` je Außenleiter. Stromkreis-Fehler sitzen auf der Zuleitung

@@ -45,8 +45,9 @@ const MIME_TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'a
 // testcase_02 bleibt Fixture für billige Einzeltests und läuft hier nicht mit
 // (sim-unq); Sonderfälle stehen in testcase_10.
 const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', 'testcase_06', 'testcase_08', 'testcase_09', 'testcase_10', 'testcase_11', 'testcase_12'];
-// Abgespielte Anlagen, Pfad relativ zum Projektordner.
-const ANLAGEN = TESTCASES.map((t) => `tests/visuell/${t}`);
+// Abgespielte Anlagen, Pfad relativ zum Projektordner. demo_16 hat Dosen mit
+// und ohne Klappdeckel (sim-brg).
+const ANLAGEN = [...TESTCASES.map((t) => `tests/visuell/${t}`), 'demos/demo_16'];
 
 function starteServer() {
   return new Promise((resolve) => {
@@ -193,6 +194,25 @@ async function main() {
     }, { punkt, schritte });
     erwarteGleich(await zustandNach(['ankreuzen', 'ankreuzen']), '☒ ☒', 'zweimal ankreuzen');
     erwarteGleich(await zustandNach(['klick', 'klick', 'ankreuzen']), '☐ ☒ ☒', 'erst von Hand angekreuzt, dann ankreuzen');
+    await page.close();
+  });
+
+  // sim-brg: Der Replay klappt den Deckel vor der Messspitze auf und lässt ihn
+  // bei weiteren Messspitzen offen. SK2 in demo_21 liegt an Endstelle 0-1.
+  await pruefe('messspitzeSetzen: geschlossener Klappdeckel wird aufgeklappt und bleibt offen', async () => {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+    await page.goto(`http://localhost:${port}/index.html?anlage=demos/demo_21/anlage.json`);
+    await page.waitForSelector('#steckdosen [data-endstelle="0-1"] [data-klappdeckel="zu"]');
+    const zustand = await page.evaluate(async () => {
+      const { fuehreSchrittAus } = await import('/controller/fahrplan_ausfuehrung.js');
+      const dose = document.querySelector('#steckdosen [data-endstelle="0-1"]');
+      const netze = [...new Set([...dose.querySelectorAll('[data-netz]')].map((el) => el.dataset.netz))];
+      return netze.slice(0, 2).map((netz) => {
+        fuehreSchrittAus({ funktion: 'messspitzeSetzen', argumente: [{ endstelle: '0-1', netz }] });
+        return dose.querySelector('[data-klappdeckel]').dataset.klappdeckel;
+      }).join();
+    });
+    erwarteGleich(zustand, 'offen,offen', 'Deckel nach zwei Messspitzen');
     await page.close();
   });
 

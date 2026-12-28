@@ -1141,6 +1141,126 @@ async function main() {
     await page.close();
   });
 
+  await pruefe('IP44-Klappdeckel (Schuko & Drehstrom): zu verdeckt alle Kontakte, offen vollständig sichtbar und ohne Überdeckung (sim-k3j)', async () => {
+    const page = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
+    await page.route('**/tests/visuell/testcase_12/anlage.json', async (route) => {
+      const orig = JSON.parse(fs.readFileSync(path.join(PROJEKT_ROOT, 'tests/visuell/testcase_12/anlage.json'), 'utf8'));
+      // Randfall ohne Standort und ohne Schilder, plus zwei direkt übereinanderliegende Dosen (0-0 Schuko, 1-0 CEE)
+      delete orig.standort;
+      const sk2 = orig.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise).find((s) => s.bezeichnung === 'SK2');
+      if (sk2?.leitung?.adern && sk2.leitung.adern.length === 3) {
+        sk2.leitung.adern.push(
+          { funktion: 'L1', farbe: 'schwarz', netz: 'Test_L1_SK2' },
+          { funktion: 'L3', farbe: 'grau', netz: 'Test_L3_SK2' }
+        );
+      }
+      orig.steckdosen_platzierung = [
+        { row: 0, col: 0, sk: 'SK1', rotation: 0, endstelle: 'Steckdose', klappdeckel: true },
+        { row: 0, col: 1, sk: 'SK1', rotation: 0, endstelle: 'Steckdose' },
+        { row: 0, col: 2, sk: 'SK2', rotation: 90, endstelle: 'Steckdose', klappdeckel: true },
+        { row: 1, col: 0, sk: 'SK2', rotation: 0, endstelle: 'Drehstromsteckdose', klappdeckel: true }
+      ];
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify(orig) });
+    });
+    await page.goto(`http://localhost:${port}/index.html?anlage=tests/visuell/testcase_12/anlage.json`);
+    await page.waitForSelector('#steckdosen svg [data-klappdeckel]');
+
+    // Dose 0-1 (ohne klappdeckel) darf keinen Klappdeckel haben
+    const ohneDeckel = await page.locator('#steckdosen [data-endstelle="0-1"] [data-klappdeckel]').count();
+    if (ohneDeckel !== 0) throw new Error(`Dose ohne klappdeckel hat unerwartet ${ohneDeckel} Deckel`);
+
+    const pruefeAlleKontakte = async (endstelle, erwartetTrefferInDeckel) => {
+      const ergebnis = await page.evaluate(({ pos, inDeckelErwartet }) => {
+        const dose = document.querySelector(`#steckdosen [data-endstelle="${pos}"]`);
+        const kontakte = [...dose.querySelectorAll('circle[data-netz], rect[data-netz]')];
+        return kontakte.map((k, idx) => {
+          const r = k.getBoundingClientRect();
+          const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const inDeckel = !!el?.closest('[data-klappdeckel]');
+          const ok = inDeckelErwartet ? (inDeckel && el !== k) : (!inDeckel && el === k);
+          return { idx, tag: k.tagName, inDeckel, selbst: el === k, ok };
+        });
+      }, { pos: endstelle, inDeckelErwartet: erwartetTrefferInDeckel });
+      if (ergebnis.length === 0 || ergebnis.some((e) => !e.ok)) {
+        throw new Error(`${endstelle}: Kontakt-Trefferprüfung (verdeckt=${erwartetTrefferInDeckel}) fehlgeschlagen: ${JSON.stringify(ergebnis)}`);
+      }
+    };
+
+    const pruefeDose = async (endstelle, kontaktAnzahl, mitTastatur) => {
+      const dose = page.locator(`#steckdosen [data-endstelle="${endstelle}"]`);
+      const deckel = dose.locator('[data-klappdeckel]');
+      const gefundeneKontakte = await dose.locator('circle[data-netz], rect[data-netz]').count();
+      if (gefundeneKontakte !== kontaktAnzahl) {
+        throw new Error(`${endstelle}: erwarte ${kontaktAnzahl} Kontakte, gefunden ${gefundeneKontakte}`);
+      }
+
+      const zustandInit = await deckel.getAttribute('data-klappdeckel');
+      if (zustandInit !== 'zu') throw new Error(`${endstelle}: erwarte Initialzustand "zu", gefunden "${zustandInit}"`);
+
+      // Geschlossen: alle Kontakte (inkl. PE-Rechtecke) vom Deckel verdeckt
+      await pruefeAlleKontakte(endstelle, true);
+
+      // Klick auf Deckel klappt auf
+      await deckel.click();
+      if ((await deckel.getAttribute('data-klappdeckel')) !== 'offen') {
+        throw new Error(`${endstelle}: Deckel nach Klick nicht offen`);
+      }
+
+      // Geöffneter Deckel liegt vollständig innerhalb des SVG-Rahmens (nicht abgeschnitten)
+      const imSvg = await page.evaluate((pos) => {
+        const svg = document.querySelector('#steckdosen svg').getBoundingClientRect();
+        const d = document.querySelector(`#steckdosen [data-endstelle="${pos}"] [data-klappdeckel]`).getBoundingClientRect();
+        return {
+          passt: d.left >= svg.left && d.top >= svg.top && d.right <= svg.right && d.bottom <= svg.bottom,
+          d: { left: d.left, top: d.top, right: d.right, bottom: d.bottom },
+          svg: { left: svg.left, top: svg.top, right: svg.right, bottom: svg.bottom }
+        };
+      }, endstelle);
+      if (!imSvg.passt) {
+        throw new Error(`${endstelle}: geöffneter Deckel ragt über SVG-Rand hinaus: ${JSON.stringify(imSvg)}`);
+      }
+
+      // Offen: alle Kontakte frei treffbar und Klick öffnet das Ader-Popup
+      await pruefeAlleKontakte(endstelle, false);
+      await dose.locator('circle[data-netz], rect[data-netz]').first().click();
+      const popupSichtbar = await page.evaluate(() => getComputedStyle(document.querySelector('.popup')).display !== 'none');
+      if (!popupSichtbar) throw new Error(`${endstelle}: Kontakt bei offenem Deckel nicht klickbar (Popup blieb zu)`);
+      await page.mouse.click(5, 5);
+
+      // Erneuter Klick klappt wieder zu
+      await deckel.click();
+      if ((await deckel.getAttribute('data-klappdeckel')) !== 'zu') {
+        throw new Error(`${endstelle}: Deckel nach erneutem Klick nicht wieder zu`);
+      }
+      await pruefeAlleKontakte(endstelle, true);
+
+      if (mitTastatur) {
+        await deckel.focus();
+        await page.keyboard.press('Enter');
+        if ((await deckel.getAttribute('data-klappdeckel')) !== 'offen') {
+          throw new Error(`${endstelle}: Deckel nach Enter nicht offen`);
+        }
+        await page.keyboard.press(' ');
+        if ((await deckel.getAttribute('data-klappdeckel')) !== 'zu') {
+          throw new Error(`${endstelle}: Deckel nach Space nicht wieder zu`);
+        }
+      }
+    };
+
+    await pruefeDose('0-0', 4, true);
+    await pruefeDose('0-2', 4, false);
+    await pruefeDose('1-0', 5, true);
+
+    // Direkt übereinanderliegende Dosen (0-0 Schuko IP44 oben, 1-0 CEE IP44 unten):
+    // beide geöffnet -> unterer CEE-Deckel darf keine Kontakte der oberen Schuko-Dose verdecken.
+    await page.locator('#steckdosen [data-endstelle="0-0"] [data-klappdeckel]').click();
+    await page.locator('#steckdosen [data-endstelle="1-0"] [data-klappdeckel]').click();
+    await pruefeAlleKontakte('0-0', false);
+    await pruefeAlleKontakte('1-0', false);
+
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

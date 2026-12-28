@@ -93,7 +93,7 @@ function abgerundetesRechteckPfad(x, y, w, h, r) {
     + `V ${y + r} a ${r} ${r} 0 0 1 ${r} ${-r} Z`;
 }
 
-function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
+function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, klappdeckel = false) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
   const aussenW = 79.406654 * MM, aussenH = 76.067119 * MM, aussenRx = 3.6 * MM;
@@ -106,12 +106,12 @@ function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
   }));
   g.appendChild(svgEl('rect', {
     x: aussenX, y: aussenY, width: aussenW, height: aussenH, rx: aussenRx,
-    fill: '#ffffff', stroke: '#334155', 'stroke-width': 1.2
+    fill: klappdeckel ? '#cfd5de' : '#ffffff', stroke: '#334155', 'stroke-width': 1.2
   }));
   g.appendChild(svgEl('rect', {
     x: cx - 55.102277 * MM / 2, y: cy - 53.223653 * MM / 2,
     width: 55.102277 * MM, height: 53.223653 * MM, rx: 2.7 * MM,
-    fill: '#f8fafc', stroke: '#475569', 'stroke-width': 1.05648
+    fill: klappdeckel ? '#dfe4ec' : '#f8fafc', stroke: '#475569', 'stroke-width': 1.05648
   }));
   // Mulden-Tiefe als <path> hinter dem fill="none"-Kreis (so bleibt der
   // circle[fill="none"]-Zähler in den visuellen Tests unberührt).
@@ -164,6 +164,10 @@ function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
       fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 0.9, 'pointer-events': 'none'
     }));
     g.appendChild(klickbar(svgEl('rect', { x: bx, y: by, width: peW, height: peH, fill: '#666666' }), peAder, onSchraubeKlick));
+  }
+
+  if (klappdeckel) {
+    zeichneSchukoKlappdeckel(g, cx, cy, aussenY);
   }
 
   svg.appendChild(g);
@@ -236,6 +240,8 @@ const HERD_TIEFE_ID = 'herd-tiefe';
 const TIEFE_SCHATTEN = { fill: 'none', stroke: '#94a3b8', 'stroke-width': 2.2 };
 const CEE_KRAGEN_ID = 'cee-kragen';
 const CEE_INNEN_ID = 'cee-innen';
+const IP44_SCHUKO_DECKEL_ID = 'ip44-schuko-deckel';
+const IP44_CEE_DECKEL_ID = 'ip44-cee-deckel';
 function legeTiefenVerlaufAn(svg) {
   const defs = svgEl('defs', {});
   const verlauf = svgEl('radialGradient', { id: TIEFE_VERLAUF_ID, cx: '50%', cy: '50%', r: '50%' });
@@ -260,6 +266,18 @@ function legeTiefenVerlaufAn(svg) {
   ceeInnen.appendChild(svgEl('stop', { offset: '75%', 'stop-color': '#e3524e' }));
   ceeInnen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#c93b37' }));
   defs.appendChild(ceeInnen);
+
+  const schukoDeckel = svgEl('linearGradient', { id: IP44_SCHUKO_DECKEL_ID, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+  schukoDeckel.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#bfc7d3' }));
+  schukoDeckel.appendChild(svgEl('stop', { offset: '60%', 'stop-color': '#aeb7c4' }));
+  schukoDeckel.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#94a0b0' }));
+  defs.appendChild(schukoDeckel);
+
+  const ceeDeckel = svgEl('radialGradient', { id: IP44_CEE_DECKEL_ID, cx: '45%', cy: '40%', r: '60%' });
+  ceeDeckel.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#eb4b4b' }));
+  ceeDeckel.appendChild(svgEl('stop', { offset: '70%', 'stop-color': '#d93030' }));
+  ceeDeckel.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#b01c1c' }));
+  defs.appendChild(ceeDeckel);
 
   // Herdanschlussdose: deutlich heller und flacher als die tiefe Schuko-Mulde
   // (fast weiß in der Mitte, nur sanft zum Rand hin abgetönt, sim-ulo).
@@ -362,7 +380,186 @@ const DREHSTROM_KONTAKTE = [
   { funktion: 'N', dx: 19.97, dy: 6.49 }
 ].map(({ funktion, dx, dy }) => ({ funktion, dx: dx * DREHSTROM_SKALIERUNG, dy: dy * DREHSTROM_SKALIERUNG }));
 
-function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
+function erstelleKlappdeckel(baueZu, baueOffen) {
+  let offen = false;
+  const deckel = svgEl('g', {
+    'data-klappdeckel': 'zu',
+    role: 'button',
+    tabindex: '0',
+    'aria-expanded': 'false',
+    'aria-label': 'Klappdeckel öffnen',
+    style: 'cursor: pointer'
+  });
+  const zuGruppe = svgEl('g', {});
+  const offenGruppe = svgEl('g', { display: 'none' });
+  baueZu(zuGruppe);
+  baueOffen(offenGruppe);
+  deckel.appendChild(zuGruppe);
+  deckel.appendChild(offenGruppe);
+
+  const umschalten = (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    offen = !offen;
+    deckel.setAttribute('data-klappdeckel', offen ? 'offen' : 'zu');
+    deckel.setAttribute('aria-expanded', String(offen));
+    deckel.setAttribute('aria-label', offen ? 'Klappdeckel schließen' : 'Klappdeckel öffnen');
+    zuGruppe.setAttribute('display', offen ? 'none' : '');
+    offenGruppe.setAttribute('display', offen ? '' : 'none');
+  };
+  deckel.addEventListener('click', umschalten);
+  deckel.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') umschalten(ev);
+  });
+  return deckel;
+}
+
+function zeichneSchukoKlappdeckel(g, cx, cy, aussenY) {
+  const deckelW = 60 * MM, deckelH = 57 * MM, deckelRx = 2.6 * MM;
+  const deckelX = cx - deckelW / 2;
+  const scharnierY = aussenY + 9 * MM;
+  const offenH = 26 * MM;
+  const offenY = scharnierY - offenH;
+
+  // Feste Scharnier-Mulde oben im Feuchtraumgehäuse (wie lokale Vorlage).
+  g.appendChild(svgEl('rect', {
+    x: cx - 22 * MM, y: aussenY + 2 * MM, width: 44 * MM, height: 6 * MM, rx: 1.5 * MM,
+    fill: '#b8c1ce', stroke: '#475569', 'stroke-width': 0.9, 'pointer-events': 'none'
+  }));
+
+  g.appendChild(erstelleKlappdeckel(
+    (zu) => {
+      zu.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(deckelX + 1, scharnierY + 2.5, deckelW, deckelH, deckelRx),
+        fill: 'rgba(15, 23, 42, 0.22)', 'pointer-events': 'none'
+      }));
+      zu.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(deckelX, scharnierY, deckelW, deckelH, deckelRx),
+        fill: `url(#${IP44_SCHUKO_DECKEL_ID})`, stroke: '#475569', 'stroke-width': 1.2
+      }));
+      // Scharnierband oben
+      zu.appendChild(svgEl('rect', {
+        x: deckelX + 3, y: scharnierY + 2, width: deckelW - 6, height: 6, rx: 1.5,
+        fill: '#94a0b0', stroke: '#64748b', 'stroke-width': 0.7
+      }));
+      // Gebogene Griffmulde unten
+      const muldeY = scharnierY + deckelH - 2;
+      zu.appendChild(svgEl('path', {
+        d: `M ${cx - 21 * MM} ${muldeY} Q ${cx} ${muldeY - 12 * MM} ${cx + 21 * MM} ${muldeY} Z`,
+        fill: '#8592a3', stroke: '#64748b', 'stroke-width': 0.8
+      }));
+    },
+    (offen) => {
+      const dicke = 8;
+      // Leichter Schatten auf das Gehäuse direkt über dem Scharnier
+      offen.appendChild(svgEl('rect', {
+        x: deckelX + 3, y: scharnierY - 1, width: deckelW - 6, height: 7, rx: 2,
+        fill: 'rgba(15, 23, 42, 0.2)', 'pointer-events': 'none'
+      }));
+      // Stirnwand / Wandstärke oben drüber (an der freien Vorderkante, weg vom Scharnier)
+      offen.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(deckelX, offenY, deckelW, offenH - dicke + 4, deckelRx),
+        fill: '#7d8a9c', stroke: '#475569', 'stroke-width': 1.2
+      }));
+      // Sichtbare Griffmulde an der oberen Stirnwand
+      offen.appendChild(svgEl('path', {
+        d: `M ${cx - 18 * MM} ${offenY + 1} Q ${cx} ${offenY + 7} ${cx + 18 * MM} ${offenY + 1} Z`,
+        fill: '#64748b', stroke: '#475569', 'stroke-width': 0.7
+      }));
+      // Deckel-Fläche vom Scharnier bis unter die Stirnwand
+      offen.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(deckelX, offenY + dicke, deckelW, offenH - dicke, deckelRx),
+        fill: `url(#${IP44_SCHUKO_DECKEL_ID})`, stroke: '#475569', 'stroke-width': 1.2
+      }));
+      // Scharnierband unten am aufgeklappten Deckel
+      offen.appendChild(svgEl('rect', {
+        x: deckelX + 3, y: scharnierY - 7, width: deckelW - 6, height: 6, rx: 1.5,
+        fill: '#94a0b0', stroke: '#64748b', 'stroke-width': 0.7
+      }));
+      // Griffmulde auf der Deckel-Fläche zur oberen Kante
+      offen.appendChild(svgEl('path', {
+        d: `M ${cx - 19 * MM} ${offenY + dicke + 1} Q ${cx} ${offenY + dicke + 9} ${cx + 19 * MM} ${offenY + dicke + 1} Z`,
+        fill: '#8592a3', stroke: '#64748b', 'stroke-width': 0.7
+      }));
+    }
+  ));
+}
+
+function zeichneCeeKlappdeckel(g, cx, cy, aussenR) {
+  const deckelR = 44 * DREHSTROM_SKALIERUNG * MM;
+  const scharnierY = cy - aussenR + 5;
+  const offenRy = deckelR * 0.30;
+  const cyOffen = scharnierY - offenRy - 1;
+
+  // Fester Scharnierbock oben am roten Kragen mit Metallstift
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(cx - 14, scharnierY - 4, 28, 12, 3),
+    fill: '#bf2c2c', stroke: '#451212', 'stroke-width': 1.1, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('circle', {
+    cx, cy: scharnierY + 1, r: 2.4, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': 0.8, 'pointer-events': 'none'
+  }));
+
+  g.appendChild(erstelleKlappdeckel(
+    (zu) => {
+      // Schatten hinter geschlossenem Deckel
+      zu.appendChild(svgEl('path', {
+        d: kreisPfad(cx + 1, cy + 3, deckelR),
+        fill: 'rgba(15, 23, 42, 0.25)', 'pointer-events': 'none'
+      }));
+      // Griffnase unten (6 Uhr, ragt wie in der Vorlage über den Kragen hinaus)
+      zu.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(cx - 9, cy + deckelR - 4, 18, aussenR - deckelR + 9, 4),
+        fill: '#b01c1c', stroke: '#451212', 'stroke-width': 1.1
+      }));
+      // Scharnierlasche oben (12 Uhr)
+      zu.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(cx - 10, scharnierY - 2, 20, deckelR - aussenR + 12, 3),
+        fill: '#c92a2a', stroke: '#451212', 'stroke-width': 1
+      }));
+      // Runder Klappdeckel
+      zu.appendChild(svgEl('circle', {
+        cx, cy, r: deckelR,
+        fill: `url(#${IP44_CEE_DECKEL_ID})`, stroke: '#451212', 'stroke-width': 1.3
+      }));
+      // Dezenter Profilring ohne Logo
+      zu.appendChild(svgEl('path', {
+        d: kreisPfad(cx, cy, deckelR - 6),
+        fill: 'none', stroke: 'rgba(255, 255, 255, 0.22)', 'stroke-width': 1.2, 'pointer-events': 'none'
+      }));
+    },
+    (offen) => {
+      const dicke = 7;
+      // Scharnierlasche nach oben zum geöffneten Deckel
+      offen.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(cx - 10, cyOffen + offenRy - 2, 20, scharnierY - (cyOffen + offenRy) + 5, 3),
+        fill: '#c92a2a', stroke: '#451212', 'stroke-width': 1
+      }));
+      // Griffnase zeigt oben aus der Stirnwand des hochgeklappten Deckels
+      offen.appendChild(svgEl('path', {
+        d: abgerundetesRechteckPfad(cx - 8, cyOffen - offenRy - dicke - 6, 16, 11, 3.5),
+        fill: '#9f1a1a', stroke: '#451212', 'stroke-width': 1.1
+      }));
+      // Umlaufende Deckel-Wandstärke oben drüber (weg vom Scharnier)
+      offen.appendChild(svgEl('path', {
+        d: `M ${cx - deckelR} ${cyOffen + 1} L ${cx - deckelR} ${cyOffen - dicke} A ${deckelR} ${offenRy} 0 0 1 ${cx + deckelR} ${cyOffen - dicke} L ${cx + deckelR} ${cyOffen + 1} Z`,
+        fill: '#a61b1b', stroke: '#451212', 'stroke-width': 1.3
+      }));
+      // Perspektivisch gekippter roter Deckel (Deckel-Fläche)
+      offen.appendChild(svgEl('ellipse', {
+        cx, cy: cyOffen + 1, rx: deckelR, ry: offenRy,
+        fill: `url(#${IP44_CEE_DECKEL_ID})`, stroke: '#451212', 'stroke-width': 1.3
+      }));
+      // Dezenter Profilring auf der Deckel-Fläche für zusätzliche Plastizität
+      offen.appendChild(svgEl('ellipse', {
+        cx, cy: cyOffen + 1, rx: deckelR - 6, ry: Math.max(4, offenRy - 3),
+        fill: 'none', stroke: 'rgba(255, 255, 255, 0.22)', 'stroke-width': 1.1, 'pointer-events': 'none'
+      }));
+    }
+  ));
+}
+
+function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, klappdeckel = false) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
   const aussenR = DREHSTROM_R_AUSSEN * MM;
@@ -403,6 +600,10 @@ function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeK
     }));
     g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: 2 * MM, fill: '#666666' }), findeAder(adern, funktion), onSchraubeKlick));
     zeichnePruefbuchsenRand(g, kx, ky, 2 * MM);
+  }
+
+  if (klappdeckel) {
+    zeichneCeeKlappdeckel(g, cx, cy, aussenR);
   }
 
   svg.appendChild(g);
@@ -716,16 +917,29 @@ export const SteckdosenView = {
     const maxRow = Math.max(...platzierung.map((p) => p.row));
     const maxCol = Math.max(...platzierung.map((p) => p.col));
     const zellePx = ZELLE_MM * MM;
-    const inhaltBreite = (maxCol + 1) * zellePx;
+    const hatKlappdeckel = platzierung.some((p) => p.klappdeckel === true);
+    // Geöffnete IP44-Klappdeckel ragen über die 95-mm-Zelle hinaus. Damit sie
+    // weder am SVG-Rand abgeschnitten werden noch Kontakte von Nachbardosen
+    // verdecken, erhalten Anlagen mit Klappdeckel zusätzlichen Zellen- und
+    // Randabstand; ohne Klappdeckel bleibt das Raster unverändert.
+    const klappdeckelAbstand = hatKlappdeckel ? 56 : 0;
+    const spalteBreite = zellePx + klappdeckelAbstand;
+    const seitenRand = hatKlappdeckel ? klappdeckelAbstand / 2 : 0;
+    const inhaltBreite = (maxCol + 1) * spalteBreite + 2 * seitenRand;
     // Hat eine Dose ein Schild (sim-2ax), bekommt jede Reihe oben einen
     // Streifen dafür; ohne Schilder bleibt das Raster wie vorher.
     const schildStreifen = platzierung.some((p) => p.schild) ? DOSEN_SCHILD_STREIFEN : 0;
-    const reiheHoehe = zellePx + schildStreifen;
-    const inhaltHoehe = (maxRow + 1) * reiheHoehe;
+    const obenStreifen = Math.max(schildStreifen, klappdeckelAbstand);
+    const untenStreifen = klappdeckelAbstand;
+    const reiheHoehe = zellePx + obenStreifen;
+    const roheInhaltHoehe = (maxRow + 1) * reiheHoehe + untenStreifen;
 
     // Breite exakt wie der Schaltkasten (von controller/app.js durchgereicht,
     // wie schon bei Messgerät/Protokoll) - Höhe wächst mit dem Raster.
     const gesamtBreite = Number(breitePx);
+    const verfuegbareBreite = gesamtBreite - 2 * RAHMEN_INSET;
+    const skala = inhaltBreite > verfuegbareBreite ? verfuegbareBreite / inhaltBreite : 1;
+    const inhaltHoehe = roheInhaltHoehe * skala;
     // Mit Standort (sim-3jr) ein eigener Streifen oben für die Raumbezeichnung,
     // damit sie die Dosen der ersten Reihe nicht überdeckt.
     const kopfHoehe = anlage.standort ? STANDORT_STREIFEN : 0;
@@ -763,13 +977,16 @@ export const SteckdosenView = {
     }
 
     // Raster horizontal mittig in der weißen Fläche platziert.
-    const inhaltX = RAHMEN_INSET + (gesamtBreite - 2 * RAHMEN_INSET - inhaltBreite) / 2;
-    const g = svgEl('g', { transform: `translate(${inhaltX}, ${RAHMEN_INSET + kopfHoehe})` });
+    const inhaltX = RAHMEN_INSET + (verfuegbareBreite - inhaltBreite * skala) / 2;
+    const gTransform = skala < 1
+      ? `translate(${inhaltX}, ${RAHMEN_INSET + kopfHoehe}) scale(${skala})`
+      : `translate(${inhaltX}, ${RAHMEN_INSET + kopfHoehe})`;
+    const g = svgEl('g', { transform: gTransform });
     svg.appendChild(g);
 
     for (const platz of platzierung) {
-      const cx = platz.col * zellePx + zellePx / 2;
-      const cy = platz.row * reiheHoehe + schildStreifen + zellePx / 2;
+      const cx = seitenRand + platz.col * spalteBreite + spalteBreite / 2;
+      const cy = platz.row * reiheHoehe + obenStreifen + zellePx / 2;
       const stromkreis = findeStromkreis(anlage, platz.sk);
       const adern = stromkreis?.leitung?.adern;
       // Eigene Gruppe je Gerät mit seiner Rasterposition (`data-endstelle` =
@@ -779,10 +996,15 @@ export const SteckdosenView = {
       g.appendChild(geraet);
       // Typ je Dose (`platz.endstelle`, sim-lfi), sonst der des Stromkreises.
       const typ = platz.endstelle ?? stromkreis?.endstelle;
+      const klappdeckel = platz.klappdeckel === true;
+      // Schild mit Kennzeichen (sim-2ax, sim-7dx), nur wenn die Anlage eins vorgibt.
+      // Vor der Dose zeichnen, damit ein geöffneter Klappdeckel (sim-k3j) es
+      // überdecken darf.
+      if (platz.schild) zeichneDosenSchild(geraet, cx, cy, typ, platz.rotation, platz.schild);
       if (typ === 'Steckdose') {
-        zeichneSteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
+        zeichneSteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel);
       } else if (typ === 'Drehstromsteckdose') {
-        zeichneDrehstromsteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
+        zeichneDrehstromsteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel);
       } else if (typ === '5-polige Anschlussdose') {
         zeichneFuenfpoligeAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       } else {
@@ -790,8 +1012,6 @@ export const SteckdosenView = {
         // Endstellen-Typen) -> Anschlussdose mit drei Steckklemmen.
         zeichneAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       }
-      // Schild mit Kennzeichen (sim-2ax, sim-7dx), nur wenn die Anlage eins vorgibt.
-      if (platz.schild) zeichneDosenSchild(geraet, cx, cy, typ, platz.rotation, platz.schild);
     }
 
     if (legende.length > 0) {

@@ -1258,6 +1258,29 @@ async function main() {
     await pruefeAlleKontakte('0-0', false);
     await pruefeAlleKontakte('1-0', false);
 
+    // sim-oqs: Messspitzen setzen, ZI per TEST messen, dann Deckel zuklappen ->
+    // alle Messspitzen und die alte Messwert-Anzeige müssen entfernt sein.
+    await klick(page, 'ON/OFF');
+    await drehknopfKlick(page); // RLOW -> RISO
+    await drehknopfKlick(page); // RISO -> ZI
+    const kontakte00 = page.locator('#steckdosen [data-endstelle="0-0"] circle[data-netz]');
+    await kontakte00.nth(0).click({ force: true });
+    await kontakte00.nth(1).click({ force: true });
+    const overlaysVorher = await page.locator('#steckdosen circle[stroke="#ffffff"]').count();
+    if (overlaysVorher !== 2) throw new Error(`erwarte 2 Messspitzen-Overlays vor Zuklappen, gefunden ${overlaysVorher}`);
+    await klick(page, 'TEST');
+    const texteVorher = await displayTexte(page);
+    if (!texteVorher.some((t) => /^Z:\d+,\d+Ω$/.test(t))) {
+      throw new Error(`erwarte gemessenen Z-Wert vor Zuklappen, gefunden: [${texteVorher.join(', ')}]`);
+    }
+    await page.locator('#steckdosen [data-endstelle="0-0"] [data-klappdeckel]').click();
+    if ((await page.locator('#steckdosen [data-endstelle="0-0"] [data-klappdeckel]').getAttribute('data-klappdeckel')) !== 'zu') {
+      throw new Error('Deckel 0-0 nach Klick nicht zu');
+    }
+    const overlaysNachher = await page.locator('#steckdosen circle[stroke="#ffffff"]').count();
+    if (overlaysNachher !== 0) throw new Error(`erwarte 0 Messspitzen-Overlays nach Zuklappen, gefunden ${overlaysNachher}`);
+    erwarte(await displayTexte(page), 'Z:---Ω', 'ZI-Messwert nach Zuklappen zurückgesetzt');
+
     await page.close();
   });
 

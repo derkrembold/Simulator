@@ -371,13 +371,7 @@ async function start() {
       // Reset nötig). Die Ampel gehört zum selben Messvorgang wie der
       // Messwert, geht also mit zurück auf aus/grau. ZIs/ZSs Z-Wert ist
       // ebenso TEST-gebunden, derselbe Reset-Grund gilt dort analog.
-      risoMesswert = null;
-      risoAmpel = null;
-      ziMesswert = null;
-      ziDeltaUZ = null;
-      zsMesswert = null;
-      fircdMesswert = null;
-      fircdAmpel = null;
+      setzeTestMesswerteZurueck();
       renderMessgeraet();
     } else {
       Popup.zeige({
@@ -391,6 +385,12 @@ async function start() {
         }))
       }, x, y);
     }
+  }
+
+  function onKlappdeckelZu() {
+    entferneAlleMessspitzen();
+    setzeTestMesswerteZurueck();
+    renderMessgeraet();
   }
 
   const { svg: schaltkastenSvg, schalterHandles } = SchaltkastenView.render(anlage, container, onSchraubeKlick, schalterUmschalten, pruefTasteDruecken);
@@ -416,7 +416,7 @@ async function start() {
   // Breite exakt wie der Schaltkasten (derselbe Rahmen-Look). Kontaktpunkte
   // teilen sich denselben Klick-Callback wie der Schaltkasten - Messspitzen
   // lassen sich also genauso anlegen wie an den Reihenklemmen-Schrauben.
-  SteckdosenView.render(document.getElementById('steckdosen'), schaltkastenSvg.getAttribute('width'), anlage, onSchraubeKlick);
+  SteckdosenView.render(document.getElementById('steckdosen'), schaltkastenSvg.getAttribute('width'), anlage, onSchraubeKlick, onKlappdeckelZu);
 
   // Alle Netz-IDs, die an einer Ader hängen - normalerweise nur ihre eigene,
   // bei einer physisch geteilten Schraube (siehe generate_anlage.js
@@ -1439,6 +1439,18 @@ async function start() {
     zsMesswert = null;
     fircdFehlerstromIndex = FIRCD_FEHLERSTROEME.indexOf('30mA');
     fircdTypIndex = FIRCD_TYPEN.indexOf('AC');
+    fircdMesswert = null;
+    fircdAmpel = null;
+  }
+
+  // Setzt die per TEST-Taste erzeugten Messwerte samt Ampeln zurück (z.B. beim
+  // Umstecken von Messspitzen oder beim Zuklappen eines IP44-Klappdeckels).
+  function setzeTestMesswerteZurueck() {
+    risoMesswert = null;
+    risoAmpel = null;
+    ziMesswert = null;
+    ziDeltaUZ = null;
+    zsMesswert = null;
     fircdMesswert = null;
     fircdAmpel = null;
   }

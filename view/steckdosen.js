@@ -93,7 +93,7 @@ function abgerundetesRechteckPfad(x, y, w, h, r) {
     + `V ${y + r} a ${r} ${r} 0 0 1 ${r} ${-r} Z`;
 }
 
-function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, klappdeckel = false) {
+function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, klappdeckel = false, onKlappdeckelZu = null) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
   const aussenW = 79.406654 * MM, aussenH = 76.067119 * MM, aussenRx = 3.6 * MM;
@@ -167,7 +167,7 @@ function zeichneSteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, kla
   }
 
   if (klappdeckel) {
-    zeichneSchukoKlappdeckel(g, cx, cy, aussenY);
+    zeichneSchukoKlappdeckel(g, cx, cy, aussenY, onKlappdeckelZu);
   }
 
   svg.appendChild(g);
@@ -380,7 +380,7 @@ const DREHSTROM_KONTAKTE = [
   { funktion: 'N', dx: 19.97, dy: 6.49 }
 ].map(({ funktion, dx, dy }) => ({ funktion, dx: dx * DREHSTROM_SKALIERUNG, dy: dy * DREHSTROM_SKALIERUNG }));
 
-function erstelleKlappdeckel(baueZu, baueOffen) {
+function erstelleKlappdeckel(baueZu, baueOffen, onZu = null) {
   let offen = false;
   const deckel = svgEl('g', {
     'data-klappdeckel': 'zu',
@@ -406,6 +406,7 @@ function erstelleKlappdeckel(baueZu, baueOffen) {
     deckel.setAttribute('aria-label', offen ? 'Klappdeckel schließen' : 'Klappdeckel öffnen');
     zuGruppe.setAttribute('display', offen ? 'none' : '');
     offenGruppe.setAttribute('display', offen ? '' : 'none');
+    if (!offen && onZu) onZu();
   };
   deckel.addEventListener('click', umschalten);
   deckel.addEventListener('keydown', (ev) => {
@@ -414,7 +415,7 @@ function erstelleKlappdeckel(baueZu, baueOffen) {
   return deckel;
 }
 
-function zeichneSchukoKlappdeckel(g, cx, cy, aussenY) {
+function zeichneSchukoKlappdeckel(g, cx, cy, aussenY, onZu = null) {
   const deckelW = 60 * MM, deckelH = 57 * MM, deckelRx = 2.6 * MM;
   const deckelX = cx - deckelW / 2;
   const scharnierY = aussenY + 9 * MM;
@@ -481,11 +482,12 @@ function zeichneSchukoKlappdeckel(g, cx, cy, aussenY) {
         d: `M ${cx - 19 * MM} ${offenY + dicke + 1} Q ${cx} ${offenY + dicke + 9} ${cx + 19 * MM} ${offenY + dicke + 1} Z`,
         fill: '#8592a3', stroke: '#64748b', 'stroke-width': 0.7
       }));
-    }
+    },
+    onZu
   ));
 }
 
-function zeichneCeeKlappdeckel(g, cx, cy, aussenR) {
+function zeichneCeeKlappdeckel(g, cx, cy, aussenR, onZu = null) {
   const deckelR = 44 * DREHSTROM_SKALIERUNG * MM;
   const scharnierY = cy - aussenR + 5;
   const offenRy = deckelR * 0.30;
@@ -555,11 +557,12 @@ function zeichneCeeKlappdeckel(g, cx, cy, aussenR) {
         cx, cy: cyOffen + 1, rx: deckelR - 6, ry: Math.max(4, offenRy - 3),
         fill: 'none', stroke: 'rgba(255, 255, 255, 0.22)', 'stroke-width': 1.1, 'pointer-events': 'none'
       }));
-    }
+    },
+    onZu
   ));
 }
 
-function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, klappdeckel = false) {
+function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick, klappdeckel = false, onKlappdeckelZu = null) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
   const aussenR = DREHSTROM_R_AUSSEN * MM;
@@ -603,7 +606,7 @@ function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeK
   }
 
   if (klappdeckel) {
-    zeichneCeeKlappdeckel(g, cx, cy, aussenR);
+    zeichneCeeKlappdeckel(g, cx, cy, aussenR, onKlappdeckelZu);
   }
 
   svg.appendChild(g);
@@ -902,7 +905,7 @@ function zeichneLegende(svg, x, y, breite, layout) {
 }
 
 export const SteckdosenView = {
-  render(container, breitePx, anlage, onSchraubeKlick) {
+  render(container, breitePx, anlage, onSchraubeKlick, onKlappdeckelZu = null) {
     const platzierung = anlage.steckdosen_platzierung ?? [];
     container.innerHTML = '';
 
@@ -1002,9 +1005,9 @@ export const SteckdosenView = {
       // überdecken darf.
       if (platz.schild) zeichneDosenSchild(geraet, cx, cy, typ, platz.rotation, platz.schild);
       if (typ === 'Steckdose') {
-        zeichneSteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel);
+        zeichneSteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel, onKlappdeckelZu);
       } else if (typ === 'Drehstromsteckdose') {
-        zeichneDrehstromsteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel);
+        zeichneDrehstromsteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel, onKlappdeckelZu);
       } else if (typ === '5-polige Anschlussdose') {
         zeichneFuenfpoligeAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       } else {

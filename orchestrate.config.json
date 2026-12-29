@@ -54,6 +54,12 @@
     "npm",
     "test"
   ],
+  "testPatterns": [
+    [
+      "node",
+      "tests/"
+    ]
+  ],
   "vorher": [
     [
       "git",

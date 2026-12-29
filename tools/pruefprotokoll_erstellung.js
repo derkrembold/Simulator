@@ -665,6 +665,15 @@ function nrSoll(anlage) {
   return kennzeichenDerAnlage(anlage);
 }
 
+// Kabel-Befunde aus leitungsBefunde() als Text für den Fahrplan (sim-14b):
+// vorn das Kennzeichen des LS (Stromkreis) oder des RCD (Zuleitung zum RCD),
+// sonst der Name aus dem Befund (Hauptleitung).
+function leitungsBefundTexte(anlage, befunde) {
+  const nummern = nrSoll(anlage);
+  const lsVon = new Map(alleStromkreise(anlage).map(({ sk }) => [sk.bezeichnung, nummern.get(sk.ls.name).kz]));
+  return befunde.map((b) => `${lsVon.get(b.sk) ?? nummern.get(b.sk)?.kz ?? b.sk} ${b.ort}: ${b.text}`);
+}
+
 // RCD mit defekter Prüftaste (sim-iw3), die kein erwarteter Mängel-Punkt
 // nennt. Genannt heißt: ein Schlüsselwort enthält "Prüftaste" oder
 // "Testtaste" oder das Kennzeichen F3-n dieses RCD. Liefert die Bauteilnamen.
@@ -1195,7 +1204,7 @@ async function berechneProtokoll(testcase) {
   }
   const ungenannt = ungenannteDefektePruefTasten(anlage);
   if (ungenannt.length > 0) {
-    console.log(`Hinweis Prüftaste: ${ungenannt.map((name) => `${name} (${nummern.get(name)})`).join(', ')} löst nicht aus, kein Mängel-Punkt nennt das. Mängel-Punkt (z.B. RCD Prüftaste: ${nummern.get(ungenannt[0])} defekt; Prüftaste) in anforderung.md eintragen?`);
+    console.log(`Hinweis Prüftaste: ${ungenannt.map((name) => `${name} (${nummern.get(name).kz})`).join(', ')} löst nicht aus, kein Mängel-Punkt nennt das. Mängel-Punkt (z.B. RCD Prüftaste: ${nummern.get(ungenannt[0]).kz} defekt; Prüftaste) in anforderung.md eintragen?`);
   }
 
   // Rechtsdrehfeld (Erproben-Prüfpunkt, gilt EINMAL pro Anlage, nicht pro
@@ -1247,8 +1256,7 @@ async function berechneProtokoll(testcase) {
     { punkt: 'Kabel, Leitungen, Stromschienen', ergebnis: besichtigt(befunde) },
     { punkt: 'Schutz- und Überwachungseinrichtungen', ergebnis: besichtigt(schutz) }
   ];
-  const lsVon = new Map(stromkreise.map(({ sk }) => [sk.bezeichnung, nummern.get(sk.ls.name)]));
-  const befundTexte = befunde.map((b) => `${lsVon.get(b.sk) ?? nummern.get(b.sk) ?? b.sk} ${b.ort}: ${b.text}`);
+  const befundTexte = leitungsBefundTexte(anlage, befunde);
   const geraetTexte = (liste) => liste.map((b) => `${nummern.get(b.geraet)?.kz ?? b.geraet} ${b.text}`);
   for (const text of geraetTexte(auswahl)) console.log('Auswahl der Betriebsmittel:', text);
   for (const text of geraetTexte(schutz)) console.log('Schutz- und Überwachungseinrichtungen:', text);
@@ -1346,7 +1354,7 @@ async function main() {
   await basis.beendeTestUmgebungen();
 }
 
-module.exports = { berechneProtokoll, rcdNummern, kennzeichen, nrSoll, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE };
+module.exports = { berechneProtokoll, rcdNummern, kennzeichen, nrSoll, leitungsBefundTexte, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE };
 
 // Nur bei direktem Aufruf ausführen, nicht beim require() aus
 // test_pruefprotokoll.js (analog zum Muster in generate_anlage.js).

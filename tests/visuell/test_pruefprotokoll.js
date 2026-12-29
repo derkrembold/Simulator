@@ -19,8 +19,10 @@
 // Aufruf: node tests/visuell/test_pruefprotokoll.js
 const fs = require('fs');
 const path = require('path');
-const { berechneProtokoll, rcdNummern, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE } = require('../../tools/pruefprotokoll_erstellung.js');
+const { berechneProtokoll, rcdNummern, leitungsBefundTexte, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE } = require('../../tools/pruefprotokoll_erstellung.js');
 const { parseBauteile, rcdGleichstromStandard, RCD_GLEICHSTROM_TYPEN: GLEICHSTROM_RCD } = require('./generate_anlage.js');
+
+const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 
 // testcase_02 bleibt Fixture für billige Einzeltests und wird hier nicht
 // vollständig gemessen (sim-unq); Sonderfälle stehen in testcase_10.
@@ -550,6 +552,22 @@ async function main() {
     erwarteGleich(ungenannteDefektePruefTasten(ohne).join(','), 'RCD2', 'ohne Mängel-Punkt');
     const nurNummer = { ...ohne, erwartete_maengel: [...ohne.erwartete_maengel, { punkt: 'RCD', schluesselwoerter: ['F3 1'] }] };
     erwarteGleich(ungenannteDefektePruefTasten(nurNummer).join(','), '', 'Kennzeichen F3 1 genügt');
+  });
+
+  // sim-14b: Kabel-Befunde stehen mit dem Kennzeichen des LS bzw. RCD im
+  // Fahrplan; demo_22 hat Befunde an allen drei Stromkreisen.
+  await pruefe('Kabel-Befunde (sim-14b): Kennzeichen von LS und RCD im Text, Hauptleitung mit Namen', async () => {
+    const anlage = JSON.parse(fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_22', 'anlage.json'), 'utf8'));
+    const texte = leitungsBefundTexte(anlage, ['SK1', 'SK2', 'SK3', 'RCD1', 'RCD2', 'Hauptleitung'].map((sk) => ({ sk, ort: 'Ort', text: 'Text' })));
+    erwarteGleich(texte.join('; '), 'F2-1 Ort: Text; F2-2 Ort: Text; F2-3 Ort: Text; F3-1 Ort: Text; F3-2 Ort: Text; Hauptleitung Ort: Text', 'Befundtexte');
+  });
+  await pruefe('Kein eingecheckter Fahrplan enthält [object Object] (sim-14b)', async () => {
+    const fahrplaene = ['demos', path.join('tests', 'visuell')].flatMap((ordner) => fs.readdirSync(path.join(PROJEKT_ROOT, ordner))
+      .map((name) => path.join(ordner, name, 'fahrplan.json')))
+      .filter((datei) => fs.existsSync(path.join(PROJEKT_ROOT, datei)));
+    if (!fahrplaene.some((d) => d.includes('demo_22')) || !fahrplaene.some((d) => d.includes('testcase_10'))) throw new Error('Fahrpläne nicht gefunden');
+    const kaputt = fahrplaene.filter((datei) => fs.readFileSync(path.join(PROJEKT_ROOT, datei), 'utf8').includes('[object Object]'));
+    erwarteGleich(kaputt.join(', '), '', 'Fahrpläne mit [object Object]');
   });
 
   // testcase_10 'Sonderfälle' (sim-unq, früher demo_18/19/20 einzeln):

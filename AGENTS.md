@@ -173,9 +173,11 @@ die Labels.
 
 ### Orchestrate-Skript
 
-`node tools/orchestrate.js <ticket> --umsetzer claude|gemini` führt ein Ticket durch die Schritte
-2 bis 4 (Konfiguration: `orchestrate.config.json`, Index:
-`.claude/skills/entwickler-werkzeuge/SKILL.md`). Nur der Mensch startet es. Ein Agent ruft es
+`orchestrate <ticket> --umsetzer claude|gemini` im Simulator-Ordner führt ein Ticket durch die
+Schritte 2 bis 4. Das Werkzeug liegt im eigenen privaten Repo `derkrembold/orchestrate`
+(einrichten: dort `npm link`), im Simulator stehen nur die Projektwerte in
+`orchestrate.config.json` (Index: `.claude/skills/entwickler-werkzeuge/SKILL.md`). Nur der
+Mensch startet es. Ein Agent ruft es
 nie auf, das Skript bricht dann auch selbst ab. Codex läuft darin nur lesend; sein Review
 schreibt das Skript unter der Kennung `codex` ans Ticket. Getestet wird nur vom Umsetzer
 (siehe „Ablauf“, Schritt 2), das Skript startet keinen eigenen Test. Commit und Schließen

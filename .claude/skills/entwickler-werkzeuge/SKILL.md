@@ -227,29 +227,17 @@ Geänderte Referenzbilder vor dem Commit dem Menschen mit den Vergleichsbildern 
 Projektregeln "Referenzbilder des Schaltkastens"). Details: `docs/ARCHITEKTUR.md`, Abschnitt
 `tools/referenzbilder.js`.
 
-### `tools/orchestrate.js`
+### `orchestrate` (eigenes Repo)
 
-Orchestrate-Skript für die Agenten (sim-05a): führt ein Ticket mit den CLIs `claude`, `agy` (Gemini)
-und `codex` durch Umsetzung, Review und Bewertung und hält an den Stopps aus `AGENTS.md`
-(„Stopps für den Menschen“) an. **Nur der Mensch startet es, nie ein Agent.** Läuft nur über
-die Abos (prüft die Anmeldung, entfernt API-Keys aus der Umgebung) und zeigt Restkontingent und
-Tokens (getrennt nach neu, aus dem Cache und Ausgabe). Lässt der Umsetzer die Tests laufen, steht
-„Tests laufen …“ im Terminal und danach „Tests fertig (N min)“. Projektwerte stehen in `orchestrate.config.json`, der allgemeine Kern in
-`tools/orchestrate/`. Logs, Zustand und Verbrauch liegen unter `~/.cache/orchestrate/simulator/`.
+Orchestrate-Skript für die Agenten (sim-05a, ausgelagert in sim-fcj): führt ein Ticket mit den
+CLIs `claude`, `agy` (Gemini) und `codex` durch Umsetzung, Review und Bewertung und hält an den
+Stopps aus `AGENTS.md` („Stopps für den Menschen“) an. **Nur der Mensch startet es, nie ein
+Agent.** Der Code liegt nicht mehr in `tools/`, sondern im privaten Repo `derkrembold/orchestrate`
+(einmal dort `npm link`, danach gibt es den Befehl `orchestrate`). Bedienung, Optionen und Tests
+stehen dort in `README.md`. Im Simulator bleiben die Projektwerte in `orchestrate.config.json`;
+Logs, Zustand und Verbrauch liegen unter `~/.cache/orchestrate/simulator/`.
 
 ```
-ORCHESTRATE_MENSCH=<kennung> node tools/orchestrate.js sim-xyz --umsetzer claude
-node tools/orchestrate.js sim-xyz --umsetzer gemini --trotz-rolle "Claude-Limit erreicht"
-node tools/orchestrate.js sim-xyz --umsetzer claude --ein-schritt     # nach jedem Schritt nachfragen
-node tools/orchestrate.js sim-xyz --umsetzer claude --ausfuehrlich    # Ausgabe der Agenten live
-node tools/orchestrate.js sim-xyz --umsetzer claude --neu             # gemerkten Zustand verwerfen
+ORCHESTRATE_MENSCH=mensch orchestrate sim-xyz --umsetzer claude   # eigene Beads-Kennung einsetzen
+orchestrate sim-xyz --umsetzer gemini --trotz-rolle "Claude-Limit erreicht"
 ```
-
-Im Lauf sperren Wächter (`tools/orchestrate/waechter.js`) `git commit/push` und `bd close` für
-alle Agenten. Ctrl+C einmal: nach dem laufenden Schritt anhalten. Zweimal: sofort abbrechen. Test ohne echte
-CLIs: `tests/visuell/test_orchestrate.js`.
-
-Fragen eines Agenten beantwortet man im Terminal: mehrere Zeilen möglich, fertig mit einer leeren
-Zeile. Leer gleich am Anfang heißt „später“ (die Frage bleibt am Ticket), `ok` übernimmt alle
-Vorschläge und geht gleich zur Bestätigung, ohne leere Zeile. Eingefügter Text mit Absätzen bleibt zusammen. Vor dem Schreiben ins Ticket kommt eine
-Bestätigung: Enter oder j übernimmt, n heißt neu eingeben.

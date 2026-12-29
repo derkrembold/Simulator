@@ -77,6 +77,16 @@ function starteServer() {
   });
 }
 
+// Scrollt das Element ins Bild und wartet, bis das scroll-Ereignis zugestellt
+// ist. Scrollt erst click() selbst, kommt das Ereignis nach dem Klick an und
+// schließt das gerade geöffnete Popover wieder (view/einstieg.js).
+async function scrolleInsBild(locator) {
+  await locator.evaluate(async (el) => {
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    await new Promise((fertig) => requestAnimationFrame(() => requestAnimationFrame(fertig)));
+  });
+}
+
 async function main() {
   const katalog = JSON.parse(fs.readFileSync(KATALOG_PFAD, 'utf8'));
 
@@ -232,13 +242,16 @@ async function main() {
     const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
-    await page.waitForSelector('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]');
-    await page.locator('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]').click();
+    const verteiler = page.locator('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]');
+    await verteiler.waitFor();
+    await scrolleInsBild(verteiler);
+    await verteiler.click();
     erwarte(await page.locator('#einstieg [data-verteiler-popover="fachwerk-zwerchhaus-keller"]').isVisible(), 'Touch-Popover bei 1 Anlage fehlt');
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator('#einstieg [data-verteiler-popover]').waitFor({ state: 'detached' });
     erwarte(await page.locator('#einstieg .verteiler-popover-backdrop').isHidden(), 'Backdrop nach Resize noch sichtbar');
-    await page.locator('#einstieg [data-verteiler="fachwerk-zwerchhaus-keller"]').click();
+    await scrolleInsBild(verteiler);
+    await verteiler.click();
     await page.locator('#einstieg [data-verteiler-popover="fachwerk-zwerchhaus-keller"] a[data-anlage="demos/demo_10/anlage.json"]').click();
     await page.waitForSelector('#schaltkasten svg');
     await context.close();

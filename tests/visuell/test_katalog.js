@@ -212,7 +212,7 @@ async function main() {
     await page.close();
   });
 
-  await pruefe('Einstieg: Straßenansicht, Hover-Tooltip mit Anlagentitel und Tastatur-Start', async () => {
+  await pruefe('Einstieg: Straßenansicht, kompakter Hover-Tooltip und Tastatur-Start', async () => {
     const page = await browser.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
     await page.waitForSelector('#einstieg .haus-svg');
@@ -223,12 +223,15 @@ async function main() {
     erwarte(verteiler === erwarteteVerteiler, `${verteiler} Verteiler, erwartet ${erwarteteVerteiler}`);
     erwarte(await page.locator('#einstieg [data-filter]').count() === 0, 'Filter-Buttons noch vorhanden');
 
-    // Hover-Tooltip zeigt Anlagentitel
+    // Hover-Tooltip zeigt nur Gebäude · Verteilerlabel + Hinweis, ohne Anlagentitel/Beschreibung/Art
     await page.locator('#einstieg [data-verteiler="altbau-fachwerk-keller"]').hover();
     const tooltip = page.locator('#einstieg .verteiler-tooltip');
     erwarte(await tooltip.isVisible(), 'Hover-Tooltip fehlt');
     const tooltipText = await tooltip.textContent();
-    erwarte(tooltipText && tooltipText.includes('Fehlverdrahtung'), `Tooltip-Text ohne Anlagentitel: ${tooltipText}`);
+    erwarte(tooltipText && tooltipText.includes('Fachwerkhaus · UV KG'), `Tooltip ohne Gebäude/Verteiler: ${tooltipText}`);
+    erwarte(tooltipText && tooltipText.includes('Klicken zum Starten'), `Tooltip ohne Start-Hinweis: ${tooltipText}`);
+    erwarte(!tooltipText.includes('Fehlverdrahtung'), `Tooltip enthält noch Anlagentitel: ${tooltipText}`);
+    erwarte(await tooltip.locator('.tooltip-info, .tooltip-beschreibung').count() === 0, 'Tooltip enthält noch Detail-Elemente');
 
     // Tastatur-Start mit Enter auf fokussiertem Verteiler
     await page.locator('#einstieg [data-verteiler="altbau-fachwerk-eg"]').focus();
@@ -238,7 +241,7 @@ async function main() {
     await page.close();
   });
 
-  await pruefe('Einstieg: Touch-Gerät ohne Hover öffnet Info-Popover und schließt bei Resize', async () => {
+  await pruefe('Einstieg: Touch-Gerät ohne Hover öffnet kompaktes dunkles Popover und schließt bei Resize', async () => {
     const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     await page.goto(`http://localhost:${port}/index.html`);
@@ -246,7 +249,13 @@ async function main() {
     await verteiler.waitFor();
     await scrolleInsBild(verteiler);
     await verteiler.click();
-    erwarte(await page.locator('#einstieg [data-verteiler-popover="fachwerk-zwerchhaus-keller"]').isVisible(), 'Touch-Popover bei 1 Anlage fehlt');
+    const pop = page.locator('#einstieg [data-verteiler-popover="fachwerk-zwerchhaus-keller"]');
+    erwarte(await pop.isVisible(), 'Touch-Popover bei 1 Anlage fehlt');
+    const popText = await pop.textContent();
+    erwarte(popText && popText.includes('Altbau mit Zwerchhaus · UV KG'), `Popover ohne Gebäude/Verteiler: ${popText}`);
+    erwarte(await pop.locator('.anlage-art, .anlage-beschreibung, .anlage-titel').count() === 0, 'Popover enthält noch Detail-Elemente');
+    const popBg = await pop.evaluate((el) => getComputedStyle(el).backgroundColor);
+    erwarte(popBg === 'rgb(15, 23, 42)', `Popover-Hintergrund nicht dunkel: ${popBg}`);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator('#einstieg [data-verteiler-popover]').waitFor({ state: 'detached' });
     erwarte(await page.locator('#einstieg .verteiler-popover-backdrop').isHidden(), 'Backdrop nach Resize noch sichtbar');

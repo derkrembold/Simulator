@@ -966,14 +966,8 @@ export const EinstiegView = {
 
     const zeigeTooltip = (gebaeude, verteiler, ankerEl) => {
       if (!hatHover() || !popover.hidden) return;
-      const a = verteiler.anlagen[0];
       tooltip.replaceChildren();
       tooltip.appendChild(htmlEl('div', { class: 'tooltip-titel' }, `${gebaeude.name} · ${verteiler.label}`));
-      tooltip.appendChild(htmlEl('div', { class: 'tooltip-info' },
-        `${a.titel} (${a.art === 'demo' ? 'Demo' : 'Testcase'})`));
-      if (a.beschreibung) {
-        tooltip.appendChild(htmlEl('div', { class: 'tooltip-beschreibung' }, a.beschreibung));
-      }
       tooltip.appendChild(htmlEl('div', { class: 'tooltip-hinweis' }, 'Klicken zum Starten'));
       tooltip.hidden = false;
       positioniereSchwebend(tooltip, ankerEl);
@@ -986,10 +980,7 @@ export const EinstiegView = {
       popover.setAttribute('data-verteiler-popover', verteiler.id);
 
       const pKopf = htmlEl('div', { class: 'popover-kopf' });
-      const pTitel = htmlEl('div');
-      pTitel.appendChild(htmlEl('div', { class: 'popover-ort' }, gebaeude.name));
-      pTitel.appendChild(htmlEl('h3', { class: 'popover-titel' }, verteiler.label));
-      pKopf.appendChild(pTitel);
+      pKopf.appendChild(htmlEl('h3', { class: 'popover-titel' }, `${gebaeude.name} · ${verteiler.label}`));
 
       const zuBtn = htmlEl('button', {
         type: 'button',
@@ -1000,27 +991,13 @@ export const EinstiegView = {
       pKopf.appendChild(zuBtn);
       popover.appendChild(pKopf);
 
-      const liste = htmlEl('ul', { class: 'popover-anlagen-liste' });
-      for (const anlage of verteiler.anlagen) {
-        const eintrag = htmlEl('li');
-        const link = htmlEl('a', {
-          href: anlagenLink(anlage.pfad),
-          'data-anlage': anlage.pfad,
-          class: 'anlage-link'
-        });
-        const textWrap = htmlEl('div', { class: 'anlage-text' });
-        textWrap.appendChild(htmlEl('span', { class: 'anlage-titel' }, anlage.titel));
-        if (anlage.beschreibung) {
-          textWrap.appendChild(htmlEl('span', { class: 'anlage-beschreibung' }, anlage.beschreibung));
-        }
-        link.appendChild(textWrap);
-        link.appendChild(htmlEl('span', {
-          class: `anlage-art anlage-art-${anlage.art}`
-        }, anlage.art === 'demo' ? 'Demo' : 'Testcase'));
-        eintrag.appendChild(link);
-        liste.appendChild(eintrag);
-      }
-      popover.appendChild(liste);
+      const anlage = verteiler.anlagen[0];
+      const link = htmlEl('a', {
+        href: anlagenLink(anlage.pfad),
+        'data-anlage': anlage.pfad,
+        class: 'popover-start'
+      }, 'Simulation starten');
+      popover.appendChild(link);
 
       popover.hidden = false;
       popoverBackdrop.hidden = window.innerWidth > 640;
@@ -1031,8 +1008,7 @@ export const EinstiegView = {
         popover.style.left = '';
         popover.style.top = '';
       }
-      const ersterLink = popover.querySelector('a[data-anlage]');
-      (ersterLink || zuBtn).focus();
+      link.focus();
     };
 
     const callbacks = {

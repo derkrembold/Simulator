@@ -144,8 +144,6 @@
       pointer-events: none;
     }
     .tooltip-titel { font-weight: 700; margin-bottom: 2px; }
-    .tooltip-info { color: #e2e8f0; }
-    .tooltip-beschreibung { color: #cbd5e1; margin-top: 2px; }
     .tooltip-hinweis { color: #93c5fd; font-size: 11px; margin-top: 4px; }
     .verteiler-popover-backdrop {
       position: fixed;
@@ -156,69 +154,63 @@
     .verteiler-popover {
       position: fixed;
       z-index: 40;
-      width: 300px;
-      max-width: calc(100vw - 24px);
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px 14px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+      width: min(260px, calc(100vw - 24px));
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
     }
     @media (max-width: 640px) {
       .verteiler-popover {
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        width: min(340px, calc(100vw - 24px));
+        width: min(280px, calc(100vw - 24px));
       }
     }
     .popover-kopf {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 10px;
+      margin-bottom: 8px;
     }
-    .popover-ort { font-size: 11px; font-weight: 600; color: #64748b; }
-    .popover-titel { margin: 0; font-size: 15px; color: #0f172a; }
+    .popover-titel { margin: 0; font-size: 13px; font-weight: 700; color: #f8fafc; }
     .popover-schliessen {
       border: none;
       background: transparent;
-      color: #64748b;
+      color: #94a3b8;
       font-size: 20px;
       line-height: 1;
       padding: 2px 6px;
       cursor: pointer;
     }
-    .popover-anlagen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .anlage-link {
+    .popover-schliessen:hover,
+    .popover-schliessen:focus-visible { color: #f8fafc; }
+    .popover-start {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
+      justify-content: center;
+      padding: 7px 10px;
       border-radius: 6px;
       text-decoration: none;
-      color: #0f172a;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      font-size: 13px;
-    }
-    .anlage-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .anlage-titel { font-weight: 600; }
-    .anlage-beschreibung { font-size: 11.5px; color: #475569; }
-    @media (hover: hover) {
-      .anlage-link:hover { background: #eff6ff; border-color: #93c5fd; }
-    }
-    .anlage-art {
-      font-size: 11px;
+      color: #93c5fd;
+      background: #1e293b;
+      border: 1px solid #334155;
+      font-size: 12px;
       font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 4px;
-      flex: 0 0 auto;
     }
-    .anlage-art-demo { background: #dbeafe; color: #1e40af; }
-    .anlage-art-testcase { background: #fef3c7; color: #92400e; }
+    @media (hover: hover) {
+      .popover-start:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    }
+    .popover-start:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
+    }
     @media print {
       #einstieg, #zurueck-leiste { display: none !important; }
     }

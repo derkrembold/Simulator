@@ -148,7 +148,7 @@
           "etage": 1,
           "label": "UV 1.OG",
           "anlagen": [
-            { "pfad": "demos/demo_21/anlage.json", "titel": "Vier RCBO", "art": "demo" }
+            { "pfad": "demos/demo_24/anlage.json", "titel": "Küche und Bad", "art": "demo" }
           ]
         }
       ]
@@ -229,6 +229,7 @@
     "tests/visuell/testcase_10/anlage.json",
     "tests/visuell/testcase_11/anlage.json",
     "tests/visuell/testcase_12/anlage.json",
-    "tests/visuell/testcase_13/anlage.json"
+    "tests/visuell/testcase_13/anlage.json",
+    "demos/demo_21/anlage.json"
   ]
 }

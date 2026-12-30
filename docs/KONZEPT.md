@@ -2009,8 +2009,12 @@ Anforderung ändert einzelne Adern (Farbe, Querschnitt, Kabeltyp), angegeben dur
 - Ein geänderter Querschnitt an der Leitung zur Dose macht alle Adern dieses Stromkreises zur
   Dose zu H07V-K, außer die Zeile gibt einen Kabeltyp vor. Eine andere Farbe allein ändert die
   Kabelart nicht.
+- Bekommen alle Adern zur Dose denselben anderen Querschnitt, bleibt es eine NYM-J, z.B. NYM-J
+  5x4 statt 5x6 zum Durchlauferhitzer (sim-asn, Beispiel `demos/demo_24`).
 - Klemmbereich der Endstellen (Entscheidung des Menschen): Schukosteckdose und Lichtauslass
-  2,5 mm², CEE-Drehstromsteckdose 10 mm², 5-polige Anschlussdose (Herd) 4 mm² (`KLEMMBEREICH`).
+  2,5 mm², CEE-Drehstromsteckdose 10 mm², 5-polige Anschlussdose (Herd) 4 mm², 5-poliger
+  Kabelabzweigkasten 6 mm² (`KLEMMBEREICH`; sim-asn, z.B. Durchlauferhitzer an B35, Vorbild
+  Hensel DK 0606 G).
   Die automatische Wahl geht höchstens bis dahin; reicht das für den LS nicht (z.B. C32 an der
   Herdanschlussdose mit 4 mm²), ist es ein Mangel (sim-frs.2). Eine Fehlverdrahtung mit einer
   dickeren Ader wird abgelehnt, sie passt nicht in die Klemme. Ein anderer Querschnitt mit

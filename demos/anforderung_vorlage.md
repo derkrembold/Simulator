@@ -21,7 +21,7 @@ Ausgefüllt ist ein Beispiel. Die von Hand gebaute Anlage dazu liegt in
 | LS Charakteristik    | B, C, D, K, Z                                                           |
 | LS Nennstrom (A)     | 6, 10, 13, 16, 20, 25, 32, 35, 40, 50, 63                               |
 | Phase (nur 1-polig)  | L1, L2, L3                                                              |
-| Endstelle            | Steckdose, Lichtauslass, Drehstromsteckdose, 5-polige Anschlussdose     |
+| Endstelle            | Steckdose, Lichtauslass, Drehstromsteckdose, 5-polige Anschlussdose, 5-poliger Kabelabzweigkasten |
 | Ja/Nein              | ja, nein                                                                |
 | AFDD                 | ja, nein, leer (= nein)                                                 |
 | Drehfeld             | rechts, links, leer (= rechts), links nur bei 3-poligem LS              |
@@ -133,8 +133,8 @@ Beschriftung, der Check verlangt F2-n nach Position. Beispiel: `tests/visuell/te
 Optional `Dosen Kennzeichen` (sim-2ax): Schild an den Dosen des Stromkreises mit dem Kennzeichen
 seines LS oder RCBO (wie es in Nr. gehört: am Gerät, sonst Legende, sonst das eigene, das der
 Fahrplan nimmt). Ein Wert gilt für alle Dosen, sonst je Dose einer, mit `;` getrennt (z.B.
-`ja; SK4`). Leer = Standard: Steckdose und Drehstromsteckdose mit Schild, Lichtauslass und
-5-polige Anschlussdose ohne. `ja` = mit Schild, `fehlt` = ohne Schild, `SKn` = falsch beschriftet
+`ja; SK4`). Leer = Standard: Steckdose und Drehstromsteckdose mit Schild, Lichtauslass,
+5-polige Anschlussdose und Kabelabzweigkasten ohne. `ja` = mit Schild, `fehlt` = ohne Schild, `SKn` = falsch beschriftet
 mit dem Kennzeichen des Stromkreises SKn. Die Spalte schaltet die Kennzeichnung ein wie die
 anderen Kennzeichen-Spalten. Fehlt das Schild an einer Steckdose oder Drehstromsteckdose oder ist
 eines falsch, ist das ein Mangel, und unter Mängel muss ein eigener Punkt dazu stehen: Name mit
@@ -154,7 +154,10 @@ Räume versorgt werden, weiß der Prüfling von der Einstiegsseite, sonst fragt 
 
 Gemischte Endstellen in einem Stromkreis: Endstelle z.B. `Steckdose + Lichtauslass` und
 Anzahl Dosen `2 + 1` (je Teil eine Anzahl). Alle Typen müssen zum LS passen (1-polig:
-Steckdose, Lichtauslass; 3-polig: Drehstromsteckdose, 5-polige Anschlussdose).
+Steckdose, Lichtauslass; 3-polig: Drehstromsteckdose, 5-polige Anschlussdose, 5-poliger
+Kabelabzweigkasten). Der Kabelabzweigkasten (sim-asn) ist ein fester Anschluss bis 6 mm², z.B.
+für einen Durchlauferhitzer an B32 bis B40, wo eine Herdanschlussdose (bis 4 mm²) zu klein ist.
+Was dranhängt, steht im Ziel und damit in der Legende, wenn es eine gibt.
 
 Die Dosen werden automatisch angeordnet: je Block von höchstens 3 Stromkreisen eine Reihe mit
 je einer Dose pro Stromkreis, weitere Dosen darunter. Der nächste Block beginnt in einer
@@ -227,14 +230,16 @@ Kabelart ohne Angabe: im Schaltkasten Einzeladern H07V-K, von der Einspeisung un
 Reihenklemme zur Dose NYM-J. Ein anderer Querschnitt an der Leitung zur Dose macht alle Adern
 dieses Stromkreises zur Dose zu H07V-K (eine NYM hat für alle Adern denselben Querschnitt); eine
 andere Farbe allein lässt die NYM (z.B. blaue Ader als Außenleiter benutzt); NYM-J zusammen mit
-einem anderen Querschnitt ist ein Widerspruch.
+einem anderen Querschnitt ist ein Widerspruch. Bekommen alle Adern zur Dose denselben anderen
+Querschnitt, ist es eine durchgehend andere NYM-J (z.B. 5x4 statt 5x6 zum Durchlauferhitzer,
+sim-asn): dann alle Adern der Leitung angeben, NYM-J ist dabei erlaubt.
 
-An Anschlussdosen (Lichtauslass, 5-polige Anschlussdose) steckt jede Ader immer in der Klemme
+An Anschlussdosen (Lichtauslass, 5-polige Anschlussdose, Kabelabzweigkasten) steckt jede Ader immer in der Klemme
 ihrer Farbe: eine andere Farbe gibt es nur an der Leitung zu einer Steckdose oder
 Drehstromsteckdose und im Schaltkasten.
 
 Klemmbereich der Dosen: Steckdose und Lichtauslass 2,5 mm², Drehstromsteckdose 10 mm², 5-polige
-Anschlussdose 4 mm². Eine dickere Ader lehnt das Werkzeug ab. Den Querschnitt eines Stromkreises
+Anschlussdose 4 mm², 5-poliger Kabelabzweigkasten 6 mm². Eine dickere Ader lehnt das Werkzeug ab. Den Querschnitt eines Stromkreises
 wählt es höchstens bis zum Klemmbereich; reicht der für den LS nicht (z.B. C32 an einer 5-poligen
 Anschlussdose), hat die Anlage einen Mangel.
 

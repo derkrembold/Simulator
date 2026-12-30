@@ -473,7 +473,7 @@
             {
               "nr": 2,
               "bezeichnung": "SK2",
-              "ziel": "Werkstatt Anschluss",
+              "ziel": "Werkstatt Kompressor",
               "phasen": [
                 "L1",
                 "L2",
@@ -544,7 +544,7 @@
                 },
                 "kennzeichen": "F2-2"
               },
-              "endstelle": "5-polige Anschlussdose",
+              "endstelle": "5-poliger Kabelabzweigkasten",
               "leitung": {
                 "typ": "NYM-J",
                 "adern": [

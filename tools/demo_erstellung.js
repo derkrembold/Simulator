@@ -41,7 +41,7 @@ const ERLAUBT = {
   lsNennstrom: [6, 10, 13, 16, 20, 25, 32, 35, 40, 50, 63],
   phase: ['L1', 'L2', 'L3'],
   endstelleEinphasig: ['Steckdose', 'Lichtauslass'],
-  endstelleDreiphasig: ['Drehstromsteckdose', '5-polige Anschlussdose'],
+  endstelleDreiphasig: ['Drehstromsteckdose', '5-polige Anschlussdose', '5-poliger Kabelabzweigkasten'],
   janein: ['ja', 'nein'],
   // Fehlverdrahtung (sim-frs)
   aderfarbe: ['schwarz', 'braun', 'grau', 'blau', 'gn-ge'],
@@ -52,11 +52,12 @@ const ERLAUBT = {
 // Kabelart (sim-frs): Einzeladern im Schaltkasten, Mantelleitung von der
 // Einspeisung und ab der Reihenklemme zur Dose.
 const KABEL_SCHALTKASTEN = 'H07V-K';
-// Klemmbereich der Endstellen in mm² (Entscheidung des Menschen, sim-frs):
-// eine dickere Ader passt nicht in die Klemme.
-const KLEMMBEREICH = { Steckdose: 2.5, Lichtauslass: 2.5, Drehstromsteckdose: 10, '5-polige Anschlussdose': 4 };
-// Anschlussdosen mit Wago-Klemmen: jede Ader steckt in der Klemme ihrer Farbe.
-const ANSCHLUSSDOSEN = ['Lichtauslass', '5-polige Anschlussdose'];
+// Klemmbereich der Endstellen in mm² (Entscheidung des Menschen, sim-frs;
+// Kabelabzweigkasten 6 mm² aus sim-asn): eine dickere Ader passt nicht in die Klemme.
+const KLEMMBEREICH = { Steckdose: 2.5, Lichtauslass: 2.5, Drehstromsteckdose: 10, '5-polige Anschlussdose': 4, '5-poliger Kabelabzweigkasten': 6 };
+// Anschlussdosen und Kabelabzweigkasten (fester Anschluss): jede Ader steckt
+// in der Klemme ihrer Farbe.
+const ANSCHLUSSDOSEN = ['Lichtauslass', '5-polige Anschlussdose', '5-poliger Kabelabzweigkasten'];
 function klemmbereich(dosenTypen) {
   return Math.min(...dosenTypen.map((t) => KLEMMBEREICH[t] ?? Infinity));
 }
@@ -379,7 +380,7 @@ function pruefeAnforderung(anf) {
     muss(!s.linksdrehfeld || s.lsPole === 3, `Stromkreis ${n}: Drehfeld links gibt es nur bei einem 3-poligen LS (Drehstrom-Endstelle)`);
     // An Anschlussdosen steckt jede Ader in der Klemme ihrer Farbe (Entscheidung
     // des Menschen, sim-frs); vertauscht werden kann nur an Steckdosen.
-    muss(!s.linksdrehfeld || !s.dosenTypen.includes('5-polige Anschlussdose'), `Stromkreis ${n}: Drehfeld links gibt es nur an einer Drehstromsteckdose, an einer Anschlussdose sind die Adern immer richtig angeklemmt`);
+    muss(!s.linksdrehfeld || !s.dosenTypen.some((t) => ANSCHLUSSDOSEN.includes(t)), `Stromkreis ${n}: Drehfeld links gibt es nur an einer Drehstromsteckdose, an einer Anschlussdose oder einem Kabelabzweigkasten sind die Adern immer richtig angeklemmt`);
     if (s.risoElektronikRoh !== '') {
       muss(zahl(s.risoElektronikRoh) > 0, `Stromkreis ${n}: Riso Elektronik (MΩ) "${s.risoElektronikRoh}" ungültig (eine Zahl größer 0, leer = Standard)`);
       muss(s.afdd, `Stromkreis ${n}: Riso Elektronik gibt es nur bei einem LS mit AFDD`);
@@ -981,7 +982,9 @@ function findeEnde(text, seite, netze) {
 // Ein geänderter Querschnitt an der Leitung zur Dose macht alle Adern dieses
 // Stromkreises zur Dose zu Einzeladern H07V-K (eine NYM hat für alle Adern
 // denselben Querschnitt); die Zeile selbst darf H07V-U vorgeben, NYM-J ist
-// dann ein Widerspruch. Ein Querschnitt über dem Klemmbereich der Dose passt
+// dann ein Widerspruch. Haben danach alle Adern zur Dose denselben
+// Querschnitt, ist es eine durchgehend andere NYM (z.B. NYM-J 5x4 statt 5x6,
+// sim-asn): die Leitung bleibt NYM-J. Ein Querschnitt über dem Klemmbereich der Dose passt
 // nicht in die Klemme und wird abgelehnt, ebenso eine andere Farbe an einer
 // Anschlussdose (dort steckt jede Ader in der Klemme ihrer Farbe).
 // Liefert Fehlermeldungen.
@@ -1030,10 +1033,12 @@ function wendeFehlverdrahtungAn(zeilen, netze, fehlerNetze, neuesNetz, endstelle
     if (f.kabeltyp) kabeltypen.push({ netz, kabeltyp: f.kabeltyp, endstelle, ort });
   });
   for (const endstelle of geaenderteEndstellen) {
+    const leitung = netze.filter((x) => x.pins.some((p) => p.pin.startsWith(`${endstelle}.`)));
+    if (new Set(leitung.map((n) => n.querschnitt)).size === 1) continue;
     for (const k of kabeltypen.filter((x) => x.endstelle === endstelle && x.kabeltyp === 'NYM-J')) {
       fehler.push(`${k.ort}: an dieser Leitung zur Dose hat eine Ader einen anderen Querschnitt, eine NYM-J hat aber für alle Adern denselben; es sind Einzeladern (Kabeltyp leer, H07V-K oder H07V-U)`);
     }
-    for (const n of netze.filter((x) => x.pins.some((p) => p.pin.startsWith(`${endstelle}.`)))) n.kabeltyp = 'H07V-K';
+    for (const n of leitung) n.kabeltyp = 'H07V-K';
   }
   for (const k of kabeltypen) k.netz.kabeltyp = k.kabeltyp;
   return fehler;

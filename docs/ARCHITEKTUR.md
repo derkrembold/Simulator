@@ -5840,7 +5840,9 @@ werden nicht von Hand geändert.
 
 **Vom Werkzeug abgeleitet (nicht in der Anforderung):** Netz-IDs, Farben (L1 schwarz, L2 braun,
 L3 grau, N blau, PE gn-ge), Leiterquerschnitte nach LS-Nennstrom (6/10 A = 1,5 mm², 13/16 A = 2,5,
-20/25 A = 4, 32 A = 6, 35 bis 50 A = 10, 63 A = 16), Hauptschalterseite 10 mm² und Einspeisung
+20/25 A = 4, 32 A = 6, 35 bis 50 A = 10, 63 A = 16; das ist die Wahl des Werkzeugs, höchstens bis
+zum Klemmbereich der Endstelle, nicht der Mindestquerschnitt der Prüfung in
+`model/leitungsregeln.js`, der für 35 und 40 A 6 mm² verlangt, sim-asn), Hauptschalterseite 10 mm² und Einspeisung
 16 mm² (bei 35 A), PE-Zubringer 2,5 mm², gemeinsame N-Ader der Gruppe mit dem größten Querschnitt
 ihrer Stromkreise, Klemmen (bei 3-poligem Hauptschalter L1/L2/L3/N/PE, bei 2-poligem nur PE),
 Hutschienen (H1 Hauptschalter, dann Gruppen der Reihe nach bis 16 TE je Schiene, zuletzt

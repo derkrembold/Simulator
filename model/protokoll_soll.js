@@ -130,9 +130,9 @@ export const PROTOKOLL_REGELN = [
   { abschnitt: S2, label: 'Ort / Datum / Unterschrift (Prüfer)', art: 'ortDatumUnterschrift', ort: 'Stuttgart' }
 ];
 
-// Endstellen, an denen das Rechtsdrehfeld geprüft wird: Drehstromsteckdose
-// und Herdanschlussdose (5-polige Anschlussdose).
-export const DREHSTROM_ENDSTELLEN = ['Drehstromsteckdose', '5-polige Anschlussdose'];
+// Endstellen, an denen das Rechtsdrehfeld geprüft wird: Drehstromsteckdose,
+// Herdanschlussdose (5-polige Anschlussdose) und Kabelabzweigkasten (sim-asn).
+export const DREHSTROM_ENDSTELLEN = ['Drehstromsteckdose', '5-polige Anschlussdose', '5-poliger Kabelabzweigkasten'];
 
 // Hat die Anlage (anlage.json) mindestens eine Drehstrom-Endstelle? Typ je
 // Stromkreis (`endstelle`) oder je Dose (`steckdosen_platzierung[].endstelle`).

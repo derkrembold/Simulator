@@ -45,7 +45,7 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 | Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
 |---|---|---|---|
 | SK1 | Werkstatt Drehstrom | Drehstromsteckdose | ja |
-| SK2 | Werkstatt Anschluss | 5-polige Anschlussdose | ja |
+| SK2 | Werkstatt Kompressor | 5-poliger Kabelabzweigkasten | ja |
 | SK3 | Büro Steckdosen | Steckdose | ja |
 | SK4 | Büro Licht | Lichtauslass | ja |
 | SK5 | Flur Licht | Lichtauslass | nein |

@@ -267,7 +267,7 @@ async function start() {
     // beiden erstgenannten Fällen und soll sich deshalb auch anders anfühlen).
     if (schraubendreherAufgenommen) {
       // Steckdosen-Kontakte (Steckdose/Anschlussdose/Drehstromsteckdose/
-      // 5-polige Anschlussdose, siehe view/steckdosen.js) unterstützen das
+      // 5-polige Anschlussdose/Kabelabzweigkasten, siehe view/steckdosen.js) unterstützen das
       // Werkzeug (noch) nicht - nur Schaltkasten-Schrauben (User-Vorgabe,
       // Zwischenschritt vor der Kanten-Kappung).
       if (kreis.closest('#steckdosen')) return;

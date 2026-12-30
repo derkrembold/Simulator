@@ -10,7 +10,7 @@
 //                 (gilt bis 16 mm² Außenleiter).
 //   farbe       - Außenleiter blau oder grün-gelb, N nicht blau, PE nicht
 //                 grün-gelb.
-//   endstelle   - Leitung zu Herdanschlussdose oder Drehstromsteckdose unter
+//   endstelle   - Leitung zu Herdanschlussdose, Kabelabzweigkasten oder Drehstromsteckdose unter
 //                 2,5 mm² (sim-18i).
 //   zuleitung   - Zuleitung von der Einspeisung unter 16 mm², Ader von der
 //                 Einspeiseklemme zum Hauptschalter unter 10 mm² (sim-18i);
@@ -28,14 +28,15 @@
 
 // [bis Nennstrom (A), Mindestquerschnitt (mm²)]
 // 80 A und 100 A aus sim-18i; über 100 A (RCD bis 125 A) 50 mm²
-// (Entscheidung des Menschen, sim-18i).
-export const MINDESTQUERSCHNITT = [[16, 1.5], [20, 2.5], [25, 4], [32, 6], [50, 10], [63, 16], [80, 25], [100, 35], [125, 50]];
+// (Entscheidung des Menschen, sim-18i). 35 A und 40 A mit 6 mm² (sim-asn,
+// z.B. Durchlauferhitzer an B35).
+export const MINDESTQUERSCHNITT = [[16, 1.5], [20, 2.5], [25, 4], [32, 6], [40, 6], [50, 10], [63, 16], [80, 25], [100, 35], [125, 50]];
 
 // Bis zu diesem Außenleiter-Querschnitt müssen N und PE gleich groß sein.
 export const N_GLEICH_L_BIS_MM2 = 16;
 
 // Mindestquerschnitte unabhängig vom LS (sim-18i).
-export const ENDSTELLE_MINDEST_MM2 = { '5-polige Anschlussdose': 2.5, Drehstromsteckdose: 2.5 };
+export const ENDSTELLE_MINDEST_MM2 = { '5-polige Anschlussdose': 2.5, Drehstromsteckdose: 2.5, '5-poliger Kabelabzweigkasten': 2.5 };
 export const ZULEITUNG_MINDEST_MM2 = 16;
 export const ZUM_HAUPTSCHALTER_MINDEST_MM2 = 10;
 

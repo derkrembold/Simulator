@@ -23,7 +23,7 @@ const basis = require('./messgeraet_steuerung.js');
 const { bewerteAbschaltung } = require('../model/abschaltbedingung.js');
 const { leitungsBefunde } = require('../model/leitungsregeln.js');
 const { betriebsmittelBefunde, schutzBefunde, fehlendeKlappdeckel, schutzartMangelPunkt } = require('../model/besichtigungsregeln.js');
-const { PROTOKOLL_REGELN, TITEL_MAENGEL, TITEL_BEURTEILUNG, HEUTE, hatDrehstromEndstelle } = require('../model/protokoll_soll.js');
+const { PROTOKOLL_REGELN, TITEL_MAENGEL, TITEL_BEURTEILUNG, HEUTE, hatDrehstromEndstelle, DREHSTROM_ENDSTELLEN } = require('../model/protokoll_soll.js');
 const { standardKennzeichen, kennzeichenDerAnlage, dosenSchildMaengel, dosenMangelPunkt } = require('../model/kennzeichen.js');
 const messgeraet = erstelleRekorder(basis);
 // Misst wie `messgeraet`, zeichnet aber nichts auf (sim-tie): für die
@@ -889,7 +889,7 @@ const SPALTEN_NAMEN = {
 
 const ENDSTELLEN_MEHRZAHL = {
   Steckdose: 'Steckdosen', Lichtauslass: 'Lichtauslässe', Drehstromsteckdose: 'Drehstromsteckdosen',
-  '5-polige Anschlussdose': '5-polige Anschlussdosen'
+  '5-polige Anschlussdose': '5-polige Anschlussdosen', '5-poliger Kabelabzweigkasten': '5-polige Kabelabzweigkästen'
 };
 
 // Stromkreis-Bezeichnung, wie der Benutzer sie selbst ermitteln kann
@@ -1287,7 +1287,7 @@ async function berechneProtokoll(testcase) {
   // Rechtsdrehfeld an jeder Drehstrom-Endstelle (sim-wme): i.O. nur, wenn
   // überall "1.2.3." angezeigt wird. Endstellen-Typen wie
   // DREHSTROM_ENDSTELLEN in model/protokoll_soll.js.
-  const DREHSTROM_TYPEN = ['Drehstromsteckdose', '5-polige Anschlussdose'];
+  const DREHSTROM_TYPEN = DREHSTROM_ENDSTELLEN;
   const phasenfolgen = [];
   for (const { sk } of stromkreise.filter(({ sk }) => sk.phasen.length === 3)) {
     const endstellen = (anlage.steckdosen_platzierung ?? [])
@@ -1347,7 +1347,7 @@ async function berechneProtokoll(testcase) {
   const ohnePunkte = (punkte) => punkte.map((p) => p.punkt);
   await kreuzeAn(testcase, 'Protokoll: Besichtigen ankreuzen',
     `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt${deckelRegel} und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O.${hier(geraetTexte(auswahl))} `
-    + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, 32 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O.${hier(befundTexte)} `
+    + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, bis 40 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose, Kabelabzweigkasten und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O.${hier(befundTexte)} `
     + `Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.${hier(geraetTexte(schutz))}`,
     besichtigenPunkte, felderFuer(ABSCHNITTE_BESICHTIGEN, anlage, mangel, ohnePunkte(besichtigenPunkte)));
 

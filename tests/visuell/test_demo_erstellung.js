@@ -1075,6 +1075,32 @@ pruefe('Fehlverdrahtung (sim-frs, Drittreview Codex): gleicher Querschnitt wie v
   bedingung(leitung.typ === 'NYM-J' && leitung.adern.every((a) => a.kabeltyp === 'NYM-J'), JSON.stringify(leitung));
 });
 
+pruefe('Fehlverdrahtung (sim-asn): alle Adern zur Dose gleich dünner bleibt NYM-J, auch mit Kabeltyp NYM-J', () => {
+  const zeilen = ['| Reihenklemme SK1 L | Endstelle SK1 L | | 1,5 | |', '| Reihenklemme SK1 N | Endstelle SK1 N | | 1,5 | |', '| Reihenklemme SK1 PE | Endstelle SK1 PE | | 1,5 | NYM-J |'];
+  const ergebnis = erzeugeModell(mitFehlverdrahtung(zweiLsGleicheGruppe(), zeilen), tempOrdner(), 'demo_test');
+  bedingung(ergebnis.fehler.length === 0, JSON.stringify(ergebnis.fehler));
+  const leitung = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), zeilen)).anlage.hutschienen[0].gruppen[0].stromkreise[0].leitung;
+  bedingung(leitung.typ === 'NYM-J' && leitung.adern.every((a) => a.kabeltyp === 'NYM-J' && a.querschnitt_mm2 === 1.5), JSON.stringify(leitung));
+  // Zwei von drei Adern geändert: weiter Einzeladern.
+  const teil = erzeuge(mitFehlverdrahtung(zweiLsGleicheGruppe(), zeilen.slice(0, 2))).anlage.hutschienen[0].gruppen[0].stromkreise[0].leitung;
+  bedingung(teil.adern.every((a) => a.kabeltyp === 'H07V-K'), JSON.stringify(teil));
+});
+
+pruefe('Kabelabzweigkasten (sim-asn): C32 und B35 bekommen 6 mm² NYM-J, 10 mm² passt nicht in die Klemme', () => {
+  const text = baueAnforderung({
+    gruppen: [{ id: 'G1', rcdPole: 4, nennstrom: 63 }],
+    stromkreise: [
+      { name: 'SK1', gruppe: 'G1', lsPole: 3, lsChar: 'C', lsA: 32, endstelle: '5-poliger Kabelabzweigkasten' },
+      { name: 'SK2', gruppe: 'G1', lsPole: 3, lsChar: 'B', lsA: 35, endstelle: '5-poliger Kabelabzweigkasten' }
+    ]
+  });
+  const { anlage } = erzeuge(text);
+  const sks = anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise);
+  bedingung(sks.every((s) => s.endstelle === '5-poliger Kabelabzweigkasten' && s.leitung.typ === 'NYM-J' && s.leitung.adern.every((a) => a.querschnitt_mm2 === 6)), JSON.stringify(sks.map((s) => s.leitung)));
+  const zuDick = erzeugeModell(text + '\n## Fehlverdrahtung\n\n| Von | Nach | Farbe | Querschnitt (mm²) | Kabeltyp |\n| --- | --- | --- | --- | --- |\n| Reihenklemme SK1 L1 | Endstelle SK1 L1 | | 10 | |\n', tempOrdner(), 'demo_test');
+  bedingung(zuDick.fehler.some((f) => f.includes('Klemmbereich 6 mm²')), JSON.stringify(zuDick.fehler));
+});
+
 pruefe('Anschlussdosen immer richtig (sim-frs): andere Farbe zur Anschlussdose abgelehnt, zur Steckdose erlaubt', () => {
   const text = baueAnforderung({
     gruppen: [{ id: 'G1', rcdPole: 2 }],

@@ -237,6 +237,7 @@ const ADERPUNKT_RAND = { stroke: '#334155', 'stroke-width': 1 };
 // je SVG in <defs> angelegt (siehe SteckdosenView.render()).
 const TIEFE_VERLAUF_ID = 'dose-tiefe';
 const HERD_TIEFE_ID = 'herd-tiefe';
+const ABZWEIGKASTEN_GEHAEUSE_ID = 'abzweigkasten-gehaeuse';
 const TIEFE_SCHATTEN = { fill: 'none', stroke: '#94a3b8', 'stroke-width': 2.2 };
 const CEE_KRAGEN_ID = 'cee-kragen';
 const CEE_INNEN_ID = 'cee-innen';
@@ -286,6 +287,12 @@ function legeTiefenVerlaufAn(svg) {
   herdTiefe.appendChild(svgEl('stop', { offset: '72%', 'stop-color': '#f7f9fc' }));
   herdTiefe.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#e4e9f0' }));
   defs.appendChild(herdTiefe);
+
+  // Graues Aufputzgehäuse für den 5-poligen Kabelabzweigkasten (Hensel DK-Stil, sim-dq0).
+  const abzweigGehaeuse = svgEl('linearGradient', { id: ABZWEIGKASTEN_GEHAEUSE_ID, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+  abzweigGehaeuse.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#dce2ea' }));
+  abzweigGehaeuse.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#c3ccd8' }));
+  defs.appendChild(abzweigGehaeuse);
 
   // Grün-Gelb-Muster für PE-Klemmen (wie .popup-punkt-gnge in index.html).
   const gnge = svgEl('linearGradient', { id: WAGO_GNGE_ID, x1: '0%', y1: '100%', x2: '100%', y2: '0%' });
@@ -686,6 +693,84 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
   svg.appendChild(g);
 }
 
+// --- 5-poliger Kabelabzweigkasten (sim-dq0, Vorbild: Hensel DK 0606 G) ---
+// Graues Aufputzgehäuse mit senkrechter 5-poliger Schraub-Klemmleiste
+// (L1, L2, L3, N, PE), ohne orange WAGO-Hebel. Messpunkte und data-Attribute
+// entsprechen der 5-poligen Anschlussdose.
+const KASTEN_GEHAEUSE_MM = 86;
+const KASTEN_KLEMMEN = [
+  { funktion: 'L1', dy: -26, farbe: '#111111' },
+  { funktion: 'L2', dy: -13, farbe: '#8b4513' },
+  { funktion: 'L3', dy: 0, farbe: '#7c8594' },
+  { funktion: 'N', dy: 13, farbe: '#2563eb' },
+  { funktion: 'PE', dy: 26, farbe: `url(#${WAGO_GNGE_ID})` }
+];
+
+function zeichneKabelabzweigkasten(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
+  const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
+  const halb = KASTEN_GEHAEUSE_MM * MM / 2;
+
+  // Zuleitung/Abgang: dezente Kabeleinführungs-Stutzen oben und unten (bleiben
+  // innerhalb der 95-mm-Zelle).
+  for (const sy of [cy - halb - 2.5 * MM, cy + halb]) {
+    g.appendChild(svgEl('rect', {
+      x: cx - 7 * MM, y: sy, width: 14 * MM, height: 2.5 * MM, rx: 1 * MM,
+      fill: '#94a0b0', stroke: '#475569', 'stroke-width': 1, 'pointer-events': 'none'
+    }));
+  }
+
+  // Graues quadratisches Aufputzgehäuse
+  g.appendChild(svgEl('rect', {
+    x: cx - halb, y: cy - halb, width: KASTEN_GEHAEUSE_MM * MM, height: KASTEN_GEHAEUSE_MM * MM, rx: 3.5 * MM,
+    fill: `url(#${ABZWEIGKASTEN_GEHAEUSE_ID})`, stroke: '#475569', 'stroke-width': 1.4
+  }));
+  // Abgesetzter Innenraum des Kastens
+  const innenHalb = halb - 5 * MM;
+  g.appendChild(svgEl('rect', {
+    x: cx - innenHalb, y: cy - innenHalb, width: innenHalb * 2, height: innenHalb * 2, rx: 2 * MM,
+    fill: '#eef2f6', stroke: '#94a3b8', 'stroke-width': 1.1, 'pointer-events': 'none'
+  }));
+  // Vier Befestigungsschrauben in den Gehäuse-Ecken (Hensel-Stil)
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      g.appendChild(svgEl('circle', {
+        cx: cx + sx * (halb - 3.2 * MM), cy: cy + sy * (halb - 3.2 * MM), r: 2.2 * MM,
+        fill: '#94a0b0', stroke: '#475569', 'stroke-width': 0.9, 'pointer-events': 'none'
+      }));
+    }
+  }
+
+  // Durchgehender Träger der senkrechten 5-poligen Klemmleiste
+  g.appendChild(svgEl('rect', {
+    x: cx - 15 * MM, y: cy - 33 * MM, width: 30 * MM, height: 66 * MM, rx: 2 * MM,
+    fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': 1, 'pointer-events': 'none'
+  }));
+
+  for (const { funktion, dy, farbe } of KASTEN_KLEMMEN) {
+    const ky = cy + dy * MM;
+    const ader = findeAder(adern, funktion);
+
+    // Einzelner Klemmblock (grau, ohne WAGO-Orange)
+    g.appendChild(svgEl('rect', {
+      x: cx - 13 * MM, y: ky - 5.2 * MM, width: 26 * MM, height: 10.4 * MM, rx: 1.2 * MM,
+      fill: '#d3d7de', stroke: '#64748b', 'stroke-width': 0.9, 'pointer-events': 'none'
+    }));
+
+    // Klickbarer Messspitzen-Kontakt (grau, wie bei der 5-poligen Anschlussdose)
+    const kx = cx - 4.5 * MM;
+    g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: 2 * MM, fill: '#666666' }), ader, onSchraubeKlick));
+    zeichnePruefbuchsenRand(g, kx, ky, 2 * MM);
+
+    // Farbiger Ader-Punkt rechts neben dem Messkontakt
+    g.appendChild(svgEl('circle', {
+      cx: cx + 5.5 * MM, cy: ky, r: HERD_ADERPUNKT_R_MM * MM,
+      fill: klemmenFarbe(ader, farbe), ...ADERPUNKT_RAND, 'pointer-events': 'none'
+    }));
+  }
+
+  svg.appendChild(g);
+}
+
 // Rahmen um die Geräte: doppelte Umrandung im selben Look wie die äußere Box
 // des Schaltkastens (siehe view/schaltkasten.js SchaltkastenView.render()) -
 // Außenrahmen leichtes Grau, Innenrahmen liegt direkt an der weißen
@@ -1010,6 +1095,8 @@ export const SteckdosenView = {
         zeichneDrehstromsteckdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick, klappdeckel, onKlappdeckelZu);
       } else if (typ === '5-polige Anschlussdose') {
         zeichneFuenfpoligeAnschlussdose(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
+      } else if (typ === '5-poliger Kabelabzweigkasten' || typ === 'Kabelabzweigkasten') {
+        zeichneKabelabzweigkasten(geraet, cx, cy, platz.rotation, adern, onSchraubeKlick);
       } else {
         // Lichtauslass (und alle anderen, noch nicht eigens gezeichneten
         // Endstellen-Typen) -> Anschlussdose mit drei Steckklemmen.

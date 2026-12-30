@@ -1284,6 +1284,42 @@ async function main() {
     await page.close();
   });
 
+  // sim-dq0: 5-poliger Kabelabzweigkasten (Hensel-Stil) mit senkrechter
+  // Klemmleiste L1/L2/L3/N/PE, ohne orangene WAGO-Hebel, 5 klickbare Kontakte.
+  await pruefe('5-poliger Kabelabzweigkasten: senkrechte 5-polige Klemmleiste ohne Orange (sim-dq0)', async () => {
+    const page = await seiteMitTestcase('testcase_06');
+    const info = await page.evaluate(async () => {
+      const anlage = await (await fetch('tests/visuell/testcase_06/anlage.json')).json();
+      anlage.steckdosen_platzierung[0].endstelle = '5-poliger Kabelabzweigkasten';
+      const { SchaltkastenView } = await import('./view/schaltkasten.js');
+      const { SteckdosenView } = await import('./view/steckdosen.js');
+      const { svg } = SchaltkastenView.render(anlage, document.getElementById('schaltkasten'), () => {}, () => {}, () => {});
+      SteckdosenView.render(document.getElementById('steckdosen'), Number(svg.getAttribute('width')), anlage, () => {});
+      const kasten = document.querySelector('#steckdosen [data-endstelle="0-0"]');
+      const kontakte = [...kasten.querySelectorAll('circle[data-netz]')].map((c) => {
+        const r = c.getBoundingClientRect();
+        return { netz: c.getAttribute('data-netz'), x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      });
+      const sk1 = anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise).find((s) => s.bezeichnung === 'SK1');
+      const sollNetze = ['L1', 'L2', 'L3', 'N', 'PE'].map((f) => sk1.leitung.adern.find((a) => a.funktion === f)?.netz);
+      const orange = [...kasten.querySelectorAll('*')].filter((el) => {
+        const fill = (el.getAttribute('fill') || '').toLowerCase();
+        return fill === '#ff7f2a' || getComputedStyle(el).fill === 'rgb(255, 127, 42)';
+      });
+      return { kontakte, sollNetze, orangeAnzahl: orange.length };
+    });
+    if (info.orangeAnzahl !== 0) throw new Error(`Unerwartete orangene WAGO-Elemente: ${info.orangeAnzahl}`);
+    if (info.kontakte.length !== 5) throw new Error(`Erwarte 5 Kontakte, gefunden ${info.kontakte.length}`);
+    const istNetze = info.kontakte.map((k) => k.netz);
+    if (JSON.stringify(istNetze) !== JSON.stringify(info.sollNetze)) {
+      throw new Error(`Netz-IDs in falscher Reihenfolge: ${JSON.stringify(istNetze)} !== ${JSON.stringify(info.sollNetze)}`);
+    }
+    const gleicheSpalte = info.kontakte.every((k) => Math.abs(k.x - info.kontakte[0].x) <= 1);
+    const senkrecht = info.kontakte.every((k, i) => i === 0 || k.y > info.kontakte[i - 1].y + 15);
+    if (!gleicheSpalte || !senkrecht) throw new Error(`Kontakte nicht senkrecht angeordnet: ${JSON.stringify(info.kontakte)}`);
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   process.exit(alleBestanden ? 0 : 1);

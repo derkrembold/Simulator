@@ -178,6 +178,11 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 | Anlage, Fehler PE Einspeisung | Kontakt an der PE-Klemme zur Zuleitung   | Zs aller Stromkreise und der Hauptleitung steigen, Rpe nicht |
 | Fehler an Endstellen (unten) | Kontakt an einer einzelnen Dose (L, N, PE) | Nur an dieser Dose: L -> Zi, Zs, ΔU; N -> Zi, ΔU; PE -> Rpe, Zs |
 
+Die Vorimpedanz gilt für die ganze Schleife. Unterschiedliche Netzanteile je Leiter (z.B. ein
+schlechterer Außenleiter oder ein PE mit anderem Widerstand als der N) mit den Fehlern an der
+Einspeisung nachbilden (Fehler Einspeisung L je Außenleiter, Fehler Einspeisung N, Fehler PE
+Einspeisung). Sie sitzen vor der Zref-Messstelle und lösen für sich keinen Mangel aus (sim-o8e).
+
 Hutschienen und PE (sim-kfb): `PE-Klemme mit Hutschiene verbunden (ja/nein)` an der Anlage, leer
 = ja. Bei `nein` kontaktiert die PE-Klemme ihre Hutschiene H1 nicht, H1 hat dann kein
 PE-Potential (Mangel, Rpe an der Hutschiene zeigt keinen Durchgang). Die optionale Spalte

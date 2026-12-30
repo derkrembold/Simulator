@@ -19,7 +19,7 @@
 // Aufruf: node tests/visuell/test_pruefprotokoll.js
 const fs = require('fs');
 const path = require('path');
-const { berechneProtokoll, rcdNummern, leitungsBefundTexte, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE } = require('../../tools/pruefprotokoll_erstellung.js');
+const { berechneProtokoll, rcdNummern, leitungsBefundTexte, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, schlechtesterWert, messeSchlechtesteEndstelle, groessterRpe, naechsteTrennstelle, SPALTE } = require('../../tools/pruefprotokoll_erstellung.js');
 const { parseBauteile, rcdGleichstromStandard, RCD_GLEICHSTROM_TYPEN: GLEICHSTROM_RCD } = require('./generate_anlage.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
@@ -200,6 +200,37 @@ async function main() {
     ], 'zs');
     erwarteGleich(`${ikMitStrich.phase} ${ikMitStrich.ik}`, 'L2 ', 'ungültiges Ik');
   });
+  await pruefe('schlechtesterWert: größter Wert gewinnt, bei Gleichstand der erste, ungültiger Wert bleibt sichtbar (sim-tie)', async () => {
+    erwarteGleich(schlechtesterWert(['16,0', '18,5', '17']), '18,5', 'größter');
+    erwarteGleich(schlechtesterWert(['0,9', '0,9'], ['a', 'b']), 'a', 'Gleichstand');
+    erwarteGleich(schlechtesterWert(['20,0', '---', '25,0']), '---', 'ungültig');
+  });
+  await pruefe('messeSchlechtesteEndstelle: alle Endstellen ohne Aufzeichnung, aufgezeichnet nur die schlechteste (sim-tie)', async () => {
+    const anlage = { steckdosen_platzierung: [{ row: 0, col: 0, sk: 'SK1' }, { row: 1, col: 0, sk: 'SK1' }, { row: 2, col: 0, sk: 'SK1' }, { row: 0, col: 1, sk: 'SK2' }] };
+    const werte = { '0-0': '0,54', '1-0': '0,71', '2-0': '0,60', '0-1': '0,50' };
+    const aufrufe = [];
+    const messe = async (ort, geraet, endstellen) => {
+      aufrufe.push(`${ort} ${typeof geraet.alsJson === 'function' ? 'aufgezeichnet' : 'stumm'} ${endstellen.length}`);
+      return { zi: werte[ort], ikLn: '1,0' };
+    };
+    const m = await messeSchlechtesteEndstelle(anlage, { bezeichnung: 'SK1' }, 'zi', messe);
+    erwarteGleich(`${m.endstelle} ${m.zi}`, '1-0 0,71', 'schlechteste Endstelle');
+    erwarteGleich(aufrufe.join(' | '), '0-0 stumm 3 | 1-0 stumm 3 | 2-0 stumm 3 | 1-0 aufgezeichnet 3', 'Messungen');
+    aufrufe.length = 0;
+    const einzeln = await messeSchlechtesteEndstelle(anlage, { bezeichnung: 'SK2' }, 'zi', messe);
+    erwarteGleich(`${einzeln.endstelle} ${aufrufe.join(' | ')}`, '0-1 0-1 aufgezeichnet 1', 'eine Endstelle: gleich aufgezeichnet');
+    const ohne = await messeSchlechtesteEndstelle({}, { bezeichnung: 'SK1' }, 'zi', messe);
+    erwarteGleich(ohne.endstelle, null, 'ohne Platzierung: Abgangsklemmen');
+    // Zi und Zs getrennt: an derselben Anlage ist eine andere Endstelle die
+    // schlechteste, Ik und ΔU gehören zur gewählten Messung.
+    const zi = { '0-0': '0,54', '1-0': '0,71', '2-0': '0,60' };
+    const zs = { '0-0': '0,90', '1-0': '0,80', '2-0': '1,10' };
+    const voll = async (ort) => ({ zi: zi[ort], ikLn: `Ik-${ort}`, deltaU: `dU-${ort}`, zs: zs[ort], ik: `Ik-${ort}` });
+    const mZi = await messeSchlechtesteEndstelle(anlage, { bezeichnung: 'SK1' }, 'zi', voll);
+    const mZs = await messeSchlechtesteEndstelle(anlage, { bezeichnung: 'SK1' }, 'zs', voll);
+    erwarteGleich(`${mZi.endstelle} ${mZi.zi} ${mZi.ikLn} ${mZi.deltaU}`, '1-0 0,71 Ik-1-0 dU-1-0', 'Zi mit Ik und ΔU derselben Endstelle');
+    erwarteGleich(`${mZs.endstelle} ${mZs.zs} ${mZs.ik}`, '2-0 1,10 Ik-2-0', 'Zs mit Ik derselben Endstelle');
+  });
   await pruefe('groessterRpe: größter Wert gewinnt, ungültiger Wert bleibt sichtbar', async () => {
     erwarteGleich(groessterRpe(['0,12', '0,40', '0,25']), '0,40', 'größter Wert');
     erwarteGleich(groessterRpe(['0,12', '---']), '---', 'mit ---');
@@ -334,6 +365,13 @@ async function main() {
           erwarteGleich(z.werte.rcdInArt, `${rcd.nennstrom}/${typ}`, `${name} ${z.art} In/Art`);
         }
         erwarteGleich(eigene[0].werte.nr, eigene[1].werte.nr, `${name} beide Zeilen gleiches Kennzeichen`);
+        // sim-tie: hinter jedem LS des RCD je Prüfart gemessen, das Ziel nennt die LS.
+        const dahinter = ergebnisse.filter((e) => e.rcdName === name && e.messungen.rcd);
+        for (const e of dahinter) erwarteGleich((e.rcdOrte ?? []).map((o) => o.split(' ')[0]).join('/'), 'AC/DC', `${name} hinter ${e.sk} gemessen`);
+        if (!rcd.rcbo) {
+          const lsKz = dahinter.map((e) => zeilen.find((z) => z.zeilenIndex === e.zeilenIndex).werte[SPALTE.nr]);
+          for (const z of eigene) erwarteGleich(z.werte.ziel.includes(`für ${lsKz.join(', ')}:`), true, `${name} ${z.art} Ziel "${z.werte.ziel}" nennt ${lsKz.join(', ')}`);
+        }
       });
     }
 
@@ -439,6 +477,23 @@ async function main() {
           erwarteNahe(parseKomma(erg.rcdUmess), rcd.uB, `${erg.rcdName} Umess (uB)`);
         });
       }
+
+      // sim-tie: Zi/ΔU und Zs an einer Endstelle des Stromkreises (der mit dem
+      // schlechtesten Wert), der RCD-Test an der ersten Endstelle; ohne
+      // Endstellen an den Abgangsklemmen.
+      await pruefe(`${testcase} ${erg.sk}: Zi/Zs an einer Endstelle, RCD-Test an der ersten Endstelle gemessen (sim-tie)`, async () => {
+        const endstellen = (anlage.steckdosen_platzierung ?? []).filter((p) => p.sk === erg.sk).map((p) => `${p.row}-${p.col}`);
+        const erwartet = (ort, was) => {
+          if (endstellen.length === 0) erwarteGleich(ort, null, `${erg.sk} ${was} an den Abgangsklemmen`);
+          else if (!endstellen.includes(ort)) throw new Error(`${erg.sk} ${was}: Messort "${ort}" ist keine Endstelle des Stromkreises (${endstellen.join(', ')})`);
+        };
+        for (const m of erg.aussenleiter ?? []) {
+          erwartet(m.ziOrt, `Zi ${m.phase}`);
+          if (!erg.rcdName) erwartet(m.zsOrt, `Zs ${m.phase}`);
+        }
+        if (erg.rcdOrt !== undefined) erwarteGleich(erg.rcdOrt, endstellen[0] ?? null, `${erg.sk} RCD-Test`);
+        for (const o of erg.rcdOrte ?? []) erwarteGleich(o.split(' ')[1], String(endstellen[0] ?? null), `${erg.sk} RCD-Test ${o.split(' ')[0]}`);
+      });
 
       if (erg.zi !== undefined) {
         await pruefe(`${testcase} ${erg.sk}: Zi/Ik(L-N) sind plausible positive Zahlen`, async () => {

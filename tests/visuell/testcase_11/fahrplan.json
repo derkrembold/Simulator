@@ -3363,8 +3363,8 @@
       ]
     },
     {
-      "titel": "SK1: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "titel": "SK1: Zi (L-N) und Spannungsfall an Endstelle 0-0",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an der Endstelle 0-0 (Kontakte der Dose) messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3393,6 +3393,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-0",
               "netz": "N25"
             }
           ],
@@ -3402,6 +3403,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-0",
               "netz": "N26"
             }
           ],
@@ -3459,8 +3461,8 @@
       ]
     },
     {
-      "titel": "SK2 L1: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (C/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "titel": "SK2 L1: Zi (L-N) und Spannungsfall an Endstelle 0-1",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (C/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an der Endstelle 0-1 (Kontakte der Dose) messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3489,6 +3491,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N28"
             }
           ],
@@ -3498,6 +3501,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N31"
             }
           ],
@@ -3555,8 +3559,8 @@
       ]
     },
     {
-      "titel": "SK2 L2: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (C/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "titel": "SK2 L2: Zi (L-N) und Spannungsfall an Endstelle 0-1",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (C/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an der Endstelle 0-1 (Kontakte der Dose) messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3585,6 +3589,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N29"
             }
           ],
@@ -3594,6 +3599,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N31"
             }
           ],
@@ -3651,8 +3657,8 @@
       ]
     },
     {
-      "titel": "SK2 L3: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (C/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "titel": "SK2 L3: Zi (L-N) und Spannungsfall an Endstelle 0-1",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (C/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an der Endstelle 0-1 (Kontakte der Dose) messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3681,6 +3687,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N30"
             }
           ],
@@ -3690,6 +3697,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N31"
             }
           ],
@@ -3747,8 +3755,8 @@
       ]
     },
     {
-      "titel": "SK3: Zi (L-N) und Spannungsfall",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/10A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "titel": "SK3: Zi (L-N) und Spannungsfall an Endstelle 0-2",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/10A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an der Endstelle 0-2 (Kontakte der Dose) messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3777,6 +3785,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-2",
               "netz": "N33"
             }
           ],
@@ -3786,6 +3795,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-2",
               "netz": "N34"
             }
           ],
@@ -3844,7 +3854,7 @@
     },
     {
       "titel": "Protokoll: Überstromschutz eintragen",
-      "begruendung": "Je Stromkreis LS-Charakteristik und Nennstrom vom Typenschild eintragen, dazu mit RCD Zi/Ik L-N, ohne RCD Zs/Ik L-PE. Bei Drehstrom der schlechteste Außenleiter.",
+      "begruendung": "Je Stromkreis LS-Charakteristik und Nennstrom vom Typenschild eintragen, dazu mit RCD Zi/Ik L-N, ohne RCD Zs/Ik L-PE: der schlechteste Wert aller Endstellen, bei Drehstrom auch aller Außenleiter.",
       "schritte": [
         {
           "funktion": "protokollEintragen",
@@ -3993,8 +4003,8 @@
       ]
     },
     {
-      "titel": "SK1: RCD-Auslösung (FI/RCD)",
-      "begruendung": "LS1-Typenschild (30mA, Typ A) am Messgerät einstellen, dann Fehlerstrom-Auslösung testen - löst den RCBO danach automatisch aus.",
+      "titel": "SK1: RCD-Auslösung (FI/RCD) an Endstelle 0-0",
+      "begruendung": "LS1-Typenschild (30mA, Typ A) am Messgerät einstellen, dann Fehlerstrom-Auslösung an der Endstelle 0-0 (erste Endstelle des Stromkreises) testen - löst den RCBO danach automatisch aus, danach wieder einschalten.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -4023,6 +4033,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-0",
               "netz": "N25"
             }
           ],
@@ -4032,6 +4043,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-0",
               "netz": "N26"
             }
           ],
@@ -4041,7 +4053,8 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "bauteil": "PE-Klemme"
+              "endstelle": "0-0",
+              "netz": "N27"
             }
           ],
           "ergebnis": null
@@ -4082,8 +4095,8 @@
       ]
     },
     {
-      "titel": "SK2: RCD-Auslösung mit Wechselstrom (Einstellung AC) (FI/RCD)",
-      "begruendung": "LS2-Typenschild (30mA, Typ B) am Messgerät einstellen, Typ auf AC stellen, dann Fehlerstrom-Auslösung testen - löst den RCBO danach automatisch aus. Ein RCBO Typ B wird mit Wechselstrom und mit glattem Gleichstrom geprüft, jede Prüfung bekommt eine eigene Zeile im Protokoll.",
+      "titel": "SK2: RCD-Auslösung mit Wechselstrom (Einstellung AC) (FI/RCD) an Endstelle 0-1",
+      "begruendung": "LS2-Typenschild (30mA, Typ B) am Messgerät einstellen, Typ auf AC stellen, dann Fehlerstrom-Auslösung an der Endstelle 0-1 (erste Endstelle des Stromkreises) testen - löst den RCBO danach automatisch aus, danach wieder einschalten. Ein RCBO Typ B wird mit Wechselstrom und mit glattem Gleichstrom geprüft, hinter jedem seiner LS an dessen erster Endstelle; je Prüfart eine eigene Zeile im Protokoll mit dem schlechtesten Wert.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -4112,6 +4125,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N28"
             }
           ],
@@ -4121,6 +4135,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N31"
             }
           ],
@@ -4130,7 +4145,8 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "bauteil": "PE-Klemme"
+              "endstelle": "0-1",
+              "netz": "N32"
             }
           ],
           "ergebnis": null
@@ -4171,8 +4187,8 @@
       ]
     },
     {
-      "titel": "SK2: RCD-Auslösung mit glattem Gleichstrom (Einstellung B) (FI/RCD)",
-      "begruendung": "LS2-Typenschild (30mA, Typ B) am Messgerät einstellen, Typ auf B stellen, dann Fehlerstrom-Auslösung testen - löst den RCBO danach automatisch aus. Ein RCBO Typ B wird mit Wechselstrom und mit glattem Gleichstrom geprüft, jede Prüfung bekommt eine eigene Zeile im Protokoll.",
+      "titel": "SK2: RCD-Auslösung mit glattem Gleichstrom (Einstellung B) (FI/RCD) an Endstelle 0-1",
+      "begruendung": "LS2-Typenschild (30mA, Typ B) am Messgerät einstellen, Typ auf B stellen, dann Fehlerstrom-Auslösung an der Endstelle 0-1 (erste Endstelle des Stromkreises) testen - löst den RCBO danach automatisch aus, danach wieder einschalten. Ein RCBO Typ B wird mit Wechselstrom und mit glattem Gleichstrom geprüft, hinter jedem seiner LS an dessen erster Endstelle; je Prüfart eine eigene Zeile im Protokoll mit dem schlechtesten Wert.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -4201,6 +4217,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N28"
             }
           ],
@@ -4210,6 +4227,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-1",
               "netz": "N31"
             }
           ],
@@ -4219,7 +4237,8 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "bauteil": "PE-Klemme"
+              "endstelle": "0-1",
+              "netz": "N32"
             }
           ],
           "ergebnis": null
@@ -4260,8 +4279,8 @@
       ]
     },
     {
-      "titel": "SK3: RCD-Auslösung (FI/RCD)",
-      "begruendung": "RCD1-Typenschild (30mA, Typ A) am Messgerät einstellen, dann Fehlerstrom-Auslösung testen - löst den RCD danach automatisch aus.",
+      "titel": "SK3: RCD-Auslösung (FI/RCD) an Endstelle 0-2",
+      "begruendung": "RCD1-Typenschild (30mA, Typ A) am Messgerät einstellen, dann Fehlerstrom-Auslösung an der Endstelle 0-2 (erste Endstelle des Stromkreises) testen - löst den RCD danach automatisch aus, danach wieder einschalten.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -4290,6 +4309,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-2",
               "netz": "N33"
             }
           ],
@@ -4299,6 +4319,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
+              "endstelle": "0-2",
               "netz": "N34"
             }
           ],
@@ -4308,7 +4329,8 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "bauteil": "PE-Klemme"
+              "endstelle": "0-2",
+              "netz": "N35"
             }
           ],
           "ergebnis": null
@@ -4350,7 +4372,7 @@
     },
     {
       "titel": "Protokoll: RCD eintragen",
-      "begruendung": "Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (F3-1, F3-2, … von links oben nach rechts unten gezählt), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer. Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.",
+      "begruendung": "Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (F3-1, F3-2, … von links oben nach rechts unten gezählt), in der Zielbezeichnung RCD, die LS dahinter und Prüfart; je Prüfart der schlechteste Wert der Messungen hinter den LS. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer. Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.",
       "schritte": [
         {
           "funktion": "protokollEintragen",

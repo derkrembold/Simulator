@@ -26,6 +26,10 @@ const { betriebsmittelBefunde, schutzBefunde, fehlendeKlappdeckel, schutzartMang
 const { PROTOKOLL_REGELN, TITEL_MAENGEL, TITEL_BEURTEILUNG, HEUTE, hatDrehstromEndstelle } = require('../model/protokoll_soll.js');
 const { standardKennzeichen, kennzeichenDerAnlage, dosenSchildMaengel, dosenMangelPunkt } = require('../model/kennzeichen.js');
 const messgeraet = erstelleRekorder(basis);
+// Misst wie `messgeraet`, zeichnet aber nichts auf (sim-tie): für die
+// Messungen an allen Endstellen eines Stromkreises, von denen nur die mit dem
+// schlechtesten Wert in den Fahrplan kommt.
+const stumm = { ...basis, abschnittBeginnen() {}, abschnittEnde() {} };
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
 
@@ -141,6 +145,18 @@ function schlechtesteMessung(messungen, groesse) {
   const ungueltig = messungen.find((m) => Number.isNaN(zahl(m[groesse])) || Number.isNaN(zahl(m[ikFeld])));
   if (ungueltig) return ungueltig;
   return messungen.reduce((schlechteste, m) => (zahl(m[groesse]) > zahl(schlechteste[groesse]) ? m : schlechteste));
+}
+
+// Eintrag aus `eintraege`, dessen Wert in `werte` (gleiche Reihenfolge) am
+// größten ist; bei Gleichstand der erste. Ist ein Wert keine Zahl (Messung
+// fehlgeschlagen, "---"), gewinnt dieser, damit der Fehler sichtbar bleibt.
+function schlechtesterWert(werte, eintraege = werte) {
+  const zahl = (w) => parseFloat(String(w).replace(',', '.'));
+  const ungueltig = werte.findIndex((w) => Number.isNaN(zahl(w)));
+  if (ungueltig >= 0) return eintraege[ungueltig];
+  let besterIndex = 0;
+  werte.forEach((w, i) => { if (zahl(w) > zahl(werte[besterIndex])) besterIndex = i; });
+  return eintraege[besterIndex];
 }
 
 async function trennstelleUmschalten(ctx, trennstelle) {
@@ -439,33 +455,58 @@ function messstelle(sk, phase) {
   return sk.phasen.length > 1 ? `${sk.bezeichnung} ${phase}` : sk.bezeichnung;
 }
 
-// Zs an der Endstelle (sim-24c): alle drei Messspitzen an der ersten Dose des
-// Stromkreises, damit PE-Fehler am Stromkreis in der Schleife L-PE liegen.
-// Ohne Endstelle (Anlage ohne Steckdosen-Platzierung) wie früher an den
-// Abgangsklemmen, Grün an der PE-Klemme.
-async function messeUeberstromschutz(testcase, anlage, sk, phase) {
-  const [endstelle] = endstellenVon(anlage, sk);
-  const ctx = await basis.starteTestUmgebung(testcase);
-  messgeraet.abschnittBeginnen(
-    `${messstelle(sk, phase)}: Überstromschutz (Zs)`,
-    `Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (${sk.ls.char}/${sk.ls.in}A) am Messgerät einstellen, dann Schleifenimpedanz ${endstelle ? `an der Endstelle ${endstelle} (L, N und PE der Dose)` : 'an den Abgangsklemmen'} messen.`
-  );
-  await messgeraet.drehknopfAufModus(ctx, 'ZS');
-  await messgeraet.stelleEin(ctx, 'lsTyp', sk.ls.char);
-  await messgeraet.stelleEin(ctx, 'bemessungsstrom', `${sk.ls.in}A`);
-  if (endstelle) {
-    await messgeraet.messspitzeSetzen(ctx, { endstelle, netz: aderNetz(sk, phase) }); // schwarz
-    await messgeraet.messspitzeSetzen(ctx, { endstelle, netz: aderNetz(sk, 'N') }); // blau
-    await messgeraet.messspitzeSetzen(ctx, { endstelle, netz: aderNetz(sk, 'PE') }); // grün
-  } else {
-    await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, phase) }); // schwarz
-    await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, 'N') }); // blau
-    await messgeraet.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' }); // grün
+// Messort einer Messung unter Spannung (sim-tie): an einer Endstelle alle
+// Messspitzen an die Kontakte der Dose, ohne Endstelle (Anlage ohne
+// Steckdosen-Platzierung) an die Abgangsklemmen, Grün dann an die PE-Klemme.
+function sonde(sk, funktion, endstelle) {
+  if (endstelle) return { endstelle, netz: aderNetz(sk, funktion) };
+  return funktion === 'PE' ? { bauteil: 'PE-Klemme' } : { netz: aderNetz(sk, funktion) };
+}
+
+// Hinweis zum Messort von Zi/ΔU und Zs (sim-tie): gemessen wird an allen
+// Endstellen des Stromkreises, der Fahrplan zeigt nur die mit dem
+// schlechtesten Wert (`endstelle`).
+function ortHinweis(endstellen, endstelle, groesse) {
+  if (!endstelle) return 'an den Abgangsklemmen';
+  if (endstellen.length <= 1) return `an der Endstelle ${endstelle} (Kontakte der Dose)`;
+  return `an allen Endstellen des Stromkreises (${endstellen.join(', ')}); eingetragen wird der schlechteste Wert. Gezeigt ist die Endstelle mit dem schlechtesten ${groesse}: ${endstelle}`;
+}
+
+// Misst `messe(ort, geraet)` an allen Endstellen des Stromkreises ohne
+// Aufzeichnung und zeichnet danach nur die Messung an der Endstelle mit dem
+// schlechtesten Wert (`groesse`, siehe schlechtesteMessung()) auf, bei
+// Gleichstand die erste (sim-tie). Mit nur einer Endstelle (oder keiner:
+// Abgangsklemmen) wird gleich aufgezeichnet.
+async function messeSchlechtesteEndstelle(anlage, sk, groesse, messe) {
+  const endstellen = endstellenVon(anlage, sk);
+  let ort = endstellen[0] ?? null;
+  if (endstellen.length > 1) {
+    const messungen = [];
+    for (const endstelle of endstellen) messungen.push({ ...await messe(endstelle, stumm, endstellen), endstelle });
+    ort = schlechtesterWert(messungen.map((m) => m[groesse]), messungen).endstelle;
   }
-  await messgeraet.testDruecken(ctx);
-  const zs = await messgeraet.leseWert(ctx, 'hauptmesswert');
-  const ik = await messgeraet.leseWert(ctx, 'isc');
-  messgeraet.abschnittEnde();
+  return { ...await messe(ort, messgeraet, endstellen), endstelle: ort };
+}
+
+// Zs (sim-24c, sim-tie): alle drei Messspitzen an der Endstelle `endstelle`,
+// damit PE-Fehler am Stromkreis in der Schleife L-PE liegen. `geraet` =
+// messgeraet (aufgezeichnet) oder stumm.
+async function messeUeberstromschutz(testcase, anlage, sk, phase, endstelle, geraet = messgeraet, endstellen = []) {
+  const ctx = await basis.starteTestUmgebung(testcase);
+  geraet.abschnittBeginnen(
+    `${messstelle(sk, phase)}: Überstromschutz (Zs)${endstelle ? ` an Endstelle ${endstelle}` : ''}`,
+    `Anlage normal energisiert (kein Abklemmen nötig) - LS-Typenschild (${sk.ls.char}/${sk.ls.in}A) am Messgerät einstellen, dann Schleifenimpedanz ${ortHinweis(endstellen, endstelle, 'Zs')} messen.`
+  );
+  await geraet.drehknopfAufModus(ctx, 'ZS');
+  await geraet.stelleEin(ctx, 'lsTyp', sk.ls.char);
+  await geraet.stelleEin(ctx, 'bemessungsstrom', `${sk.ls.in}A`);
+  await geraet.messspitzeSetzen(ctx, sonde(sk, phase, endstelle)); // schwarz
+  await geraet.messspitzeSetzen(ctx, sonde(sk, 'N', endstelle)); // blau
+  await geraet.messspitzeSetzen(ctx, sonde(sk, 'PE', endstelle)); // grün
+  await geraet.testDruecken(ctx);
+  const zs = await geraet.leseWert(ctx, 'hauptmesswert');
+  const ik = await geraet.leseWert(ctx, 'isc');
+  geraet.abschnittEnde();
   await ctx.schliessen();
   return { zs: nurZahl(zs), ik: nurZahl(ik) };
 }
@@ -539,27 +580,27 @@ async function bereiteZrefVor(ctx, anlage) {
   Object.assign(ctx, { modus: 'ZI', ansicht: 'standard', zone: 0, werte: grundwerte });
 }
 
-async function messeZi(testcase, anlage, sk, phase) {
+async function messeZi(testcase, anlage, sk, phase, endstelle, geraet = messgeraet, endstellen = []) {
   const ctx = await basis.starteTestUmgebung(testcase);
   await bereiteZrefVor(ctx, anlage);
-  messgeraet.abschnittBeginnen(
-    `${messstelle(sk, phase)}: Zi (L-N) und Spannungsfall`,
-    `Anlage normal energisiert - LS-Typenschild (${sk.ls.char}/${sk.ls.in}A) am Messgerät einstellen, dann L-N-Schleifenimpedanz messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert ${String(SPANNUNGSFALL_GRENZWERT_PROZENT).replace('.', ',')} % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.`
+  geraet.abschnittBeginnen(
+    `${messstelle(sk, phase)}: Zi (L-N) und Spannungsfall${endstelle ? ` an Endstelle ${endstelle}` : ''}`,
+    `Anlage normal energisiert - LS-Typenschild (${sk.ls.char}/${sk.ls.in}A) am Messgerät einstellen, dann L-N-Schleifenimpedanz ${ortHinweis(endstellen, endstelle, 'Zi')} messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert ${String(SPANNUNGSFALL_GRENZWERT_PROZENT).replace('.', ',')} % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.`
   );
-  await messgeraet.drehknopfAufModus(ctx, 'ZI');
-  await messgeraet.stelleEin(ctx, 'lsTyp', sk.ls.char);
-  await messgeraet.stelleEin(ctx, 'bemessungsstrom', `${sk.ls.in}A`);
-  await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, phase) }); // schwarz
-  await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, 'N') }); // blau
-  await messgeraet.testDruecken(ctx);
-  const zi = await messgeraet.leseWert(ctx, 'hauptmesswert');
-  const ik = await messgeraet.leseWert(ctx, 'isc');
-  await messgeraet.wechsleAnsicht(ctx);
-  await messgeraet.stelleEin(ctx, 'spannungsfall', SPANNUNGSFALL_GRENZWERT_PROZENT);
-  await messgeraet.testDruecken(ctx);
-  const deltaU = await messgeraet.leseWert(ctx, 'deltaU');
-  await messgeraet.wechsleAnsicht(ctx);
-  messgeraet.abschnittEnde();
+  await geraet.drehknopfAufModus(ctx, 'ZI');
+  await geraet.stelleEin(ctx, 'lsTyp', sk.ls.char);
+  await geraet.stelleEin(ctx, 'bemessungsstrom', `${sk.ls.in}A`);
+  await geraet.messspitzeSetzen(ctx, sonde(sk, phase, endstelle)); // schwarz
+  await geraet.messspitzeSetzen(ctx, sonde(sk, 'N', endstelle)); // blau
+  await geraet.testDruecken(ctx);
+  const zi = await geraet.leseWert(ctx, 'hauptmesswert');
+  const ik = await geraet.leseWert(ctx, 'isc');
+  await geraet.wechsleAnsicht(ctx);
+  await geraet.stelleEin(ctx, 'spannungsfall', SPANNUNGSFALL_GRENZWERT_PROZENT);
+  await geraet.testDruecken(ctx);
+  const deltaU = await geraet.leseWert(ctx, 'deltaU');
+  await geraet.wechsleAnsicht(ctx);
+  geraet.abschnittEnde();
   await ctx.schliessen();
   return { zi: nurZahl(zi), ik: nurZahl(ik), deltaU: nurZahl(deltaU) };
 }
@@ -568,24 +609,24 @@ async function messeZi(testcase, anlage, sk, phase) {
 // AC) und mit glattem Gleichstrom (Einstellung B bzw. B+). `art` = 'AC' oder
 // 'DC'; ohne `art` stellt der Fahrplan den Typ vom Typenschild ein.
 // `rcd` ist der RCD des Stromkreises: der Gruppen-RCD oder der RCD-Teil
-// eines RCBO (siehe alleStromkreise()).
-async function messeRcd(testcase, sk, rcd, art = null) {
+// eines RCBO (siehe alleStromkreise()). Gemessen wird an der ersten Endstelle
+// des Stromkreises (sim-tie), ohne Endstelle an den Abgangsklemmen.
+async function messeRcd(testcase, anlage, sk, rcd, art = null) {
+  const [endstelle] = endstellenVon(anlage, sk);
   const ctx = await basis.starteTestUmgebung(testcase);
   const geraet = rcd.rcbo ? 'RCBO' : 'RCD';
   const typEinstellung = art === 'AC' ? 'AC' : rcd.typ;
   const stromart = art === 'AC' ? ' mit Wechselstrom (Einstellung AC)' : art === 'DC' ? ` mit glattem Gleichstrom (Einstellung ${rcd.typ})` : '';
   messgeraet.abschnittBeginnen(
-    `${sk.bezeichnung}: RCD-Auslösung${stromart} (FI/RCD)`,
-    art
-      ? `${rcd.name}-Typenschild (${rcd.in_ma}mA, Typ ${rcd.typ}) am Messgerät einstellen, Typ auf ${typEinstellung} stellen, dann Fehlerstrom-Auslösung testen - löst den ${geraet} danach automatisch aus. Ein ${geraet} Typ ${rcd.typ} wird mit Wechselstrom und mit glattem Gleichstrom geprüft, jede Prüfung bekommt eine eigene Zeile im Protokoll.`
-      : `${rcd.name}-Typenschild (${rcd.in_ma}mA, Typ ${rcd.typ}) am Messgerät einstellen, dann Fehlerstrom-Auslösung testen - löst den ${geraet} danach automatisch aus.`
+    `${sk.bezeichnung}: RCD-Auslösung${stromart} (FI/RCD)${endstelle ? ` an Endstelle ${endstelle}` : ''}`,
+    `${rcd.name}-Typenschild (${rcd.in_ma}mA, Typ ${rcd.typ}) am Messgerät einstellen, ${art ? `Typ auf ${typEinstellung} stellen, ` : ''}dann Fehlerstrom-Auslösung ${endstelle ? `an der Endstelle ${endstelle} (erste Endstelle des Stromkreises)` : 'an den Abgangsklemmen'} testen - löst den ${geraet} danach automatisch aus, danach wieder einschalten.${art ? ` Ein ${geraet} Typ ${rcd.typ} wird mit Wechselstrom und mit glattem Gleichstrom geprüft, hinter jedem seiner LS an dessen erster Endstelle; je Prüfart eine eigene Zeile im Protokoll mit dem schlechtesten Wert.` : ''}`
   );
   await messgeraet.drehknopfAufModus(ctx, 'FI/RCD');
   await messgeraet.stelleEin(ctx, 'fehlerstrom', `${rcd.in_ma}mA`);
   await messgeraet.stelleEin(ctx, 'typ', typEinstellung);
-  await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, sk.phasen[0]) }); // schwarz
-  await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, 'N') }); // blau
-  await messgeraet.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' }); // grün
+  await messgeraet.messspitzeSetzen(ctx, sonde(sk, sk.phasen[0], endstelle)); // schwarz
+  await messgeraet.messspitzeSetzen(ctx, sonde(sk, 'N', endstelle)); // blau
+  await messgeraet.messspitzeSetzen(ctx, sonde(sk, 'PE', endstelle)); // grün
   await messgeraet.testDruecken(ctx);
   const imess = await messgeraet.leseWert(ctx, 'hauptmesswert');
   const auslZeit = await messgeraet.leseWert(ctx, 't');
@@ -603,7 +644,7 @@ async function messeRcd(testcase, sk, rcd, art = null) {
   await messgeraet.hebelSchalten(ctx, rcd.name);
   messgeraet.abschnittEnde();
   await ctx.schliessen();
-  return { imess: nurZahl(imess), auslZeit: nurZahl(auslZeit), umess: nurZahl(umess) };
+  return { imess: nurZahl(imess), auslZeit: nurZahl(auslZeit), umess: nurZahl(umess), endstelle: endstelle ?? null };
 }
 
 // Rechtsdrehfeld (Erproben-Prüfpunkt "Rechtsdrehfeld (Drehstromsteckdosen)") -
@@ -1085,14 +1126,20 @@ async function berechneProtokoll(testcase) {
     const e = ergebnisVon(sk);
     e.aussenleiter = [];
     for (const phase of sk.phasen) {
-      const { zi, ik: ikLn, deltaU } = await messeZi(testcase, anlage, sk, phase);
-      console.log(`${sk.bezeichnung} Zi ${phase}:`, zi, 'Ik (L-N):', ikLn, 'ΔU:', deltaU);
-      const messung = { phase, zi, ikLn, deltaU };
+      // An allen Endstellen gemessen, im Fahrplan nur die schlechteste
+      // (sim-tie); Zi und Zs können an verschiedenen Endstellen am
+      // schlechtesten sein.
+      const { zi, ik: ikLn, deltaU, endstelle: ziOrt } = await messeSchlechtesteEndstelle(anlage, sk, 'zi',
+        (ort, geraet, endstellen) => messeZi(testcase, anlage, sk, phase, ort, geraet, endstellen));
+      console.log(`${sk.bezeichnung} Zi ${phase}${ziOrt ? ` (${ziOrt})` : ''}:`, zi, 'Ik (L-N):', ikLn, 'ΔU:', deltaU);
+      const messung = { phase, zi, ikLn, deltaU, ziOrt };
       if (!rcd) {
-        const { zs, ik } = await messeUeberstromschutz(testcase, anlage, sk, phase);
-        console.log(`${sk.bezeichnung} Zs ${phase}:`, zs, 'Ik:', ik);
+        const { zs, ik, endstelle: zsOrt } = await messeSchlechtesteEndstelle(anlage, sk, 'zs',
+          (ort, geraet, endstellen) => messeUeberstromschutz(testcase, anlage, sk, phase, ort, geraet, endstellen));
+        console.log(`${sk.bezeichnung} Zs ${phase}${zsOrt ? ` (${zsOrt})` : ''}:`, zs, 'Ik:', ik);
         messung.zs = zs;
         messung.ik = ik;
+        messung.zsOrt = zsOrt;
       }
       e.aussenleiter.push(messung);
     }
@@ -1135,7 +1182,7 @@ async function berechneProtokoll(testcase) {
   }
 
   protokollEintraege.push(...await trageEin(testcase, 'Protokoll: Überstromschutz eintragen',
-    'Je Stromkreis LS-Charakteristik und Nennstrom vom Typenschild eintragen, dazu mit RCD Zi/Ik L-N, ohne RCD Zs/Ik L-PE. Bei Drehstrom der schlechteste Außenleiter.',
+    'Je Stromkreis LS-Charakteristik und Nennstrom vom Typenschild eintragen, dazu mit RCD Zi/Ik L-N, ohne RCD Zs/Ik L-PE: der schlechteste Wert aller Endstellen, bei Drehstrom auch aller Außenleiter.',
     eintraegeFuer(['ueArt', 'ueIn', 'zs', 'ik', 'zi', 'ikLn'])));
 
   console.log('--- RCD ---');
@@ -1144,6 +1191,9 @@ async function berechneProtokoll(testcase) {
   // glatter Gleichstrom), jede in einer eigenen Zeile mit dem Kennzeichen
   // F3-n des RCD; die Zeile des Stromkreises lässt den RCD-Teil leer.
   // Ein RCBO (sim-8as) wird genauso behandelt, mit seinem Kennzeichen F4-n.
+  // Typ B/B+ (sim-tie): hinter jedem LS des RCD an dessen erster Endstelle
+  // messen, je Prüfart; das Ziel der Zeile nennt die LS, je Messwert kommt
+  // der schlechteste (größte) Wert in die Zeile.
   const rcdZeilen = [];
   for (const { sk, rcd } of stromkreise) {
     if (!rcd || !sk.messungen.rcd) continue;
@@ -1151,13 +1201,21 @@ async function berechneProtokoll(testcase) {
     const e = ergebnisVon(sk);
     if (istGleichstromRcd(rcd)) {
       if (rcdZeilen.some((z) => z.rcdName === rcd.name)) continue;
+      const dahinter = stromkreise.filter(({ sk: s, rcd: r }) => r?.name === rcd.name && s.messungen.rcd).map(({ sk: s }) => s);
+      const lsListe = rcd.rcbo ? '' : ` für ${dahinter.map((s) => nummern.get(s.ls.name).kz).join(', ')}`;
       for (const art of ['AC', 'DC']) {
-        const { imess, auslZeit, umess } = await messeRcd(testcase, sk, rcd, art);
-        console.log(`${sk.bezeichnung} RCD ${art} Imess:`, imess, 'Auslösezeit:', auslZeit, 'Umess:', umess);
+        const messungen = [];
+        for (const s of dahinter) {
+          const m = await messeRcd(testcase, anlage, s, rcd, art);
+          (ergebnisVon(s).rcdOrte ??= []).push(`${art} ${m.endstelle}`);
+          console.log(`${s.bezeichnung} RCD ${art} Imess:`, m.imess, 'Auslösezeit:', m.auslZeit, 'Umess:', m.umess);
+          messungen.push(m);
+        }
+        const [imess, auslZeit, umess] = ['imess', 'auslZeit', 'umess'].map((k) => schlechtesterWert(messungen.map((m) => m[k])));
         rcdZeilen.push({
           rcdName: rcd.name, art, zeile: stromkreise.length + 3 + rcdZeilen.length, frei, werte: {
             nr: kz,
-            ziel: `${rcd.rcbo ? 'RCBO' : 'RCD'}${mitKennzeichnung ? ` ${kz}` : kz.split('-')[1]} Typ ${rcd.typ}: ${art === 'AC' ? 'Wechselstrom' : 'Gleichstrom'}`,
+            ziel: `${rcd.rcbo ? 'RCBO' : 'RCD'}${mitKennzeichnung ? ` ${kz}` : kz.split('-')[1]} Typ ${rcd.typ}${lsListe}: ${art === 'AC' ? 'Wechselstrom' : 'Gleichstrom'}`,
             rcdInArt: `${rcd.nennstrom_a}/${rcd.typ}`, rcdIdn: String(rcd.in_ma),
             rcdImess: imess, rcdAuslZeit: auslZeit, rcdUmess: umess
           }
@@ -1165,8 +1223,9 @@ async function berechneProtokoll(testcase) {
       }
       continue;
     }
-    const { imess, auslZeit, umess } = await messeRcd(testcase, sk, rcd);
-    console.log(`${sk.bezeichnung} RCD Imess:`, imess, 'Auslösezeit:', auslZeit, 'Umess:', umess);
+    const { imess, auslZeit, umess, endstelle: rcdOrt } = await messeRcd(testcase, anlage, sk, rcd);
+    console.log(`${sk.bezeichnung} RCD${rcdOrt ? ` (${rcdOrt})` : ''} Imess:`, imess, 'Auslösezeit:', auslZeit, 'Umess:', umess);
+    e.rcdOrt = rcdOrt;
     e.rcdImess = imess;
     e.rcdAuslZeit = auslZeit;
     e.rcdUmess = umess;
@@ -1181,7 +1240,7 @@ async function berechneProtokoll(testcase) {
   });
   const rcdSpalten = ['rcdInArt', 'rcdIdn', 'rcdImess', 'rcdAuslZeit', 'rcdUmess'];
   protokollEintraege.push(...await trageEin(testcase, 'Protokoll: RCD eintragen',
-    `Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (${mitKennzeichnung ? 'wie am Gerät oder in der Legende, sonst ein eigenes F3-n, das noch nicht vergeben ist' : 'F3-1, F3-2, … von links oben nach rechts unten gezählt'}), in der Zielbezeichnung RCD und Prüfart. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer.${mitRcbo ? ' Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.' : ''}`,
+    `Je Stromkreis die RCD-Daten vom Typenschild und die Messwerte des RCD-Tests eintragen. Ein RCD Typ B oder B+ bekommt zwei eigene Zeilen ohne Stromkreis, eine für die Prüfung mit Wechselstrom und eine für glatten Gleichstrom: in Nr. das Kennzeichen des RCD (${mitKennzeichnung ? 'wie am Gerät oder in der Legende, sonst ein eigenes F3-n, das noch nicht vergeben ist' : 'F3-1, F3-2, … von links oben nach rechts unten gezählt'}), in der Zielbezeichnung RCD, die LS dahinter und Prüfart; je Prüfart der schlechteste Wert der Messungen hinter den LS. Die Zeile des Stromkreises bleibt in den RCD-Spalten leer.${mitRcbo ? ' Bei einem RCBO stehen die RCD-Daten in der Zeile seines Stromkreises (F4-n); ein RCBO Typ B oder B+ bekommt ebenso zwei eigene Zeilen mit seinem Kennzeichen F4-n.' : ''}`,
     [...eintraegeFuer(rcdSpalten),
       ...rcdZeilen.flatMap(({ zeile, werte, frei }) => ['nr', 'ziel', ...rcdSpalten].map((spalte) => ({ zeile, spalte, wert: werte[spalte], frei })))]));
 
@@ -1354,7 +1413,7 @@ async function main() {
   await basis.beendeTestUmgebungen();
 }
 
-module.exports = { berechneProtokoll, rcdNummern, kennzeichen, nrSoll, leitungsBefundTexte, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, groessterRpe, naechsteTrennstelle, SPALTE };
+module.exports = { berechneProtokoll, rcdNummern, kennzeichen, nrSoll, leitungsBefundTexte, ungenannteDefektePruefTasten, kleinsterRiso, schlechtesteMessung, schlechtesterWert, messeSchlechtesteEndstelle, groessterRpe, naechsteTrennstelle, SPALTE };
 
 // Nur bei direktem Aufruf ausführen, nicht beim require() aus
 // test_pruefprotokoll.js (analog zum Muster in generate_anlage.js).

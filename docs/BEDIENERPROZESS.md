@@ -180,11 +180,25 @@ Die erste Reihe betrifft immer die Hauptleitung. Bei Hauptleitung sind Überstro
 | RCD <br>Ausl. Zeit tA (ms)         | Ja, falls RCD vorhanden | FI/RCD-Messung (Modus `FI/RCD`)            |                                                                                                                                                        |
 | RCD Umess (V)                      | Ja                      | Live-Spannungsanzeige des jeweiligen Modus | Defaultwert: 50V                                                                                                                                       |
 
+**Messorte unter Spannung (sim-tie, Entscheidung des Menschen 2026-12-30):** Rpe, Zi/ΔU und Zs
+werden an jeder Endstelle des Stromkreises gemessen (Steckdose, Herd-Anschlussdose, Lichtauslass),
+in die Zeile kommt je Messwert der schlechteste. Eine schlechte Klemme kann eine nahe Endstelle
+schlechter machen als die entfernteste. Der Fahrplan zeigt bei Zi/ΔU und Zs nur die Messung an der
+Endstelle mit dem schlechtesten Wert (das Werkzeug misst intern alle), der Hinweistext nennt alle
+Endstellen. Der RCD-Test ist eine repräsentative Messung: einmal je Stromkreis an seiner ersten
+Endstelle; ein RCD Typ B/B+ hinter jedem seiner LS an dessen erster Endstelle. Umess (U_B) ist der
+feste Wert aus den Bauteildaten: bei 30 mA ist U_B ≈ 30 mV je Ohm im PE-Weg und damit praktisch
+unbedenklich, einen schlechten PE zeigen Rpe und Zs. Ohne Endstellen wird an den Abgangsklemmen
+gemessen. Im heutigen Modell hängen alle Endstellen eines Stromkreises an denselben Netzen und
+Fehlerwiderstände gibt es nur je Stromkreis; die Werte sind deshalb an allen Endstellen gleich, gezeigt
+wird die erste. Unterschiede je Dose (z.B. eine schlechte Klemme) lassen sich noch nicht simulieren.
+
 **RCD Typ B und B+ (sim-24l):** Ein RCD Typ AC, A oder F steht mit seinen Werten in der Zeile des
 Stromkreises, an dem er gemessen wird (LS-Teil, danach RCD-Teil). Ein RCD Typ B oder B+ wird zweimal
 geprüft, mit Wechselstrom (Einstellung AC am Messgerät) und mit glattem Gleichstrom (Einstellung B
 bzw. B+). Jede Prüfung bekommt eine eigene Zeile ohne LS-Teil: in Nr. das Kennzeichen des RCD
-(F3-n), in der Zielbezeichnung RCD und Stromart (`RCD1 Typ B: Wechselstrom`), dazu In/Art, IΔN,
+(F3-n), in der Zielbezeichnung RCD, die LS dahinter und Stromart (`RCD1 Typ B für F2-1, F2-2: Wechselstrom`,
+sim-tie; im Check zählt weiter nur die Stromart), dazu In/Art, IΔN,
 Imess, tA und Umess. Der Check (sim-h3z) verlangt in der Zielbezeichnung neben den AC-Werten
 `Wechselstrom`, `AC` oder `~`, neben den DC-Werten `Gleichstrom`, `DC` oder `=`. Der übrige Text ist
 frei, auch Angaben wie `In=40A` oder `Typ = B`: `~` und `=` zählen nur als eigenes Zeichen. Zwischen zwei

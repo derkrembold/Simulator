@@ -5224,7 +5224,7 @@ L1/L2/L3), Hauptschalter wieder ein, Zuordnung jeder Endstelle (V~ an der
 Dose, LS aus und wieder ein), Freischalten (Hauptschalter aus) und
 Spannungsfreiheit an allen Messstellen (Abgangsklemmen für Riso und jede
 Endstelle für Rpe), Rpe an jeder Endstelle, Riso an den
-Abgangsklemmen, Wiedereinschalten, Zi/Zs, RCD-Test, Drehfeld. Die
+Abgangsklemmen, Wiedereinschalten, Zi/Zs und RCD-Test an den Endstellen (sim-tie), Drehfeld. Die
 Protokollzeilen entstehen erst am Ende aus den gesammelten Ergebnissen.
 
 **Startzustand je Abschnitt:** Das Werkzeug misst jeden Abschnitt in einem
@@ -5309,9 +5309,21 @@ Design-Fund, siehe unten) gemessen:
    liefert `berechneProtokoll()` in `ergebnis.aussenleiter`. In die
    Protokollzeile kommt der schlechteste Außenleiter
    (`schlechtesteMessung()`): höchstes Zi bzw. Zs samt dem Ik desselben
-   Außenleiters, für Zi und Zs getrennt bestimmt.
+   Außenleiters, für Zi und Zs getrennt bestimmt. **Messort (sim-tie):** an
+   jeder Endstelle des Stromkreises (`sonde()`, alle Spitzen an die Dose);
+   `messeSchlechtesteEndstelle()` misst alle Endstellen mit `stumm` (Rekorder-
+   Ersatz ohne Aufzeichnung) und zeichnet danach nur die Messung an der
+   Endstelle mit dem höchsten Zi bzw. Zs auf, bei Gleichstand die erste
+   (`schlechtesterWert()`). Der Ort steht in `aussenleiter[].ziOrt`/`zsOrt`.
+   Ohne Steckdosen-Platzierung an den Abgangsklemmen. Im heutigen Modell
+   haben alle Endstellen eines Stromkreises dieselben Netze, die Werte sind
+   also gleich, und es wird die erste gezeigt.
 4. **RCD** (FI/RCD, Fehlerstrom/Typ vorher gesetzt) - nur wenn
-   `sk.messungen.rcd`. **Wichtig:** `Umess` (Live-Spannungsanzeige) wird VOR
+   `sk.messungen.rcd`. Gemessen an der ersten Endstelle des Stromkreises
+   (sim-tie, `ergebnis.rcdOrt`); ein RCD Typ B/B+ hinter jedem seiner LS an
+   dessen erster Endstelle, je Prüfart AC/DC (`ergebnis.rcdOrte`), in seine
+   Zeile kommt je Messwert der größte (`schlechtesterWert()`), das Ziel nennt
+   die LS (`RCD1 Typ B für F2-1, F2-2: Wechselstrom`). **Wichtig:** `Umess` (Live-Spannungsanzeige) wird VOR
    `testDruecken()` gelesen, nicht danach - ein erfolgreicher RCD-Test löst
    das RCD automatisch aus (siehe `fircdTestKlick()`), danach zeigt die
    Spannungsanzeige 0V.

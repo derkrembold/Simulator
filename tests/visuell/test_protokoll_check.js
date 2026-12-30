@@ -274,6 +274,13 @@ async function main() {
     erwarteGleich(e.rot, 0, 'rote Felder');
   });
 
+  for (const wert of ['', '1', 'Q', 'Q1']) {
+    await fall(`Hauptleitung Nr. "${wert}": nicht rot (sim-8ol)`, new Function(`${zelle(2, 0)}.value = ${JSON.stringify(wert)};`), async (e, page) => {
+      erwarteGleich(e.rot, 0, 'rote Felder');
+      erwarteGleich(await page.evaluate(new Function(`return ${zelle(2, 0)}.classList.contains('pf-fehler');`)), false, 'Nr.-Zelle Hauptleitung nicht rot');
+    });
+  }
+
   // sim-8as: testcase_11 mit RCBO. Zeile 3 = F4-1 (RCBO Typ A, RCD-Teil in
   // der Zeile), Zeile 4 = F4-2 (RCBO Typ B, RCD-Teil leer, dazu zwei eigene
   // Zeilen F4-2), Zeile 5 = F2-1 (LS hinter RCD1).

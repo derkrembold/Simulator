@@ -365,7 +365,7 @@ function sollStromart(werte) {
 // Eine Zelle der Messtabelle gegen ihre Sollzeile `werte`: Zielbezeichnung muss
 // nur ausgefüllt sein, außer die Sollzeile nennt eine Stromart (sollStromart()),
 // dann muss es dieselbe sein. Nr.: in der Zeile Hauptleitung
-// (`hauptleitung`) nur ausgefüllt, mit `frei` ein passendes eigenes
+// (`hauptleitung`) nicht bewertet (leer oder beliebig, sim-8ol), mit `frei` ein passendes eigenes
 // Kennzeichen (sim-mb5), sonst dasselbe Kennzeichen wie am Gerät, auch eine
 // bloße Zahl (passtKennzeichen()). Alle anderen Spalten wie gleicherWert().
 function richtigeZelle(spalte, ist, werte, { frei = null, hauptleitung = false } = {}) {
@@ -375,7 +375,7 @@ function richtigeZelle(spalte, ist, werte, { frei = null, hauptleitung = false }
     return sollArt ? stromart(ist) === sollArt : String(ist ?? '').trim() !== '';
   }
   if (Number(spalte) === SPALTE_NR) {
-    if (hauptleitung) return String(ist ?? '').trim() !== '';
+    if (hauptleitung) return true;
     if (frei) return passtEigenesKennzeichen(ist, frei);
     return passtKennzeichen(ist, soll);
   }
@@ -408,8 +408,8 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
   const alleSoll = sollZeilenAusFahrplan(fahrplan);
   if (!tabelle || alleSoll.length === 0) return;
 
-  // Hauptleitung (sim-aon): feste Zeile, keine Zuordnung. Nr. muss nur
-  // ausgefüllt sein, Kabel und Zs/Ik müssen passen; fehlt Zs, wird es rot.
+  // Hauptleitung (sim-aon): feste Zeile, keine Zuordnung. Nr. wird nicht
+  // bewertet (sim-8ol), Kabel und Zs/Ik müssen passen; fehlt Zs, wird es rot.
   const hauptleitung = alleSoll.find((s) => s.zeile === HAUPTLEITUNG_ZEILE);
   if (hauptleitung) {
     const zellen = [...tabelle.rows[HAUPTLEITUNG_ZEILE].cells].map((c) => c.querySelector('input'));

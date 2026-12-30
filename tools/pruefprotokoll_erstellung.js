@@ -954,10 +954,10 @@ async function kreuzeAn(testcase, titel, begruendung, punkte, felder = []) {
 async function berechneProtokoll(testcase) {
   const anlage = require(path.join(PROJEKT_ROOT, 'tests', 'visuell', testcase, 'anlage.json'));
 
-  // Hauptleitung ist Nr. 1 (kein eigener Stromkreis in anlage.json): Kabel
-  // und Zs an der Einspeisung (sim-aon).
+  // Hauptleitung (kein eigener Stromkreis in anlage.json): Kabel und Zs an der
+  // Einspeisung (sim-aon). Nr. bleibt leer wie in der Praxis (sim-8ol).
   const HAUPTLEITUNG_ZEILE = 2;
-  const hauptleitung = { zeile: HAUPTLEITUNG_ZEILE, werte: { nr: '1', ...hauptleitungKabel(anlage) } };
+  const hauptleitung = { zeile: HAUPTLEITUNG_ZEILE, werte: { ...hauptleitungKabel(anlage) } };
   const stromkreise = alleStromkreise(anlage);
   // Protokollwerte je Stromkreis (Schlüssel aus SPALTE), werden nach jeder
   // Messart ergänzt und eingetragen. Zeile rows[3] ff.
@@ -1031,7 +1031,7 @@ async function berechneProtokoll(testcase) {
   // (Entscheidung zu sim-0bn/sim-nt2), steht aber in der PDF.
   protokollEintraege.push(...await trageEin(testcase, 'Protokoll: Stromkreise eintragen',
     `Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des ${mitKennzeichnung && mitRcbo ? 'LS oder RCBO' : 'LS'} (${mitKennzeichnung ? 'wie am Gerät oder in der Legende; fehlt es dort, ein eigenes Kennzeichen, das noch nicht vergeben ist: F2-n für einen LS' + (mitRcbo ? ', F4-n für einen RCBO' : '') : 'F2-1, F2-2, … von links oben nach rechts unten gezählt' + (mitRcbo ? '; ein RCBO hat ein eigenes Kennzeichen F4-1, F4-2, …, ebenso gezählt' : '')}), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.`,
-    [...['nr', 'kabelAnzahl', 'kabelQuerschnitt'].map((spalte) => ({ zeile: HAUPTLEITUNG_ZEILE, spalte, wert: hauptleitung.werte[spalte] })),
+    [...['kabelAnzahl', 'kabelQuerschnitt'].map((spalte) => ({ zeile: HAUPTLEITUNG_ZEILE, spalte, wert: hauptleitung.werte[spalte] })),
       ...eintraegeFuer(['nr', 'ziel', 'kabelAnzahl', 'kabelQuerschnitt'])]));
 
   console.log('--- Freischalten ---');

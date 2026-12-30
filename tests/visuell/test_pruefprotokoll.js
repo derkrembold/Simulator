@@ -286,11 +286,11 @@ async function main() {
     // sim-0ns: Nr. = F2-n, gezählt wie im Schaltkasten von links oben nach
     // rechts unten (testcase_03 hat zwei Hutschienen, testcase_05 einen LS
     // mit AFDD, der mitzählt). Ein RCBO hat F4-n mit eigener Zählung
-    // (sim-8as, testcase_11). Die Hauptleitung bleibt bei "1".
+    // (sim-8as, testcase_11). Die Nr. der Hauptleitung bleibt leer (sim-8ol).
     await pruefe(`${testcase}: Nr. ist das Kennzeichen F2-n (LS) bzw. F4-n (RCBO) in Schaltkasten-Reihenfolge (sim-0ns, sim-8as)`, async () => {
       const sks = anlage.hutschienen.flatMap((h) => h.gruppen.flatMap((g) => g.stromkreise));
       const art = (sk) => (sk.ls.rcbo ? 'F4' : 'F2');
-      erwarteGleich(zeilen.find((z) => z.zeilenIndex === 2).werte[SPALTE.nr], '1', 'Hauptleitung Nr.');
+      erwarteGleich(zeilen.find((z) => z.zeilenIndex === 2).werte[SPALTE.nr], undefined, 'Hauptleitung Nr. leer');
       for (const erg of ergebnisse) {
         const sk = sks.find((s) => s.bezeichnung === erg.sk);
         const n = sks.slice(0, sks.indexOf(sk) + 1).filter((s) => art(s) === art(sk)).length;

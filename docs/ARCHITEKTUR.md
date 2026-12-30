@@ -5387,8 +5387,8 @@ besonders relevant in Simulation", bleibt leer); Zi/Ik L-N bei
 nie durchprobiert - aktuell würde dafür ein eigener `messeZiLn()`-artiger
 Pfad fehlen, falls das je gebraucht wird, ist aber vom bestehenden
 `messeZi()` nur eine kleine Erweiterung); Befüllung der Hauptleitungs-Zeile
-selbst (Rpe/Riso für die Hauptleitung; seit sim-aon werden Nr., Aderanzahl,
-Querschnitt und Zs/Ik eingetragen, siehe unten); die
+selbst (Rpe/Riso für die Hauptleitung; seit sim-aon werden Aderanzahl,
+Querschnitt und Zs/Ik eingetragen, die Nr. bleibt seit sim-8ol leer, siehe unten); die
 beiden Fahrplan-Renderer (PDF/Replay aus `fahrplan.json`).
 
 **Drei PDF-Feinschliffe direkt im Anschluss (2026-07-31), User hatte sich
@@ -5439,7 +5439,8 @@ PDF-Outputs durch den User:**
 1. **Hauptleitung fehlte die Nr.** - `zeilen`-Array in `main()` bekommt jetzt
    von Anfang an einen Eintrag `{ zeilenIndex: 2, werte: { [SPALTE.nr]: '1' } }`
    für die Hauptleitungs-Zeile (Nr. 1), bevor die eigentliche
-   Stromkreis-Schleife ab Nr. 2 weiterzählt.
+   Stromkreis-Schleife ab Nr. 2 weiterzählt. (Überholt: seit sim-8ol bleibt die Nr. der
+   Hauptleitung leer und wird im Check nicht bewertet.)
 2. **Unterstreichung der Eingabefelder in der Stromkreisverteiler-Tabelle
    beim Drucken unnötig** - die Linie signalisiert "hier bitte von Hand
    eintragen", ergibt aber keinen Sinn mehr, sobald die Tabelle bereits

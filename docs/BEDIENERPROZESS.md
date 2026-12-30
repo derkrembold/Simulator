@@ -156,11 +156,11 @@ Der eigentliche Kern der Prüfung - eine Zeile PRO Stromkreis. Anders als
 oben kein fester Defaultwert, sondern eine Quelle (Anlagedaten oder
 Messgerät-Skill), da die Werte je Stromkreis unterschiedlich sind.
 
-Die erste Reihe betrifft immer die Hauptleitung. Bei Hauptleitung sind Überstrom und RCD nicht relevant. Eingetragen werden Nr., Aderanzahl und Querschnitt der Zuleitung an der Einspeisung sowie Zs und Ik L-PE, gemessen dort, wo die Stromzufuhr von außen kommt (Einspeiseklemme bzw. Eingang des Hauptschalters), je Außenleiter, eingetragen der schlechteste Wert. Fehlt Zs, ist das Feld im Check rot (sim-aon).
+Die erste Reihe betrifft immer die Hauptleitung. Bei Hauptleitung sind Überstrom und RCD nicht relevant. Eingetragen werden Aderanzahl und Querschnitt der Zuleitung an der Einspeisung sowie Zs und Ik L-PE, gemessen dort, wo die Stromzufuhr von außen kommt (Einspeiseklemme bzw. Eingang des Hauptschalters), je Außenleiter, eingetragen der schlechteste Wert. Fehlt Zs, ist das Feld im Check rot (sim-aon). Die Nr. bleibt leer wie in der Praxis; der Check bewertet sie nicht, `1`, `Q1` oder anderer Text sind kein Fehler (sim-8ol).
 
 | Spalte                             | Pflicht                 | Quelle                                     | Hinweis                                                                                                                                                |
 | ---------------------------------- | ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Nr.                                | Ja                      | Kennzeichen des LS, F2-1, F2-2, …          | Betriebsmittelkennzeichen des LS (sim-0ns, siehe unten). Hauptleitung: beliebig, nur ausgefüllt. |
+| Nr.                                | Ja                      | Kennzeichen des LS, F2-1, F2-2, …          | Betriebsmittelkennzeichen des LS (sim-0ns, siehe unten). Hauptleitung: leer, wird nicht bewertet (sim-8ol). |
 | Stromkreis / Zielbezeichnung       | Ja                      | Position des LS von links + zugeordnete Endstellen, z.B. "LS1: 2 Steckdosen" | Wenn die Steckdosen, Reihenklemmen eine Kennzeichnung haben, dann gehört diese rein. Im Simulator gibt es keine Kennzeichnung, deshalb die LS-Position und die Endstellen aus der Zuordnung (Entscheidung zu sim-nt2). |
 | Leitung/Kabel<br>Typ               | Ja                      | `anlage.json` Ader-Kabeltyp (z.B. NYM-J)   | Typische ist hier NYM, NYY. Aber auch Anzahl der Adern. Beispiel: NYM                                                                                  |
 | Leitung/Kabel<br>Anzahl            | Ja                      |                                            | Hier gehört die Anzahl der Adern, bei Steckdosen 3, bei Drehstromsteckdosen 5 rein. Anzahl bezieht sich auf Anzahl der Adern.                          |
@@ -214,23 +214,18 @@ Wechselstrom-Zeile. Die Messwerte stehen je Gruppe in `anforderung.md` (Spalten 
 
 **Status:** F2 für LS-Stromkreise ist umgesetzt (sim-0ns), F3 für die eigenen Zeilen eines RCD
 Typ B/B+ ebenfalls (sim-24l), F4 für RCBO auch (sim-8as), Kennzeichen am Gerät und Legende auch
-(sim-mb5). Die weiteren Kennzeichen sind geplant.
+(sim-mb5). Weitere Kennzeichen (Q, S, E, X) sind nicht geplant (sim-23w): Dosen und
+Leuchten tragen ihr eigenes Kennzeichen nur im Stromlaufplan, den der Simulator nicht hat (an der
+Dose steht das Kennzeichen ihres Stromkreises, sim-2ax), Taster und Schalter gibt es nicht, und
+für Q1 hat das Protokoll keinen Platz.
 
 In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchnummeriert:
 
-| Kennzeichen | Betriebsmittel                 |
-| ----------- | ------------------------------ |
-| F1          | Schmelzsicherung               |
-| F2          | Leitungsschutzschalter (LS)    |
+| Kennzeichen | Betriebsmittel                  |
+| ----------- | ------------------------------- |
+| F2          | Leitungsschutzschalter (LS)     |
 | F3          | Fehlerstromschutzschalter (RCD) |
-| F4          | LS mit eingebautem RCD (RCBO)  |
-| Q1          | Hauptschalter                  |
-| Q2          | Leistungsschalter              |
-| S1          | Schalter-Stromkreis            |
-| S2          | Taster-Stromkreis              |
-| E1          | Leuchte                        |
-| X1          | Schukosteckdose                |
-| X3          | CEE-Steckdose 16 A             |
+| F4          | LS mit eingebautem RCD (RCBO)   |
 
 - **LS-Stromkreis (sim-0ns, umgesetzt):** Ein Stromkreis ist im Simulator immer einem LS
   zugeordnet. Seine Zeile bekommt in Nr. das Kennzeichen des LS:
@@ -241,8 +236,8 @@ In die Spalte Nr. gehört das Betriebsmittelkennzeichen des Schutzorgans, durchn
   - Der Fahrplan schreibt `F2-1`. Der Check lässt Varianten derselben Nummer gelten: `F2-01`,
     `-F2-1`, `f2.1`, `F2 - 1`. Falsch sind eine andere Nummer, ein anderes Kennzeichen und
     eine bloße Zahl.
-  - Die Zeile Hauptleitung bleibt wie bisher: der Fahrplan schreibt `1`, der Check verlangt
-    nur ein ausgefülltes Feld.
+  - Die Zeile Hauptleitung hat keine Nr.: der Fahrplan lässt sie leer, der Check bewertet sie
+    nicht (sim-8ol).
   - Die Zielbezeichnung bleibt bei der LS-Position (`LS1: 2 Steckdosen`).
 - **RCD als eigene Zeile (sim-24l, umgesetzt für Typ B/B+):** Ein RCD Typ B oder B+ bekommt
   zwei eigene Zeilen mit F3-n, eine für die Prüfung mit Wechselstrom und eine mit glattem

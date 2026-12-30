@@ -727,18 +727,6 @@
           "argumente": [
             {
               "zeile": 2,
-              "spalte": 0,
-              "spaltenName": "Nr."
-            },
-            "1"
-          ],
-          "ergebnis": null
-        },
-        {
-          "funktion": "protokollEintragen",
-          "argumente": [
-            {
-              "zeile": 2,
               "spalte": 3,
               "spaltenName": "Leitung Anzahl Adern"
             },

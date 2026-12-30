@@ -1147,7 +1147,8 @@ Drehstromsteckdose + beide neuen Steckdosen SK2/SK3).
   von RISO (`risoAmpel`), ZI/ZS (Isc gegen Lim), dem Spannungsfall ΔU und
   FI/RCD (`fircdAmpel`), siehe `app.js` unten; bei allen anderen Zuständen
   bleiben beide Streifen aus. Vergleichsbilder:
-  `docs/referenz/messgeraet_ampel_vorher_v1.png`, `…_nachher_v1.png`.
+  `docs/referenz/messgeraet_ampel_vorher_v1.png`,
+  `docs/referenz/messgeraet_ampel_nachher_v1.png`.
 
 ```javascript
 // Beispiel (siehe controller/app.js)

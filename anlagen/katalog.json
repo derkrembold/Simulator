@@ -114,6 +114,15 @@
           "anlagen": [
             { "pfad": "demos/demo_15/anlage.json", "titel": "AFDD", "art": "demo" }
           ]
+        },
+        {
+          "id": "wohnhaus-klassisch-og",
+          "art": "uv",
+          "etage": 1,
+          "label": "UV 1.OG",
+          "anlagen": [
+            { "pfad": "tests/visuell/testcase_09/anlage.json", "titel": "Wohnung mit Herd", "art": "testcase" }
+          ]
         }
       ]
     },
@@ -195,6 +204,15 @@
           "anlagen": [
             { "pfad": "demos/demo_20/anlage.json", "titel": "RCD Typ B", "art": "demo" }
           ]
+        },
+        {
+          "id": "gewerbe-modern-og",
+          "art": "uv",
+          "etage": 1,
+          "label": "UV 1.OG",
+          "anlagen": [
+            { "pfad": "demos/demo_14/anlage.json", "titel": "Drehstrom mit RCD Typ B", "art": "demo" }
+          ]
         }
       ]
     }
@@ -202,14 +220,12 @@
   "ausgenommen": [
     "anlagen/beispiel_eg.json",
     "demos/demo_09/anlage.json",
-    "demos/demo_14/anlage.json",
     "tests/visuell/testcase_01/anlage.json",
     "tests/visuell/testcase_02/anlage.json",
     "tests/visuell/testcase_03/anlage.json",
     "tests/visuell/testcase_04/anlage.json",
     "tests/visuell/testcase_05/anlage.json",
     "tests/visuell/testcase_06/anlage.json",
-    "tests/visuell/testcase_09/anlage.json",
     "tests/visuell/testcase_10/anlage.json",
     "tests/visuell/testcase_11/anlage.json",
     "tests/visuell/testcase_12/anlage.json",

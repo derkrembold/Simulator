@@ -5315,9 +5315,10 @@ Design-Fund, siehe unten) gemessen:
    Ersatz ohne Aufzeichnung) und zeichnet danach nur die Messung an der
    Endstelle mit dem höchsten Zi bzw. Zs auf, bei Gleichstand die erste
    (`schlechtesterWert()`). Der Ort steht in `aussenleiter[].ziOrt`/`zsOrt`.
-   Ohne Steckdosen-Platzierung an den Abgangsklemmen. Im heutigen Modell
-   haben alle Endstellen eines Stromkreises dieselben Netze, die Werte sind
-   also gleich, und es wird die erste gezeigt.
+   Ohne Steckdosen-Platzierung an den Abgangsklemmen. Alle Endstellen eines
+   Stromkreises haben dieselben Netze; Unterschiede entstehen nur durch
+   Fehler an Endstellen (sim-8zd, `testcase_13`), sonst sind die Werte
+   gleich und es wird die erste gezeigt.
 4. **RCD** (FI/RCD, Fehlerstrom/Typ vorher gesetzt) - nur wenn
    `sk.messungen.rcd`. Gemessen an der ersten Endstelle des Stromkreises
    (sim-tie, `ergebnis.rcdOrt`); ein RCD Typ B/B+ hinter jedem seiner LS an
@@ -5900,6 +5901,17 @@ Kopfdaten von `bauteile.md`, `generate_anlage.js` übernimmt sie als `anlage.vor
 (ohne Eintrag kein Feld, die App rechnet dann mit 0,14 Ω). Beispiel mit allen Fehlerorten:
 `tests/visuell/testcase_09`, Sollwerte von Hand in `tests/visuell/test_pruefprotokoll.js`
 (`SOLL_FEHLERORTE`).
+
+**Fehler an Endstellen (sim-8zd):** optionale Tabelle `## Fehler an Endstellen` (Stromkreis, Dose,
+Fehler L/N/PE in Ω) für einen Kontaktwiderstand an einer einzelnen Dose. Die Dosen eines
+Stromkreises behalten dieselben Netze; der Fehler landet nur als Zusatz der Platzierungs-Zelle in
+`bauteile.md` (`SK1 [Fehler L1=0,1 N=0,3 PE=0,2]`, L mit der Phase des Stromkreises) und als
+`fehler_ohm` (je Ader-Funktion) an der Platzierung in `anlage.json`. Ohne Tabelle ändert sich an
+einer Anlage nichts. Die App addiert ihn in `doseFehlerNachFarbe()` (`controller/app.js`) nur, wenn
+eine Messspitze auf einem Kontakt dieser Dose sitzt: Zi/ΔU (Schwarz L, Blau N), Zs (Schwarz L,
+Grün PE), RLOW/Rpe (beide Spitzen). Riso und der RCD-Test bleiben unverändert. Beispiel mit
+Sollwerten von Hand: `tests/visuell/testcase_13` (`SOLL_FEHLERORTE` in
+`tests/visuell/test_pruefprotokoll.js`).
 
 **Riso Elektronik (sim-qha):** optionale Spalte `Riso Elektronik (MΩ)` je Gruppe (nur RCD Typ
 B/B+) und je Stromkreis (nur LS mit AFDD), Zahl > 0. Landet in `bauteile.md` (Spalte nur, wenn

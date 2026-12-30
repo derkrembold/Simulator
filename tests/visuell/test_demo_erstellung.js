@@ -613,6 +613,26 @@ pruefe('Dosen-Schilder (sim-2ax): alle Schilder richtig, dann ist kein Dosen-Pun
   bedingung(ergebnis.fehler.length === 0, JSON.stringify(ergebnis.fehler));
 });
 
+// sim-8zd: Fehler an Endstellen, Grundlage testcase_13 (SK1 Dose 2 N 0,3,
+// Dose 3 PE 0,4; SK2 auf L2, Dose 2 L 0,1 und PE 0,2).
+const ENDSTELLEN_TEXT = fs.readFileSync(path.join(__dirname, 'testcase_13', 'anforderung.md'), 'utf8');
+const endstellenText = (zeilen) => ENDSTELLEN_TEXT.replace(/(\| ---------- \| ---- \|[^\n]*\n)(?:\| SK[^\n]*\n)+/, `$1${zeilen.map((z) => `| ${z} |`).join('\n')}\n`);
+pruefe('Fehler an Endstellen (sim-8zd): fehler_ohm nur an den genannten Dosen, L mit der Phase des Stromkreises', () => {
+  const { anlage } = erzeuge(ENDSTELLEN_TEXT);
+  const fehler = anlage.steckdosen_platzierung.map((p) => `${p.sk}@${p.row}-${p.col}:${JSON.stringify(p.fehler_ohm ?? null)}`).join(' ');
+  bedingung(fehler === 'SK1@0-0:null SK2@0-1:null SK1@1-0:{"N":0.3} SK2@1-1:{"L2":0.1,"PE":0.2} SK1@2-0:{"PE":0.4}', fehler);
+});
+pruefe('Fehler an Endstellen (sim-8zd): ohne Tabelle kein fehler_ohm (bestehende Anlagen unverändert)', () => {
+  const { anlage } = erzeuge(fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_16', 'anforderung.md'), 'utf8'));
+  bedingung(anlage.steckdosen_platzierung.every((p) => !('fehler_ohm' in p)), 'fehler_ohm ohne Tabelle');
+});
+lehntAb('Fehler an Endstellen: Stromkreis unbekannt (sim-8zd)', endstellenText(['SK9 | 1 | | 0,3 |']), 'Fehler an Endstellen SK9 Dose 1: Stromkreis "SK9" gibt es nicht');
+lehntAb('Fehler an Endstellen: Stromkreis leer, Werte angegeben (sim-8zd)', endstellenText([' | 2 | | 0,3 |']), 'Fehler an Endstellen  Dose 2: Stromkreis fehlt');
+lehntAb('Fehler an Endstellen: Dose außerhalb (sim-8zd)', endstellenText(['SK2 | 3 | | 0,3 |']), 'Fehler an Endstellen SK2 Dose 3: Dose "3" ungültig (1 bis 2');
+lehntAb('Fehler an Endstellen: doppelt (sim-8zd)', endstellenText(['SK1 | 2 | | 0,3 |', 'SK1 | 2 | | | 0,1']), 'Fehler an Endstellen SK1 Dose 2: steht doppelt');
+lehntAb('Fehler an Endstellen: ohne Wert (sim-8zd)', endstellenText(['SK1 | 2 | | |']), 'Fehler an Endstellen SK1 Dose 2: kein Fehlerwert angegeben');
+lehntAb('Fehler an Endstellen: drei L-Werte am 1-poligen LS (sim-8zd)', endstellenText(['SK1 | 2 | 0,1 / 0 / 0 | |']), 'Fehler an Endstellen SK1 Dose 2: Fehler L (Ω) "0,1 / 0 / 0": 3 Werte');
+
 // sim-brg: Spalte Klappdeckel, Grundlage demos/demo_16 (SK1 "ja", SK2 "ja;
 // fehlt; ja", SK4 Lichtauslass + 2 Steckdosen "nein; ja; fehlt", SK6 leer).
 const DECKEL_TEXT = fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_16', 'anforderung.md'), 'utf8');

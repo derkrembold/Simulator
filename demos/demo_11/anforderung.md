@@ -87,6 +87,15 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen.
 
+## Fehler an Endstellen
+
+Kontaktwiderstand an einer einzelnen Dose (sim-8zd), Dose = Nummer im Stromkreis (1 = erste).
+
+| Stromkreis | Dose | Fehler L (Ω) | Fehler N (Ω) | Fehler PE (Ω) |
+| ---------- | ---- | ------------ | ------------ | ------------- |
+| SK1        | 2    |              | 0,2          |               |
+| SK3        | 2    |              |              | 0,5           |
+
 ## Legende
 
 Legende im Schaltkasten (sim-zyz). Text leer = Ziel des Stromkreises bzw. "RCD" und die Ziele der Gruppe.

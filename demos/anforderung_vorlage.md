@@ -176,6 +176,7 @@ Außenleiter gibt: 3-poliger Hauptschalter, 4-poliger RCD, 3-poliger LS).
 | Stromkreis, Fehler PE      | Kontakt der PE-Reihenklemme zur Leitung zur Endstelle | Rpe und Zs (an der Endstelle gemessen) dieses Stromkreises steigen |
 | Anlage, Fehler PE-Klemme Zubringer | Kontakt an der PE-Klemme zum Zubringer zur ersten Reihenklemme | Rpe und Zs aller Stromkreise steigen (ihr PE läuft über die Reihenklemmen-Hutschiene) |
 | Anlage, Fehler PE Einspeisung | Kontakt an der PE-Klemme zur Zuleitung   | Zs aller Stromkreise und der Hauptleitung steigen, Rpe nicht |
+| Fehler an Endstellen (unten) | Kontakt an einer einzelnen Dose (L, N, PE) | Nur an dieser Dose: L -> Zi, Zs, ΔU; N -> Zi, ΔU; PE -> Rpe, Zs |
 
 Hutschienen und PE (sim-kfb): `PE-Klemme mit Hutschiene verbunden (ja/nein)` an der Anlage, leer
 = ja. Bei `nein` kontaktiert die PE-Klemme ihre Hutschiene H1 nicht, H1 hat dann kein
@@ -191,6 +192,18 @@ Typ B/B+) und in der Stromkreis-Tabelle (nur LS mit AFDD), leer = Standard (Typ 
 Gruppen ohne RCD haben keine Gruppen-Fehler, dort den Fehler am Stromkreis eintragen. PE-Fehler sind
 immer eine einzelne Zahl (ein Schutzleiter), Gruppen haben keinen PE-Fehler (RCD und LS führen
 keinen PE). Die Spalte `Fehler PE (Ω)` in der Stromkreis-Tabelle darf fehlen.
+
+## Fehler an Endstellen
+
+Optional (sim-8zd): ein Kontaktwiderstand an einer einzelnen Dose, z.B. eine lose Klemme. Je Zeile
+Stromkreis, Nummer der Dose (1 = erste Dose des Stromkreises, gezählt wie die Dosen auf der
+Steckdosen-Fläche von oben nach unten) und Fehler L, N, PE in Ω (leer = kein Fehler, L wie beim
+Stromkreis: eine Zahl oder bei 3-poligem LS `a / b / c`). Der Fehler wirkt nur auf Messungen an
+dieser Dose. Gemessen wird Zi/Zs an allen Dosen, ins Protokoll kommt der schlechteste Wert, Rpe
+ebenso (sim-tie). Der RCD-Test ändert sich nicht.
+
+| Stromkreis | Dose | Fehler L (Ω) | Fehler N (Ω) | Fehler PE (Ω) |
+| ---------- | ---- | ------------ | ------------ | ------------- |
 
 ## Fehlverdrahtung
 

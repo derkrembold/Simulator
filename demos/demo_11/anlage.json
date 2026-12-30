@@ -31,6 +31,9 @@
       "col": 0,
       "sk": "SK1",
       "rotation": 0,
+      "fehler_ohm": {
+        "N": 0.2
+      },
       "schild": "F2-1"
     },
     {
@@ -46,6 +49,9 @@
       "col": 2,
       "sk": "SK3",
       "rotation": 0,
+      "fehler_ohm": {
+        "PE": 0.5
+      },
       "schild": "F2-3"
     },
     {

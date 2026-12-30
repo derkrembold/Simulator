@@ -387,14 +387,22 @@ function parseSteckdosenPlatzierung(abschnitt) {
       // des eigenen Stromkreises, "#fehlt" = kein Schild, "#SK3" = Kennzeichen
       // des Stromkreises SK3 (falsch beschriftet). Ohne "#" gilt der Standard
       // (DOSEN_MIT_SCHILD in model/kennzeichen.js).
-      // Zuletzt optional der Klappdeckel (sim-brg): "+Deckel" = vorhanden,
+      // Dann optional der Klappdeckel (sim-brg): "+Deckel" = vorhanden,
       // "+Deckel fehlt" = nötig, aber nicht da (Mangel Schutzart).
-      const treffer = wert.match(/^(SK\d+)(?::([^@#+]+?))?(?:@(\d+))?(?:#(SK\d+|ja|fehlt))?(\+Deckel( fehlt)?)?$/);
+      // Zuletzt optional Kontaktwiderstände an der Dose (sim-8zd):
+      // " [Fehler L1=0,3 N=0,1 PE=0,5]" -> `fehler_ohm` je Ader-Funktion.
+      const treffer = wert.match(/^(SK\d+)(?::([^@#+[]+?))?(?:@(\d+))?(?:#(SK\d+|ja|fehlt))?(\+Deckel( fehlt)?)?(?:\s*\[Fehler ([^\]]*)\])?$/);
       if (!treffer) return;
       const platz = { row, col, sk: treffer[1], rotation: treffer[3] ? parseInt(treffer[3], 10) : 0 };
       if (treffer[2]) platz.endstelle = treffer[2].trim();
       if (treffer[4]) platz.schildRoh = treffer[4];
       if (treffer[5]) platz.klappdeckel = treffer[6] ? 'fehlt' : true;
+      if (treffer[7]) {
+        platz.fehler_ohm = Object.fromEntries(treffer[7].trim().split(/\s+/).map((teil) => {
+          const [funktion, w] = teil.split('=');
+          return [funktion, parseFloat(String(w).replace(',', '.'))];
+        }));
+      }
       platzierungen.push(platz);
     });
   });

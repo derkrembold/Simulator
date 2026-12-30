@@ -283,6 +283,18 @@ function parseAnforderung(text) {
       kennzeichen: (z.Kennzeichen ?? '').trim(),
       text: (z.Text ?? '').trim()
     })),
+    // Optionale Tabelle (sim-8zd): Kontaktwiderstand an einer einzelnen Dose,
+    // je Zeile Stromkreis, Nummer der Dose (1 = erste) und Fehler L/N/PE.
+    // Nur ganz leere Zeilen werden übersprungen, eine Zeile ohne Stromkreis
+    // lehnt die Prüfung ab.
+    endstellenFehler: leseTabelle(finde('Fehler an Endstellen') ?? '').filter((z) => Object.values(z).some((w) => String(w).trim())).map((z) => ({
+      stromkreis: (z.Stromkreis ?? '').trim(),
+      doseRoh: (z.Dose ?? '').trim(),
+      dose: zahl(z.Dose),
+      fehlerL: leseFehler(z['Fehler L (Ω)']),
+      fehlerN: leseFehler(z['Fehler N (Ω)']),
+      fehlerPE: leseFehler(z['Fehler PE (Ω)'])
+    })),
     maengel: lesePunkte(finde('Mängel')),
     beurteilung: lesePunkte(finde('Beurteilung')),
     gruppen,
@@ -437,6 +449,7 @@ function pruefeAnforderung(anf) {
 
   pruefeKennzeichnung(anf, muss);
   pruefeKlappdeckel(anf, muss);
+  pruefeEndstellenFehler(anf, muss);
 
   for (const [tabelle, punkte] of [['Mängel', anf.maengel], ['Beurteilung', anf.beurteilung]]) {
     for (const p of punkte) {
@@ -514,6 +527,40 @@ function klappdeckel(s) {
   }
   if (werte.length === 1) return s.dosenTypen.map(() => werte[0]);
   return werte.length === s.dosen ? werte : null;
+}
+
+// Fehler an Endstellen (sim-8zd): Stromkreis und Dose müssen es geben, je
+// Dose höchstens eine Zeile, mindestens ein Fehlerwert; L wie beim Stromkreis
+// (eine Zahl oder je Außenleiter), N und PE eine Zahl.
+function pruefeEndstellenFehler(anf, muss) {
+  const gesehen = new Set();
+  for (const f of anf.endstellenFehler) {
+    const ort = `Fehler an Endstellen ${f.stromkreis} Dose ${f.doseRoh}`;
+    const s = anf.stromkreise.find((x) => x.name === f.stromkreis);
+    muss(s, f.stromkreis ? `${ort}: Stromkreis "${f.stromkreis}" gibt es nicht` : `${ort}: Stromkreis fehlt`);
+    if (!s) continue;
+    muss(Number.isInteger(f.dose) && f.dose >= 1 && f.dose <= s.dosen, `${ort}: Dose "${f.doseRoh}" ungültig (1 bis ${s.dosen}, gezählt wie die Dosen des Stromkreises)`);
+    muss(!gesehen.has(`${f.stromkreis} ${f.dose}`), `${ort}: steht doppelt`);
+    gesehen.add(`${f.stromkreis} ${f.dose}`);
+    pruefeFehler(f.fehlerL, s.lsPole === 3 ? 3 : 1, `${ort}: Fehler L (Ω)`, muss);
+    pruefeFehler(f.fehlerN, 1, `${ort}: Fehler N (Ω)`, muss);
+    pruefeFehler(f.fehlerPE, 1, `${ort}: Fehler PE (Ω)`, muss);
+    muss([f.fehlerL, f.fehlerN, f.fehlerPE].some((x) => x.werte?.some((w) => w > 0)), `${ort}: kein Fehlerwert angegeben`);
+  }
+}
+
+// Fehler an einer Dose als Zusatz der Platzierungs-Zelle in bauteile.md
+// (sim-8zd): " [Fehler L1=0,3 N=0,1 PE=0,5]", L je Außenleiter des
+// Stromkreises (1-polig: seine Phase). Leer ohne Fehler.
+function doseFehlerZelle(anf, s, dose) {
+  const f = anf.endstellenFehler.find((x) => x.stromkreis === s.name && x.dose === dose);
+  if (!f) return '';
+  const phasen = s.lsPole === 3 ? ['L1', 'L2', 'L3'] : [s.phase];
+  const teile = [
+    ...(f.fehlerL.werte ?? []).map((w, i) => [phasen[i], w]),
+    ['N', f.fehlerN.werte?.[0]], ['PE', f.fehlerPE.werte?.[0]]
+  ].filter(([, w]) => w > 0).map(([k, w]) => `${k}=${String(w).replace('.', ',')}`);
+  return ` [Fehler ${teile.join(' ')}]`;
 }
 
 function pruefeKlappdeckel(anf, muss) {
@@ -1147,7 +1194,8 @@ function schreibeBauteile(anf, modell, demoName) {
       const zelle = (s) => {
         const schild = mitKennzeichnung(anf) ? dosenSchilder(s)[r] : '';
         return (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`) + (schild ? `#${schild}` : '')
-          + ({ ja: '+Deckel', fehlt: '+Deckel fehlt' }[klappdeckel(s)[r]] ?? '');
+          + ({ ja: '+Deckel', fehlt: '+Deckel fehlt' }[klappdeckel(s)[r]] ?? '')
+          + doseFehlerZelle(anf, s, r + 1);
       };
       const zellen = Array.from({ length: spalten }, (_, i) => (block[i] && r < block[i].dosen ? zelle(block[i]) : '–'));
       zeilen.push(`| Reihe ${++reihenNr} | ${zellen.join(' | ')} |`);

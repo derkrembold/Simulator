@@ -212,6 +212,7 @@
     "tests/visuell/testcase_09/anlage.json",
     "tests/visuell/testcase_10/anlage.json",
     "tests/visuell/testcase_11/anlage.json",
-    "tests/visuell/testcase_12/anlage.json"
+    "tests/visuell/testcase_12/anlage.json",
+    "tests/visuell/testcase_13/anlage.json"
   ]
 }

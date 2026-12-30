@@ -2341,7 +2341,7 @@
           "argumente": [
             "hauptmesswert"
           ],
-          "ergebnis": "R:0,00Ω"
+          "ergebnis": "R:0,50Ω"
         }
       ]
     },
@@ -2535,7 +2535,7 @@
               "spalte": 5,
               "spaltenName": "Rpe (Ω)"
             },
-            "0,00"
+            "0,50"
           ],
           "ergebnis": null
         },
@@ -3706,8 +3706,8 @@
       ]
     },
     {
-      "titel": "SK1: Zi (L-N) und Spannungsfall an Endstelle 0-0",
-      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an allen Endstellen des Stromkreises (0-0, 1-0); eingetragen wird der schlechteste Wert. Gezeigt ist die Endstelle mit dem schlechtesten Zi: 0-0 messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
+      "titel": "SK1: Zi (L-N) und Spannungsfall an Endstelle 1-0",
+      "begruendung": "Anlage normal energisiert - LS-Typenschild (B/16A) am Messgerät einstellen, dann L-N-Schleifenimpedanz an allen Endstellen des Stromkreises (0-0, 1-0); eingetragen wird der schlechteste Wert. Gezeigt ist die Endstelle mit dem schlechtesten Zi: 1-0 messen. Mit denselben Messspitzen in die ΔU-Ansicht wechseln, Grenzwert 3,5 % einstellen und mit TEST den Spannungsfall gegenüber Zref messen.",
       "schritte": [
         {
           "funktion": "drehknopfAufModus",
@@ -3736,7 +3736,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "endstelle": "0-0",
+              "endstelle": "1-0",
               "netz": "N26"
             }
           ],
@@ -3746,7 +3746,7 @@
           "funktion": "messspitzeSetzen",
           "argumente": [
             {
-              "endstelle": "0-0",
+              "endstelle": "1-0",
               "netz": "N27"
             }
           ],
@@ -3762,14 +3762,14 @@
           "argumente": [
             "hauptmesswert"
           ],
-          "ergebnis": "Z:0,74Ω"
+          "ergebnis": "Z:0,94Ω"
         },
         {
           "funktion": "leseWert",
           "argumente": [
             "isc"
           ],
-          "ergebnis": "Isc:279,7A"
+          "ergebnis": "Isc:220,2A"
         },
         {
           "funktion": "wechsleAnsicht",
@@ -3794,7 +3794,7 @@
           "argumente": [
             "deltaU"
           ],
-          "ergebnis": "ΔU: 4,17%"
+          "ergebnis": "ΔU: 5,57%"
         },
         {
           "funktion": "wechsleAnsicht",
@@ -4133,7 +4133,7 @@
               "spalte": 12,
               "spaltenName": "Zi (Ω)"
             },
-            "0,74"
+            "0,94"
           ],
           "ergebnis": null
         },
@@ -4145,7 +4145,7 @@
               "spalte": 13,
               "spaltenName": "Ik L-N (A)"
             },
-            "279,7"
+            "220,2"
           ],
           "ergebnis": null
         },

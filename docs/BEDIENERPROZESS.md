@@ -189,9 +189,9 @@ Endstellen. Der RCD-Test ist eine repräsentative Messung: einmal je Stromkreis 
 Endstelle; ein RCD Typ B/B+ hinter jedem seiner LS an dessen erster Endstelle. Umess (U_B) ist der
 feste Wert aus den Bauteildaten: bei 30 mA ist U_B ≈ 30 mV je Ohm im PE-Weg und damit praktisch
 unbedenklich, einen schlechten PE zeigen Rpe und Zs. Ohne Endstellen wird an den Abgangsklemmen
-gemessen. Im heutigen Modell hängen alle Endstellen eines Stromkreises an denselben Netzen und
-Fehlerwiderstände gibt es nur je Stromkreis; die Werte sind deshalb an allen Endstellen gleich, gezeigt
-wird die erste. Unterschiede je Dose (z.B. eine schlechte Klemme) lassen sich noch nicht simulieren.
+gemessen. Unterschiede zwischen den Endstellen eines Stromkreises gibt es im Simulator nur durch einen
+Fehler an einer Dose (Tabelle „Fehler an Endstellen“ in der Anforderung, sim-8zd, z.B. eine schlechte
+Klemme); sonst sind die Werte an allen Endstellen gleich, und gezeigt wird die erste.
 
 **RCD Typ B und B+ (sim-24l):** Ein RCD Typ AC, A oder F steht mit seinen Werten in der Zeile des
 Stromkreises, an dem er gemessen wird (LS-Teil, danach RCD-Teil). Ein RCD Typ B oder B+ wird zweimal

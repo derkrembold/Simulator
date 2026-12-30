@@ -48,7 +48,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 |         | Spalte 1 | Spalte 2 | Spalte 3 |
 |---------|----------|----------|----------|
 | Reihe 1 | SK1 | SK2 | SK3 |
-| Reihe 2 | SK1 | SK2:Steckdose | SK3 |
+| Reihe 2 | SK1 [Fehler N=0,2] | SK2:Steckdose | SK3 [Fehler PE=0,5] |
 | Reihe 3 | SK4 | – | – |
 | Reihe 4 | SK4:Steckdose | – | – |
 

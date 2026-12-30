@@ -1,0 +1,562 @@
+{
+  "name": "Fehler an Endstellen",
+  "beschreibung": "Kontaktwiderstände an einzelnen Dosen (sim-8zd): SK1 mit RCD, Fehler N an Dose 2 und PE an Dose 3; SK2 ohne RCD, Fehler L und PE an Dose 2",
+  "bezeichnung": "UV T13",
+  "netzform": "TN-S",
+  "spannung_einspeisung": 400,
+  "spannung_stromkreise": 230,
+  "steckdosen_platzierung": [
+    {
+      "row": 0,
+      "col": 0,
+      "sk": "SK1",
+      "rotation": 0
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "sk": "SK2",
+      "rotation": 0
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "sk": "SK1",
+      "rotation": 0,
+      "fehler_ohm": {
+        "N": 0.3
+      }
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "sk": "SK2",
+      "rotation": 0,
+      "fehler_ohm": {
+        "L2": 0.1,
+        "PE": 0.2
+      }
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "sk": "SK1",
+      "rotation": 0,
+      "fehler_ohm": {
+        "PE": 0.4
+      }
+    }
+  ],
+  "reihenklemmen": {
+    "vorhanden": true,
+    "breite_mm": 6,
+    "hoehe_mm": 49
+  },
+  "pe_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "PE",
+            "farbe": "gn-ge",
+            "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
+            "netz": "N5"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "PE",
+            "farbe": "gn-ge",
+            "querschnitt_mm2": 2.5,
+            "kabeltyp": "H07V-K",
+            "netz": "N13"
+          }
+        ]
+      }
+    }
+  },
+  "hauptsicherung": {
+    "typ": "Hauptschalter",
+    "name": "Hauptschalter",
+    "polig": 3,
+    "te": 3,
+    "in": 35,
+    "eingang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N6"
+          },
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N7"
+          },
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N8"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N9"
+          },
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N10"
+          },
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N11"
+          }
+        ]
+      }
+    }
+  },
+  "hutschienen": [
+    {
+      "name": "H2",
+      "pe_netz": null,
+      "gruppen": [
+        {
+          "id": "G1",
+          "bezeichnung": "Gruppe 1",
+          "phase": "L1",
+          "rcd": {
+            "name": "RCD1",
+            "typ": "A",
+            "polig": 2,
+            "te": 2,
+            "in_ma": 30,
+            "nennstrom_a": 25,
+            "selektiv": false,
+            "abklemmen_bei_iso": false,
+            "max_ls_anzahl": 1,
+            "tA": 22,
+            "iA": 18,
+            "uB": 1,
+            "eingang": {
+              "leitung": {
+                "typ": "H07V-K",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 10,
+                    "kabeltyp": "H07V-K",
+                    "netz": "N9"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 10,
+                    "kabeltyp": "H07V-K",
+                    "netz": "N12"
+                  }
+                ]
+              }
+            },
+            "ausgang": {
+              "leitung": {
+                "typ": "H07V-K",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "H07V-K",
+                    "netz": "N16"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "H07V-K",
+                    "netz": "N15"
+                  }
+                ]
+              }
+            }
+          },
+          "stromkreise": [
+            {
+              "nr": 1,
+              "bezeichnung": "SK1",
+              "ziel": "Steckdosen Zimmer 1",
+              "phasen": [
+                "L1"
+              ],
+              "ls": {
+                "name": "LS1",
+                "char": "B",
+                "in": 16,
+                "polig": 1,
+                "te": 1,
+                "afdd": false,
+                "eingang": {
+                  "leitung": {
+                    "typ": "H07V-K",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 2.5,
+                        "kabeltyp": "H07V-K",
+                        "netz": "N16"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "H07V-K",
+                    "adern": [
+                      {
+                        "funktion": "L1",
+                        "farbe": "schwarz",
+                        "querschnitt_mm2": 2.5,
+                        "kabeltyp": "H07V-K",
+                        "netz": "N17"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Steckdose",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
+                    "netz": "N20"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
+                    "netz": "N21"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
+                    "netz": "N22"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L1",
+                    "farbe": "schwarz",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "H07V-K",
+                    "netz": "N17"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 2.5,
+                  "kabeltyp": "H07V-K",
+                  "netz": "N15"
+                },
+                "pe": {
+                  "funktion": "PE",
+                  "farbe": "gn-ge",
+                  "querschnitt_mm2": 2.5,
+                  "kabeltyp": "H07V-K",
+                  "netz": "N13"
+                }
+              },
+              "messungen": {
+                "rcd": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "G2",
+          "bezeichnung": "Gruppe 2",
+          "phase": "L2",
+          "rcd": null,
+          "stromkreise": [
+            {
+              "nr": 2,
+              "bezeichnung": "SK2",
+              "ziel": "Licht Werkstatt",
+              "phasen": [
+                "L2"
+              ],
+              "ls": {
+                "name": "LS2",
+                "char": "B",
+                "in": 16,
+                "polig": 1,
+                "te": 1,
+                "afdd": false,
+                "eingang": {
+                  "leitung": {
+                    "typ": "H07V-K",
+                    "adern": [
+                      {
+                        "funktion": "L2",
+                        "farbe": "braun",
+                        "querschnitt_mm2": 10,
+                        "kabeltyp": "H07V-K",
+                        "netz": "N10"
+                      }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "H07V-K",
+                    "adern": [
+                      {
+                        "funktion": "L2",
+                        "farbe": "braun",
+                        "querschnitt_mm2": 2.5,
+                        "kabeltyp": "H07V-K",
+                        "netz": "N18"
+                      }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Lichtauslass",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
+                    "netz": "N23"
+                  },
+                  {
+                    "funktion": "N",
+                    "farbe": "blau",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
+                    "netz": "N24"
+                  },
+                  {
+                    "funktion": "PE",
+                    "farbe": "gn-ge",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "NYM-J",
+                    "netz": "N25"
+                  }
+                ]
+              },
+              "reihenklemmen_eingang": {
+                "l": [
+                  {
+                    "funktion": "L2",
+                    "farbe": "braun",
+                    "querschnitt_mm2": 2.5,
+                    "kabeltyp": "H07V-K",
+                    "netz": "N18"
+                  }
+                ],
+                "n": {
+                  "funktion": "N",
+                  "farbe": "blau",
+                  "querschnitt_mm2": 10,
+                  "kabeltyp": "H07V-K",
+                  "netz": "N12"
+                },
+                "pe": null
+              },
+              "messungen": {
+                "rcd": false
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "n_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "N",
+            "farbe": "blau",
+            "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
+            "netz": "N4"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "N",
+            "farbe": "blau",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N12"
+          }
+        ]
+      }
+    }
+  },
+  "l1_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
+            "netz": "N1"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "L1",
+            "farbe": "schwarz",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N6"
+          }
+        ]
+      }
+    }
+  },
+  "l2_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
+            "netz": "N2"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "L2",
+            "farbe": "braun",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N7"
+          }
+        ]
+      }
+    }
+  },
+  "l3_klemme": {
+    "vorhanden": true,
+    "breite_mm": 12,
+    "hoehe_mm": 49,
+    "eingang": {
+      "leitung": {
+        "typ": "NYM-J",
+        "adern": [
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 16,
+            "kabeltyp": "NYM-J",
+            "netz": "N3"
+          }
+        ]
+      }
+    },
+    "ausgang": {
+      "leitung": {
+        "typ": "H07V-K",
+        "adern": [
+          {
+            "funktion": "L3",
+            "farbe": "grau",
+            "querschnitt_mm2": 10,
+            "kabeltyp": "H07V-K",
+            "netz": "N8"
+          }
+        ]
+      }
+    }
+  },
+  "hutschiene_hauptschalter": {
+    "name": "H1",
+    "pe_netz": "N14"
+  },
+  "hutschiene_reihenklemmen": {
+    "name": "H3",
+    "pe_netz": "N19"
+  }
+}

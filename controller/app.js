@@ -451,6 +451,21 @@ async function start() {
     return null;
   }
 
+  // Kontaktwiderstand an der Dose, auf deren Kontakt die Messspitze dieser
+  // Farbe sitzt (sim-8zd): `fehler_ohm` der Platzierung für die Funktion der
+  // Ader (L1/L2/L3, N, PE). 0 auf Schrauben im Schaltkasten, ohne Fehler oder
+  // ohne Messspitze. Die Netze der Dosen eines Stromkreises sind dieselben,
+  // der Unterschied je Dose entsteht nur hier.
+  function doseFehlerNachFarbe(farbe) {
+    for (const [kreis, f] of messspitzenFarbe) {
+      if (f !== farbe) continue;
+      const endstelle = kreis.closest('[data-endstelle]')?.dataset.endstelle;
+      const platz = endstelle && (anlage.steckdosen_platzierung ?? []).find((p) => `${p.row}-${p.col}` === endstelle);
+      return platz?.fehler_ohm?.[messspitzenAder.get(kreis)?.funktion] ?? 0;
+    }
+    return 0;
+  }
+
   // Widerstand des PE von einem Messpunkt bis zur Einspeisung (Sternpunkt),
   // null ohne Verbindung.
   function peWiderstandZurEinspeisung(knoten) {
@@ -514,7 +529,7 @@ async function start() {
     if (peFarbe && nAder) {
       const pfadN = findePfadZurEinspeisung('N', nAder);
       const rPe = peWiderstandZurEinspeisung(peMesspunktNachFarbe(peFarbe));
-      return pfadN && rPe !== null ? berechneWiderstand(graph, pfadN) + rPe : null;
+      return pfadN && rPe !== null ? berechneWiderstand(graph, pfadN) + rPe + doseFehlerNachFarbe('schwarz') + doseFehlerNachFarbe('blau') : null;
     }
 
     if (schwarzAder.funktion !== blauAder.funktion) return null;
@@ -522,11 +537,12 @@ async function start() {
     // PE-PE: Ersatzwiderstand zwischen den beiden Messpunkten im PE-Graphen
     // (Kontaktfehler, Parallelwege über Hutschienen). null ohne Verbindung.
     if (schwarzAder.funktion === 'PE') {
-      return berechneErsatzwiderstand(graph.PE, peMesspunktNachFarbe('schwarz'), peMesspunktNachFarbe('blau'));
+      const r = berechneErsatzwiderstand(graph.PE, peMesspunktNachFarbe('schwarz'), peMesspunktNachFarbe('blau'));
+      return r === null ? null : r + doseFehlerNachFarbe('schwarz') + doseFehlerNachFarbe('blau');
     }
 
     const pfad = findePfadZwischenAdern(schwarzAder.funktion, schwarzAder, blauAder);
-    return pfad ? berechneWiderstand(graph, pfad) : null;
+    return pfad ? berechneWiderstand(graph, pfad) + doseFehlerNachFarbe('schwarz') + doseFehlerNachFarbe('blau') : null;
   }
 
   // RISO misst zwischen L (L1/L2/L3) und N/L (N oder eine ANDERE Phase) -
@@ -784,7 +800,8 @@ async function start() {
     const pfadN = findePfadZurEinspeisung('N', blauAder);
     if (!pfadL || !pfadN) return;
 
-    const z = berechneWiderstand(graph, pfadL) + berechneWiderstand(graph, pfadN) + ZI_VORIMPEDANZ;
+    const z = berechneWiderstand(graph, pfadL) + berechneWiderstand(graph, pfadN) + ZI_VORIMPEDANZ
+      + doseFehlerNachFarbe('schwarz') + doseFehlerNachFarbe('blau');
     // In der ΔU-Ansicht misst TEST den Spannungsfall an der Messstelle
     // (sim-lgf), sonst die Schleifenimpedanz Zl.
     if (titelZeigtLabel) ziDeltaUZ = z;
@@ -807,7 +824,8 @@ async function start() {
     const pfadL = findePfadZurEinspeisung(schwarzAder.funktion, schwarzAder);
     const pfadN = findePfadZurEinspeisung('N', blauAder);
     if (!pfadL || !pfadN) return;
-    ziZref = berechneWiderstand(graph, pfadL) + berechneWiderstand(graph, pfadN) + ZI_VORIMPEDANZ;
+    ziZref = berechneWiderstand(graph, pfadL) + berechneWiderstand(graph, pfadN) + ZI_VORIMPEDANZ
+      + doseFehlerNachFarbe('schwarz') + doseFehlerNachFarbe('blau');
     renderMessgeraet();
   }
 
@@ -1078,7 +1096,8 @@ async function start() {
     const rPe = peWiderstandZurEinspeisung(peMesspunktNachFarbe('grün'));
     if (rPe === null) return;
 
-    zsMesswert = berechneWiderstand(graph, pfadL) + rPe + ZI_VORIMPEDANZ;
+    zsMesswert = berechneWiderstand(graph, pfadL) + rPe + ZI_VORIMPEDANZ
+      + doseFehlerNachFarbe('schwarz') + doseFehlerNachFarbe('grün');
     renderMessgeraet();
   }
 

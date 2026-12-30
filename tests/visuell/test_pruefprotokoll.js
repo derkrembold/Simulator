@@ -26,7 +26,7 @@ const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 
 // testcase_02 bleibt Fixture für billige Einzeltests und wird hier nicht
 // vollständig gemessen (sim-unq); Sonderfälle stehen in testcase_10.
-const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', 'testcase_06', 'testcase_08', 'testcase_09', 'testcase_10', 'testcase_11'];
+const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', 'testcase_06', 'testcase_08', 'testcase_09', 'testcase_10', 'testcase_11', 'testcase_13'];
 
 // Querschnitt der Zuleitung an der Einspeisung (sim-aon), unabhängig vom
 // Code aus den Anlagen abgelesen: testcase_03 führt die Zuleitung direkt
@@ -34,7 +34,7 @@ const TESTCASES = ['testcase_01', 'testcase_03', 'testcase_04', 'testcase_05', '
 // mit 16 mm² auf den Hauptschalter.
 const HAUPTLEITUNG_QUERSCHNITT = {
   testcase_01: '16', testcase_03: '10', testcase_04: '16', testcase_05: '16', testcase_06: '16',
-  testcase_08: '16', testcase_09: '16', testcase_10: '16', testcase_11: '16'
+  testcase_08: '16', testcase_09: '16', testcase_10: '16', testcase_11: '16', testcase_13: '16'
 };
 
 // sim-vdo: Sollwerte für testcase_09, von Hand aus der Fehlertabelle in
@@ -58,6 +58,17 @@ const SOLL_FEHLERORTE = {
     // Reihenklemmen-Hutschiene), dazu der eigene PE-Kontakt; der Fehler an
     // der Einspeisung liegt nicht dazwischen.
     rpe: { SK1: '0,26', SK2: '0,06', SK3: '0,06', SK4: '0,06', SK5: '0,06', SK6: '0,16' }
+  },
+  // sim-8zd: Fehler an einzelnen Dosen (Vorimpedanz 0,14 Ω, sonst keine
+  // Fehler). SK1 (RCD): Dose 2 (1-0) N 0,3, Dose 3 (2-0) PE 0,4. SK2 (ohne
+  // RCD): Dose 2 (1-1) L2 0,1 und PE 0,2. Schlechtester Wert je Stromkreis:
+  // SK1 Zi 0,14 + 0,3 an 1-0, Rpe 0,4 an 2-0; SK2 Zi 0,14 + 0,1 und Zs
+  // 0,14 + 0,1 + 0,2, beide an 1-1, Rpe 0,2.
+  testcase_13: {
+    zi: { 'SK1 L1': '0,44', 'SK2 L2': '0,24' },
+    zs: { 'SK2 L2': '0,44' },
+    rpe: { SK1: '0,40', SK2: '0,20' },
+    orte: { 'SK1 L1 zi': '1-0', 'SK2 L2 zi': '1-1', 'SK2 L2 zs': '1-1' }
   }
 };
 
@@ -340,6 +351,14 @@ async function main() {
           }
         }
         for (const erg of ergebnisse) erwarteGleich(erg.rpe, fehlerorte.rpe[erg.sk], `${erg.sk} Rpe`);
+        for (const erg of ergebnisse) {
+          for (const m of erg.aussenleiter ?? []) {
+            for (const groesse of ['zi', 'zs']) {
+              const ort = fehlerorte.orte?.[`${erg.sk} ${m.phase} ${groesse}`];
+              if (ort) erwarteGleich(m[`${groesse}Ort`], ort, `${erg.sk} ${m.phase} ${groesse} an der Dose mit dem Fehler (sim-8zd)`);
+            }
+          }
+        }
         erwarteGleich(Object.keys(fehlerorte.zi).length + Object.keys(fehlerorte.zs).length,
           ergebnisse.flatMap((e) => (e.aussenleiter ?? []).flatMap((m) => [m.zi, m.zs].filter(Boolean))).length, 'Anzahl geprüfter Werte');
       });

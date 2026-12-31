@@ -267,6 +267,76 @@ async function main() {
     await context.close();
   });
 
+  await pruefe('Einstieg: UV/HV-Labels über den Kästen und zwei Verteiler nebeneinander auf einer Etage (sim-78p.8)', async () => {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${port}/index.html`);
+    await page.waitForSelector('#einstieg .haus-karte');
+    const geprueft = await page.evaluate(async () => {
+      const { EinstiegView } = await import('./view/einstieg.js');
+      const host = document.getElementById('einstieg');
+      const miniKatalog = {
+        gebaeude: [
+          {
+            id: 'test-haus',
+            name: 'Test-Wohnhaus',
+            typ: 'efh',
+            stil: 'fachwerk-giebel',
+            etagen: [-1, 0, 1],
+            verteiler: [
+              { id: 'test-hv-kg', art: 'hv', etage: -1, label: 'HV KG', anlagen: [{ pfad: 'demos/demo_10/anlage.json', titel: 'HV', art: 'demo' }] },
+              { id: 'test-uv-kg', art: 'uv', etage: -1, label: 'UV KG', anlagen: [{ pfad: 'demos/demo_11/anlage.json', titel: 'UV', art: 'demo' }] }
+            ]
+          },
+          {
+            id: 'test-halle',
+            name: 'Test-Halle',
+            typ: 'gewerbe',
+            stil: 'gewerbe-halle',
+            etagen: [0],
+            verteiler: [
+              { id: 'test-hv-eg', art: 'hv', etage: 0, label: 'HV EG', anlagen: [{ pfad: 'demos/demo_16/anlage.json', titel: 'HV', art: 'demo' }] },
+              { id: 'test-uv-eg', art: 'uv', etage: 0, label: 'UV EG', anlagen: [{ pfad: 'demos/demo_18/anlage.json', titel: 'UV', art: 'demo' }] }
+            ]
+          }
+        ]
+      };
+      EinstiegView.render(miniKatalog, host);
+      const pruefePaar = (hvId, uvId) => {
+        const hv = host.querySelector(`[data-verteiler="${hvId}"]`);
+        const uv = host.querySelector(`[data-verteiler="${uvId}"]`);
+        const rHv = hv.querySelector('.verteiler-rahmen').getBoundingClientRect();
+        const rUv = uv.querySelector('.verteiler-rahmen').getBoundingClientRect();
+        const tHv = hv.querySelector('text').getBoundingClientRect();
+        const tUv = uv.querySelector('text').getBoundingClientRect();
+        const gHv = hv.getBoundingClientRect();
+        const gUv = uv.getBoundingClientRect();
+        return {
+          nebeneinander: rHv.right + 4 < rUv.left,
+          labelUeberHv: tHv.bottom <= rHv.top + 1 && Math.abs((tHv.left + tHv.right) / 2 - (rHv.left + rHv.right) / 2) < 2,
+          labelUeberUv: tUv.bottom <= rUv.top + 1 && Math.abs((tUv.left + tUv.right) / 2 - (rUv.left + rUv.right) / 2) < 2,
+          klickflaechenGetrennt: gHv.right <= gUv.left + 1,
+          tHv, rHv
+        };
+      };
+      const kg = pruefePaar('test-hv-kg', 'test-uv-kg');
+      const halle = pruefePaar('test-hv-eg', 'test-uv-eg');
+      // In der Gewerbehalle darf HV EG (Kasten + Label) kein Fassaden-Element
+      // (Tor, Tür, Oberlicht) berühren.
+      const halleSvg = host.querySelector('[data-gebaeude="test-halle"] svg');
+      const fassadenRechtecke = [...halleSvg.children]
+        .filter((el) => el.tagName === 'rect' && Number(el.getAttribute('width')) < 200 && Number(el.getAttribute('width')) > 10)
+        .map((el) => el.getBoundingClientRect());
+      const hvLinks = Math.min(halle.rHv.left, halle.tHv.left);
+      const halleFrei = fassadenRechtecke.every((f) => f.right <= hvLinks - 2 || f.bottom <= halle.tHv.top - 2);
+      return { kg, halle, halleFrei };
+    });
+    erwarte(geprueft.kg.nebeneinander && geprueft.halle.nebeneinander, `HV und UV nicht nebeneinander: ${JSON.stringify(geprueft)}`);
+    erwarte(geprueft.kg.labelUeberHv && geprueft.kg.labelUeberUv && geprueft.halle.labelUeberHv && geprueft.halle.labelUeberUv, `Labels nicht zentriert über Kasten: ${JSON.stringify(geprueft)}`);
+    erwarte(geprueft.kg.klickflaechenGetrennt && geprueft.halle.klickflaechenGetrennt, `Klickflächen überlappen: ${JSON.stringify(geprueft)}`);
+    erwarte(geprueft.halleFrei, `HV EG überlappt Fassadenelement in Gewerbehalle: ${JSON.stringify(geprueft)}`);
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   if (!alleBestanden) process.exit(1);

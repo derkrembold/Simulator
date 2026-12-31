@@ -5,12 +5,12 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Gemeinsames Koordinatensystem der Haus-SVGs: Bodenlinie (EG-Unterkante)
-// liegt bei y = 225, damit Keller (-1) darunter und bis zu 3 Geschosse
-// darüber auf einer durchlaufenden Straßenlinie stehen.
+// liegt bei y = 215, damit Keller (-1) darunter und bis zu 2 Vollgeschosse
+// plus Dach darüber auf einer durchlaufenden Straßenlinie stehen.
 const SVG_BREITE = 340;
-const SVG_HOEHE = 310;
-const BODEN_Y = 225;
-const ETAGEN_HOEHE = 58;
+const SVG_HOEHE = 315;
+const BODEN_Y = 215;
+const ETAGEN_HOEHE = 68;
 
 function htmlEl(tag, attrs = {}, text) {
   const e = document.createElement(tag);
@@ -220,13 +220,13 @@ function zeichneFachwerkhaus(svg, gebaeude, geo) {
     fill: 'none', stroke: '#475569', 'stroke-width': 4.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
   }));
 
-  // Haustür im EG links + Sprossenfenster mit grünen Klappläden
+  // Haustür im EG links (Oberkante bündig mit EG-Fenstern) + Sprossenfenster mit grünen Klappläden
   svg.appendChild(svgEl('rect', {
-    x: links + 40, y: BODEN_Y - 44, width: 17, height: 40, rx: 1,
+    x: links + 38, y: BODEN_Y - 54, width: 22, height: 50, rx: 1,
     fill: 'rgba(120, 72, 36, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('rect', {
-    x: links + 43.5, y: BODEN_Y - 39, width: 10, height: 13, rx: 0.5,
+    x: links + 43, y: BODEN_Y - 48, width: 12, height: 16, rx: 0.5,
     fill: 'rgba(203, 213, 225, 0.45)', stroke: '#64748b', 'stroke-width': 0.8
   }));
   for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
@@ -281,13 +281,13 @@ function zeichneFachwerkTrauf(svg, gebaeude, geo) {
   zeichneFenster(svg, zwLinks + 14, firstY + 13, 14, 19, true);
   zeichneFenster(svg, zwLinks + 36, firstY + 13, 14, 19, true);
 
-  // Überdachte Eingangstür im EG links + Fenster im EG/OG
+  // Überdachte Eingangstür im EG links (Oberkante bündig mit EG-Fenstern) + Fenster im EG/OG
   svg.appendChild(svgEl('rect', {
-    x: links + 32, y: BODEN_Y - 40, width: 18, height: 40, rx: 1,
+    x: links + 31, y: BODEN_Y - 54, width: 22, height: 54, rx: 1,
     fill: 'rgba(120, 72, 36, 0.30)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('polygon', {
-    points: `${links + 28},${BODEN_Y - 40} ${links + 41},${BODEN_Y - 49} ${links + 54},${BODEN_Y - 40}`,
+    points: `${links + 27},${BODEN_Y - 54} ${links + 42},${BODEN_Y - 62} ${links + 57},${BODEN_Y - 54}`,
     fill: 'rgba(180, 83, 9, 0.32)', stroke: '#475569', 'stroke-width': 1.2
   }));
   for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
@@ -325,13 +325,13 @@ function zeichnePutzhaus(svg, gebaeude, geo) {
     }));
   }
 
-  // Eingangstür mit kleinem Rundbogen-Vordach + Sprossenfenster
+  // Eingangstür mit kleinem Rundbogen-Vordach (Oberkante bündig mit EG-Fenstern) + Sprossenfenster
   svg.appendChild(svgEl('rect', {
-    x: links + 34, y: BODEN_Y - 42, width: 19, height: 42, rx: 1,
+    x: links + 32, y: BODEN_Y - 54, width: 23, height: 54, rx: 1,
     fill: 'rgba(100, 116, 139, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('path', {
-    d: `M ${links + 31} ${BODEN_Y - 44} Q ${links + 43.5} ${BODEN_Y - 52} ${links + 56} ${BODEN_Y - 44}`,
+    d: `M ${links + 29} ${BODEN_Y - 56} Q ${links + 43.5} ${BODEN_Y - 63} ${links + 58} ${BODEN_Y - 56}`,
     fill: 'none', stroke: '#475569', 'stroke-width': 2, opacity: 0.75
   }));
   for (const etage of gebaeude.etagen.filter((e) => e >= 0)) {
@@ -371,9 +371,9 @@ function zeichneGelbesWohnhaus(svg, gebaeude, geo) {
   zeichneFenster(svg, zwMitte - 18, firstY + 11, 14, 20, true);
   zeichneFenster(svg, zwMitte + 4, firstY + 11, 14, 20, true);
 
-  // Freitreppe & Eingangstür im EG links-mittig
+  // Freitreppe & Eingangstür im EG links-mittig (Oberkante bündig mit EG-Fenstern)
   svg.appendChild(svgEl('rect', {
-    x: links + 40, y: BODEN_Y - 45, width: 20, height: 37, rx: 1,
+    x: links + 38, y: BODEN_Y - 55, width: 23, height: 47, rx: 1,
     fill: 'rgba(120, 72, 36, 0.30)', stroke: '#57534e', 'stroke-width': 1.2
   }));
   for (let s = 0; s < 3; s++) {
@@ -482,17 +482,17 @@ function zeichneModernesGewerbe(svg, gebaeude, geo) {
 
   // EG: Glaseingang + zwei Rolltore links/mittig
   svg.appendChild(svgEl('rect', {
-    x: links + 30, y: BODEN_Y - 40, width: 26, height: 40, rx: 1,
+    x: links + 30, y: BODEN_Y - 52, width: 26, height: 52, rx: 1,
     fill: 'rgba(148, 163, 184, 0.30)', stroke: '#475569', 'stroke-width': 1.2
   }));
   for (const tx of [links + 62, links + 94]) {
     svg.appendChild(svgEl('rect', {
-      x: tx, y: BODEN_Y - 38, width: 26, height: 38, rx: 1,
+      x: tx, y: BODEN_Y - 48, width: 26, height: 48, rx: 1,
       fill: 'rgba(100, 116, 139, 0.34)', stroke: '#475569', 'stroke-width': 1.2
     }));
     for (let r = 1; r <= 3; r++) {
       svg.appendChild(svgEl('line', {
-        x1: tx + 1, y1: BODEN_Y - 38 + r * 9, x2: tx + 25, y2: BODEN_Y - 38 + r * 9,
+        x1: tx + 1, y1: BODEN_Y - 48 + r * 12, x2: tx + 25, y2: BODEN_Y - 48 + r * 12,
         stroke: '#475569', 'stroke-width': 0.8, opacity: 0.65
       }));
     }
@@ -538,18 +538,18 @@ function zeichneZweifamilienhaus(svg, gebaeude, geo) {
     fill: 'rgba(226, 232, 240, 0.5)', stroke: '#475569', 'stroke-width': 1.2
   }));
 
-  // Zweifamilienhaus-Eingang im EG links: Tür + Vordach (ab links+35, damit 1.OG/EG frei bleiben)
+  // Zweifamilienhaus-Eingang im EG links: Tür + Vordach (Oberkante bündig mit EG-Fenstern)
   svg.appendChild(svgEl('rect', {
-    x: links + 35, y: BODEN_Y - 42, width: 20, height: 42, rx: 1,
+    x: links + 35, y: BODEN_Y - 55, width: 22, height: 55, rx: 1,
     fill: 'rgba(148, 163, 184, 0.30)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('rect', {
-    x: links + 40, y: BODEN_Y - 36, width: 6, height: 22, rx: 0.5,
+    x: links + 40, y: BODEN_Y - 48, width: 7, height: 26, rx: 0.5,
     fill: 'rgba(226, 232, 240, 0.45)', stroke: '#64748b', 'stroke-width': 0.8
   }));
   // Vordach über der Haustür
   svg.appendChild(svgEl('line', {
-    x1: links + 32, y1: BODEN_Y - 44, x2: links + 58, y2: BODEN_Y - 44,
+    x1: links + 32, y1: BODEN_Y - 57, x2: links + 60, y2: BODEN_Y - 57,
     stroke: '#475569', 'stroke-width': 2.2, opacity: 0.7
   }));
 
@@ -602,11 +602,11 @@ function zeichneGewerbehalle(svg, gebaeude, geo) {
 
   // Großes Sektionaltor links mit Lichtband + Nebentür + Oberlichtband
   svg.appendChild(svgEl('rect', {
-    x: links + 30, y: BODEN_Y - 45, width: 72, height: 45, rx: 1.5,
+    x: links + 30, y: BODEN_Y - 52, width: 72, height: 52, rx: 1.5,
     fill: 'rgba(148, 163, 184, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   for (let i = 1; i <= 3; i++) {
-    const ry = BODEN_Y - 45 + i * 11;
+    const ry = BODEN_Y - 52 + i * 13;
     svg.appendChild(svgEl('line', {
       x1: links + 31, y1: ry, x2: links + 101, y2: ry,
       stroke: '#64748b', 'stroke-width': 1, opacity: 0.65
@@ -614,28 +614,28 @@ function zeichneGewerbehalle(svg, gebaeude, geo) {
   }
   // Verglasungsstreifen im Tor
   svg.appendChild(svgEl('rect', {
-    x: links + 35, y: BODEN_Y - 31, width: 62, height: 6, rx: 0.5,
+    x: links + 35, y: BODEN_Y - 36, width: 62, height: 7, rx: 0.5,
     fill: 'rgba(226, 232, 240, 0.5)', stroke: '#64748b', 'stroke-width': 0.7
   }));
 
   // Nebentür mit Glasausschnitt
   svg.appendChild(svgEl('rect', {
-    x: links + 114, y: BODEN_Y - 42, width: 22, height: 42, rx: 1,
+    x: links + 114, y: BODEN_Y - 50, width: 24, height: 50, rx: 1,
     fill: 'rgba(148, 163, 184, 0.28)', stroke: '#64748b', 'stroke-width': 1.2
   }));
   svg.appendChild(svgEl('rect', {
-    x: links + 118, y: BODEN_Y - 37, width: 14, height: 14, rx: 0.5,
+    x: links + 118, y: BODEN_Y - 44, width: 16, height: 16, rx: 0.5,
     fill: 'rgba(226, 232, 240, 0.45)', stroke: '#64748b', 'stroke-width': 0.8
   }));
 
-  // Oberlichtband rechts hoch unter der Decke
+  // Oberlichtband über dem Sektionaltor, frei von HV und UV rechts
   svg.appendChild(svgEl('rect', {
-    x: links + 150, y: dachTraufeY + 5, width: 64, height: 10, rx: 1,
+    x: links + 34, y: dachTraufeY + 4, width: 64, height: 9, rx: 1,
     fill: 'rgba(203, 213, 225, 0.34)', stroke: '#64748b', 'stroke-width': 1
   }));
-  for (const sx of [links + 171, links + 193]) {
+  for (const sx of [links + 55, links + 77]) {
     svg.appendChild(svgEl('line', {
-      x1: sx, y1: dachTraufeY + 5, x2: sx, y2: dachTraufeY + 15,
+      x1: sx, y1: dachTraufeY + 4, x2: sx, y2: dachTraufeY + 13,
       stroke: '#64748b', 'stroke-width': 0.8, opacity: 0.6
     }));
   }
@@ -688,16 +688,6 @@ function zeichneFassade(svg, gebaeude, geo) {
     }));
   }
 
-  // Kleine Etagen-Kürzel am linken Rand im Röntgenblick
-  for (const etage of gebaeude.etagen) {
-    const { oben, unten } = etagenY(etage);
-    const label = etage === -1 ? 'KG' : etage === 0 ? 'EG' : `${etage}.OG`;
-    svg.appendChild(svgEl('text', {
-      x: links + 6, y: (oben + unten) / 2 + 4,
-      'font-size': 10, 'font-weight': 600, fill: '#475569', opacity: 0.9
-    }, label));
-  }
-
   return kellerUnten;
 }
 
@@ -736,10 +726,10 @@ function zeichneVerteilerKasten(svg, verteiler, x, mitteY, callbacks) {
     'aria-label': `${verteiler.label}: ${anlage.titel} (${anlage.art === 'demo' ? 'Demo' : 'Testcase'})`
   });
 
-  // Durchsichtige Klickfläche über Kasten und Beschriftung, damit auch
-  // Klicks zwischen Label und Kasten sicher treffen.
+  // Durchsichtige Klickfläche über Kasten und Beschriftung darüber, ohne
+  // Nachbar-Verteiler auf derselben Etage zu überdecken.
   gruppe.appendChild(svgEl('rect', {
-    x: kx - 96, y: ky - 6, width: kastenW + 102, height: kastenH + 12, rx: 4,
+    x: kx - 6, y: ky - 16, width: kastenW + 12, height: kastenH + 22, rx: 4,
     fill: 'transparent'
   }));
 
@@ -805,10 +795,11 @@ function zeichneVerteilerKasten(svg, verteiler, x, mitteY, callbacks) {
     zeichneMiniGeraet(gruppe, kx + 33.5, geraetY, 7, geraetH, '#eceff3', '#cbd2dc', '#1e293b');
   }
 
-  // Beschriftung links neben dem Verteilerkasten (Anzahl steht im Hover/Popover)
+  // Beschriftung zentriert über dem Verteilerkasten (schafft Platz für HV + UV
+  // nebeneinander auf derselben Etage).
   gruppe.appendChild(svgEl('text', {
-    x: kx - 6, y: mitteY + 3.5,
-    'text-anchor': 'end', 'font-size': 10, 'font-weight': 600, fill: '#0f172a'
+    x, y: ky - 4,
+    'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 600, fill: '#0f172a'
   }, verteiler.label));
 
   const aktivieren = (e) => {
@@ -853,14 +844,25 @@ function baueHausKarte(gebaeude, callbacks) {
   zeichneStrasseUndGrund(svg, geo.hatKeller);
   zeichneFassade(svg, gebaeude, geo);
 
-  // Verteiler rechts im Gebäude auf Höhe der jeweiligen Etage platzieren
-  const verteilerX = geo.rechts - 30;
-  for (const verteiler of gebaeude.verteiler) {
-    const { oben, unten } = etagenY(verteiler.etage);
-    zeichneVerteilerKasten(svg, verteiler, verteilerX, (oben + unten) / 2, {
-      onKlick: (v, el) => callbacks.onKlick(gebaeude, v, el),
-      onHover: (v, el) => callbacks.onHover(gebaeude, v, el),
-      onLeave: () => callbacks.onLeave()
+  // Verteiler je Etage rechts im Gebäude platzieren; bei mehreren Verteilern
+  // auf derselben Etage (z.B. HV + UV) stehen sie mit 66 px Abstand nebeneinander.
+  const nachEtage = new Map();
+  for (const v of gebaeude.verteiler) {
+    if (!nachEtage.has(v.etage)) nachEtage.set(v.etage, []);
+    nachEtage.get(v.etage).push(v);
+  }
+  const cb = {
+    onKlick: (v, el) => callbacks.onKlick(gebaeude, v, el),
+    onHover: (v, el) => callbacks.onHover(gebaeude, v, el),
+    onLeave: () => callbacks.onLeave()
+  };
+  for (const [etage, liste] of nachEtage) {
+    const { oben } = etagenY(etage);
+    const kastenMitteY = oben + ETAGEN_HOEHE / 2 + 6;
+    liste.forEach((verteiler, idx) => {
+      const rechtsIndex = liste.length - 1 - idx;
+      const verteilerX = geo.rechts - 34 - rechtsIndex * 66;
+      zeichneVerteilerKasten(svg, verteiler, verteilerX, kastenMitteY, cb);
     });
   }
 

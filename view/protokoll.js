@@ -95,6 +95,12 @@ function sorgeFuerCss() {
       resize: vertical;
     }
     .pf-textarea:focus { outline: none; border-color: #334155; background: #fffef0; }
+    .pf-textarea::-webkit-resizer { opacity: 0.22; }
+    .pf-textarea:hover::-webkit-resizer,
+    .pf-textarea:focus::-webkit-resizer { opacity: 0.65; }
+    @media (pointer: coarse) {
+      .pf-textarea { resize: none; }
+    }
     .pf-cbgroup { display: flex; flex-wrap: wrap; gap: 2px 12px; }
     .pf-cboption { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     .pf-cb { cursor: pointer; user-select: none; font-size: 13px; }
@@ -129,10 +135,105 @@ function sorgeFuerCss() {
       border-bottom-color: transparent;
     }
     .pf-tabelle td > input.pf-feld:focus { border-bottom-color: #334155; }
-    .pf-scroll { overflow-x: auto; }
+    .pf-scroll-wrap { position: relative; }
+    .pf-scroll-wrap::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 24px;
+      pointer-events: none;
+      background: linear-gradient(to left, rgba(15, 23, 42, 0.16), transparent);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .pf-scroll-wrap.hat-scroll-rechts::after { opacity: 1; }
+    .pf-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-padding-inline-start: 174px; }
+    /* Separate Borders nötig, damit position: sticky in Chromium/WebKit keine
+       Zellrahmen beim Scrollen verliert (sim-c2n). */
+    .pf-scroll .pf-tabelle { border-collapse: separate; border-spacing: 0; }
+    .pf-scroll .pf-tabelle th, .pf-scroll .pf-tabelle td {
+      border: none;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .pf-scroll .pf-tabelle tr > :first-child { border-left: 1px solid #cbd5e1; }
+    .pf-scroll .pf-tabelle tr:first-child > th { border-top: 1px solid #cbd5e1; }
     .pf-scroll .pf-tabelle td { white-space: nowrap; }
-    .pf-scroll .pf-tabelle th { white-space: normal; max-width: 90px; }
-    .pf-scroll .pf-tabelle input.pf-feld { width: 70px; min-width: 70px; flex: none; }
+    .pf-scroll .pf-tabelle th { white-space: nowrap; max-width: none; }
+    .pf-scroll .pf-tabelle th.pf-sticky-2 { white-space: normal; }
+    .pf-scroll .pf-tabelle input.pf-feld { width: 58px; min-width: 58px; flex: none; }
+    /* Erste zwei Spalten (Nr., Stromkreis) bleiben beim seitlichen Scrollen
+       sichtbar (sim-c2n). */
+    .pf-scroll .pf-tabelle .pf-sticky-1,
+    .pf-scroll .pf-tabelle .pf-sticky-2 {
+      position: sticky;
+      z-index: 2;
+      box-sizing: border-box;
+    }
+    .pf-scroll .pf-tabelle .pf-sticky-1 {
+      left: 0;
+      width: 42px;
+      min-width: 42px;
+      max-width: 42px;
+    }
+    .pf-scroll .pf-tabelle .pf-sticky-2 {
+      left: 42px;
+      width: 132px;
+      min-width: 132px;
+      max-width: 132px;
+    }
+    .pf-scroll .pf-tabelle th.pf-sticky-1,
+    .pf-scroll .pf-tabelle th.pf-sticky-2 {
+      z-index: 3;
+      background: #e8edf4;
+    }
+    .pf-scroll .pf-tabelle td.pf-sticky-1,
+    .pf-scroll .pf-tabelle td.pf-sticky-2 {
+      background: #fff;
+    }
+    .pf-scroll .pf-tabelle tbody tr:nth-child(even) td.pf-sticky-1,
+    .pf-scroll .pf-tabelle tbody tr:nth-child(even) td.pf-sticky-2 {
+      background: #f8fafc;
+    }
+    .pf-scroll .pf-tabelle td.pf-sticky-1.pf-fehler,
+    .pf-scroll .pf-tabelle td.pf-sticky-2.pf-fehler,
+    .pf-scroll .pf-tabelle tbody tr:nth-child(even) td.pf-sticky-1.pf-fehler,
+    .pf-scroll .pf-tabelle tbody tr:nth-child(even) td.pf-sticky-2.pf-fehler {
+      background: #ffd2d2;
+    }
+    .pf-scroll .pf-tabelle td.pf-sticky-1 input.pf-feld,
+    .pf-scroll .pf-tabelle td.pf-sticky-2 input.pf-feld {
+      width: 100%;
+      min-width: 0;
+    }
+    .pf-scroll-wrap.hat-scroll-links .pf-scroll .pf-tabelle .pf-sticky-2 {
+      box-shadow: 4px 0 6px -2px rgba(15, 23, 42, 0.14);
+    }
+    @media (max-width: 600px) {
+      .pf-scroll { scroll-padding-inline-start: 154px; }
+      .pf-scroll .pf-tabelle .pf-sticky-2 {
+        width: 112px;
+        min-width: 112px;
+        max-width: 112px;
+      }
+    }
+    /* Größere Ankreuz-Kästchen auf Handy / Touch (sim-c2n). */
+    @media (max-width: 600px), (pointer: coarse) {
+      .pf-cb {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        line-height: 1;
+        min-width: 28px;
+        min-height: 28px;
+      }
+      .pf-cboption { gap: 4px; min-height: 30px; }
+      .pf-cbgroup { gap: 4px 10px; }
+      .pf-tabelle td.pf-cb-zelle { min-width: 34px; padding: 2px 4px; }
+    }
     .pf-linienzeile input.pf-feld { border-bottom: 1px solid #cbd5e1; width: 100%; }
     .pf-seite2-titel { font-size: 13px; font-weight: bold; }
 
@@ -158,12 +259,29 @@ function sorgeFuerCss() {
       .pf-abschnitt { border-top: 1px solid #000; padding-top: 6px; margin-top: 8px; }
       .pf-abschnitt-titel { font-size: inherit; background: none; padding: 0; margin-bottom: 4px; }
       .pf-zeile { margin-bottom: 3px; }
-      .pf-textarea { padding: 3px; }
+      .pf-textarea { padding: 3px; resize: none; }
+      .pf-cb { display: inline; font-size: 13px; min-width: 0; min-height: 0; }
+      .pf-cboption { min-height: 0; gap: 3px; }
+      .pf-cbgroup { gap: 2px 12px; }
       .pf-tabelle th, .pf-tabelle td { padding: 2px 4px; border-color: #999; }
-      .pf-scroll { overflow: visible; }
-      .pf-scroll .pf-tabelle { font-size: 6px; }
-      .pf-scroll .pf-tabelle th, .pf-scroll .pf-tabelle td { padding: 1px 2px; }
-      .pf-scroll .pf-tabelle th { max-width: none; }
+      .pf-tabelle td.pf-cb-zelle { min-width: 0; padding: 2px 4px; }
+      .pf-scroll-wrap::after { display: none; }
+      .pf-scroll { overflow: visible; scroll-padding-inline-start: 0; }
+      .pf-scroll .pf-tabelle { font-size: 6px; border-collapse: collapse; }
+      .pf-scroll .pf-tabelle th, .pf-scroll .pf-tabelle td { padding: 1px 2px; border: 1px solid #999; }
+      .pf-scroll .pf-tabelle th { max-width: none; white-space: normal; }
+      .pf-scroll .pf-tabelle .pf-sticky-1,
+      .pf-scroll .pf-tabelle .pf-sticky-2 {
+        position: static;
+        left: auto;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        box-shadow: none;
+        background: transparent;
+      }
+      .pf-scroll .pf-tabelle th.pf-sticky-1,
+      .pf-scroll .pf-tabelle th.pf-sticky-2 { background: #e8edf4; }
       /* box-sizing: border-box ist hier Pflicht, nicht nur Geschmackssache -
          ohne das zaehlt die Breite von 100% nur den Inhalt OHNE das
          Eingabefeld-eigene Padding, das dadurch oben draufkommt und das
@@ -257,7 +375,7 @@ function baueErdungswiderstand() {
 const STROMKREIS_GRUPPEN = [
   { label: null, spalten: ['Nr.'] },
   { label: null, spalten: ['Stromkreis / Zielbezeichnung'] },
-  { label: 'Leitung/Kabel', spalten: ['Typ', 'Anz-<br>ahl', 'Quers. (mm²)'] },
+  { label: 'Leitung/Kabel', spalten: ['Typ', 'Anzahl', 'Quers. (mm²)'] },
   { label: null, spalten: ['Rpe (Ω)'] },
   { label: 'Riso (MΩ)', spalten: ['Verbraucher ohne', 'Verbraucher mit'] },
   { label: 'Überstromschutz', spalten: ['Art Charakt.', 'In (A)', 'Zs (Ω)<br>L-PE', 'Ik (A)<br>L-PE', 'Zi (Ω)<br>L-N', 'Ik (A)<br>L-N'] },
@@ -323,11 +441,12 @@ function baueStromkreisverteilerUnterspalte(gruppe, spalte) {
 // gemeinsames Gruppen-Label per colspan in der oberen Zeile, statt den
 // Gruppennamen in jeder Unterspalte zu wiederholen.
 function baueStromkreisverteilerKopf() {
-  const obereZeile = STROMKREIS_GRUPPEN.map((g) =>
-    g.label === null
-      ? `<th rowspan="2">${g.spalten[0]}</th>`
-      : `<th colspan="${g.spalten.length}">${g.label}</th>`
-  ).join('');
+  const obereZeile = STROMKREIS_GRUPPEN.map((g, i) => {
+    const cls = i === 0 ? ' class="pf-sticky-1"' : i === 1 ? ' class="pf-sticky-2"' : '';
+    return g.label === null
+      ? `<th rowspan="2"${cls}>${g.spalten[0]}</th>`
+      : `<th colspan="${g.spalten.length}">${g.label}</th>`;
+  }).join('');
   const untereZeile = STROMKREIS_GRUPPEN
     .filter((g) => g.label !== null)
     .map((g) => g.spalten.map((s) => baueStromkreisverteilerUnterspalte(g.label, s)).join(''))
@@ -337,14 +456,17 @@ function baueStromkreisverteilerKopf() {
 
 function baueStromkreisverteiler() {
   const kopf = baueStromkreisverteilerKopf();
-  const ersteZeile = `<tr><td>${feld()}</td><td><input type="text" class="pf-feld" value="Hauptleitung"></td>${
+  const ersteZeile = `<tr><td class="pf-sticky-1">${feld()}</td><td class="pf-sticky-2"><input type="text" class="pf-feld" value="Hauptleitung"></td>${
     STROMKREIS_SPALTEN.slice(2).map(() => `<td>${feld()}</td>`).join('')
   }</tr>`;
   const weitereZeilen = Array.from({ length: 14 }, () =>
-    `<tr>${STROMKREIS_SPALTEN.map(() => `<td>${feld()}</td>`).join('')}</tr>`
+    `<tr>${STROMKREIS_SPALTEN.map((_, i) => {
+      const cls = i === 0 ? ' class="pf-sticky-1"' : i === 1 ? ' class="pf-sticky-2"' : '';
+      return `<td${cls}>${feld()}</td>`;
+    }).join('')}</tr>`
   ).join('');
   return abschnitt('Messen – Stromkreisverteiler',
-    `<div class="pf-scroll"><table class="pf-tabelle">${kopf}${ersteZeile}${weitereZeilen}</table></div>`
+    `<div class="pf-scroll-wrap"><div class="pf-scroll"><table class="pf-tabelle">${kopf}${ersteZeile}${weitereZeilen}</table></div></div>`
   );
 }
 
@@ -512,6 +634,20 @@ function tasteGedrueckt(container, ev) {
   }
 }
 
+function richteScrollHinweisEin(container) {
+  const wrap = container.querySelector('.pf-scroll-wrap');
+  const sc = wrap?.querySelector('.pf-scroll');
+  if (!wrap || !sc) return;
+  const aktualisiere = () => {
+    const maxScroll = sc.scrollWidth - sc.clientWidth;
+    wrap.classList.toggle('hat-scroll-links', sc.scrollLeft > 1);
+    wrap.classList.toggle('hat-scroll-rechts', maxScroll > 1 && sc.scrollLeft < maxScroll - 1);
+  };
+  sc.addEventListener('scroll', aktualisiere, { passive: true });
+  window.addEventListener('resize', aktualisiere);
+  requestAnimationFrame(aktualisiere);
+}
+
 export const ProtokollView = {
   // Die Breite kommt aus der Seitenspalte (index.html, sim-rng): das Blatt
   // steht bündig unter dem Schaltkasten.
@@ -537,6 +673,7 @@ export const ProtokollView = {
     `;
 
     richteKaestchenEin(container);
+    richteScrollHinweisEin(container);
 
     // Ankreuzen: Klick auf ein ☐/☒-Kästchen togglet unabhängig von jedem
     // anderen Kästchen (kein Radio-Verhalten - reine Ankreuz-Funktion,

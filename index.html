@@ -12,27 +12,42 @@
       margin: 0;
       padding: 20px;
     }
-    /* Eine Spalte für Handy und Desktop (sim-rng): Steckdosen, Schaltkasten,
-       Messgerät, Werkzeugzeile und Prüfprotokoll untereinander. Auf dem
-       Desktop zentriert und höchstens 780 px breit, auf dem Handy volle
-       Breite. Die SVGs skalieren per CSS über ihre viewBox, die gerenderten
-       SVGs selbst bleiben unverändert. */
-    #spalte { max-width: 780px; margin: 0 auto; }
+    /* Eine Spalte für Handy und Desktop (sim-rng, erweitert in sim-c2n):
+       Steckdosen, Schaltkasten, Messgerät, Werkzeugzeile und Prüfprotokoll
+       untereinander. Auf dem Desktop zentriert und höchstens 850 px breit,
+       damit die Messtabelle mehr Spalten ohne Scrollen zeigt; auf dem Handy
+       volle Breite. Die SVGs skalieren per CSS über ihre viewBox, die
+       gerenderten SVGs selbst bleiben unverändert. */
+    #spalte { max-width: 850px; margin: 0 auto; padding-bottom: 52px; }
     #einstieg { max-width: 1180px; margin: 0 auto; }
-    #zurueck-leiste { margin-bottom: 12px; }
+    /* Feststehender Zurück-Button unten rechts (sim-c2n): bleibt auf der
+       langen UV-Seite immer erreichbar, ohne oben links Reihenklemmen oder
+       Schrauben im Schaltkasten zu verdecken. */
+    #zurueck-leiste {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 25;
+      margin: 0;
+    }
     #zurueck-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 12px;
-      border-radius: 6px;
-      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
       color: #1e293b;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 500;
       border: 1px solid #cbd5e1;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+      backdrop-filter: blur(4px);
+    }
+    @media (max-width: 600px) {
+      #zurueck-leiste { right: 10px; bottom: 10px; }
+      #zurueck-link { padding: 7px 12px; font-size: 12.5px; }
     }
     @media (hover: hover) {
       #zurueck-link:hover { background: #f8fafc; border-color: #94a3b8; }
@@ -269,6 +284,7 @@
     }
     @media print {
       #einstieg, #zurueck-leiste { display: none !important; }
+      #spalte { max-width: 780px; padding-bottom: 0; }
     }
     #steckdosen svg, #schaltkasten svg { display: block; width: 100%; height: auto; }
     #steckdosen, #schaltkasten {

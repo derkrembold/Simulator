@@ -693,17 +693,18 @@ function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSch
   svg.appendChild(g);
 }
 
-// --- 5-poliger Kabelabzweigkasten (sim-dq0, Vorbild: Hensel DK 0606 G) ---
-// Graues Aufputzgehäuse mit senkrechter 5-poliger Schraub-Klemmleiste
-// (L1, L2, L3, N, PE), ohne orange WAGO-Hebel. Messpunkte und data-Attribute
-// entsprechen der 5-poligen Anschlussdose.
+// --- 5-poliger Kabelabzweigkasten (sim-dq0, sim-h7p, Vorbild: Hensel DK 0606 G) ---
+// Graues Aufputzgehäuse mit waagerechter 5-poliger Schraub-Klemmleiste
+// (5 senkrechte Klemmen L1, L2, L3, N, PE nebeneinander, passend zu den
+// Kabeleinführungen oben und unten), ohne orange WAGO-Hebel. Messpunkte und
+// data-Attribute entsprechen der 5-poligen Anschlussdose.
 const KASTEN_GEHAEUSE_MM = 86;
 const KASTEN_KLEMMEN = [
-  { funktion: 'L1', dy: -26, farbe: '#111111' },
-  { funktion: 'L2', dy: -13, farbe: '#8b4513' },
-  { funktion: 'L3', dy: 0, farbe: '#7c8594' },
-  { funktion: 'N', dy: 13, farbe: '#2563eb' },
-  { funktion: 'PE', dy: 26, farbe: `url(#${WAGO_GNGE_ID})` }
+  { funktion: 'L1', dx: -26, farbe: '#111111' },
+  { funktion: 'L2', dx: -13, farbe: '#8b4513' },
+  { funktion: 'L3', dx: 0, farbe: '#7c8594' },
+  { funktion: 'N', dx: 13, farbe: '#2563eb' },
+  { funktion: 'PE', dx: 26, farbe: `url(#${WAGO_GNGE_ID})` }
 ];
 
 function zeichneKabelabzweigkasten(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
@@ -740,30 +741,30 @@ function zeichneKabelabzweigkasten(svg, cx, cy, rotationGrad, adern, onSchraubeK
     }
   }
 
-  // Durchgehender Träger der senkrechten 5-poligen Klemmleiste
+  // Durchgehender Träger der waagerechten 5-poligen Klemmleiste
   g.appendChild(svgEl('rect', {
-    x: cx - 15 * MM, y: cy - 33 * MM, width: 30 * MM, height: 66 * MM, rx: 2 * MM,
+    x: cx - 33 * MM, y: cy - 15 * MM, width: 66 * MM, height: 30 * MM, rx: 2 * MM,
     fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': 1, 'pointer-events': 'none'
   }));
 
-  for (const { funktion, dy, farbe } of KASTEN_KLEMMEN) {
-    const ky = cy + dy * MM;
+  for (const { funktion, dx, farbe } of KASTEN_KLEMMEN) {
+    const kx = cx + dx * MM;
     const ader = findeAder(adern, funktion);
 
-    // Einzelner Klemmblock (grau, ohne WAGO-Orange)
+    // Einzelner senkrechter Klemmblock (grau, ohne WAGO-Orange)
     g.appendChild(svgEl('rect', {
-      x: cx - 13 * MM, y: ky - 5.2 * MM, width: 26 * MM, height: 10.4 * MM, rx: 1.2 * MM,
+      x: kx - 5.2 * MM, y: cy - 13 * MM, width: 10.4 * MM, height: 26 * MM, rx: 1.2 * MM,
       fill: '#d3d7de', stroke: '#64748b', 'stroke-width': 0.9, 'pointer-events': 'none'
     }));
 
     // Klickbarer Messspitzen-Kontakt (grau, wie bei der 5-poligen Anschlussdose)
-    const kx = cx - 4.5 * MM;
+    const ky = cy - 4.5 * MM;
     g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: 2 * MM, fill: '#666666' }), ader, onSchraubeKlick));
     zeichnePruefbuchsenRand(g, kx, ky, 2 * MM);
 
-    // Farbiger Ader-Punkt rechts neben dem Messkontakt
+    // Farbiger Ader-Punkt unter dem Messkontakt
     g.appendChild(svgEl('circle', {
-      cx: cx + 5.5 * MM, cy: ky, r: HERD_ADERPUNKT_R_MM * MM,
+      cx: kx, cy: cy + 5.5 * MM, r: HERD_ADERPUNKT_R_MM * MM,
       fill: klemmenFarbe(ader, farbe), ...ADERPUNKT_RAND, 'pointer-events': 'none'
     }));
   }

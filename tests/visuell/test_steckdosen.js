@@ -1284,9 +1284,10 @@ async function main() {
     await page.close();
   });
 
-  // sim-dq0: 5-poliger Kabelabzweigkasten (Hensel-Stil) mit senkrechter
-  // Klemmleiste L1/L2/L3/N/PE, ohne orangene WAGO-Hebel, 5 klickbare Kontakte.
-  await pruefe('5-poliger Kabelabzweigkasten: senkrechte 5-polige Klemmleiste ohne Orange (sim-dq0)', async () => {
+  // sim-dq0 / sim-h7p: 5-poliger Kabelabzweigkasten (Hensel-Stil) mit
+  // waagerechter Klemmleiste (5 senkrechte Klemmen L1/L2/L3/N/PE nebeneinander),
+  // ohne orangene WAGO-Hebel, 5 klickbare Kontakte.
+  await pruefe('5-poliger Kabelabzweigkasten: 5 senkrechte Klemmen nebeneinander ohne Orange (sim-dq0, sim-h7p)', async () => {
     const page = await seiteMitTestcase('testcase_06');
     const info = await page.evaluate(async () => {
       const anlage = await (await fetch('tests/visuell/testcase_06/anlage.json')).json();
@@ -1314,10 +1315,43 @@ async function main() {
     if (JSON.stringify(istNetze) !== JSON.stringify(info.sollNetze)) {
       throw new Error(`Netz-IDs in falscher Reihenfolge: ${JSON.stringify(istNetze)} !== ${JSON.stringify(info.sollNetze)}`);
     }
-    const gleicheSpalte = info.kontakte.every((k) => Math.abs(k.x - info.kontakte[0].x) <= 1);
-    const senkrecht = info.kontakte.every((k, i) => i === 0 || k.y > info.kontakte[i - 1].y + 15);
-    if (!gleicheSpalte || !senkrecht) throw new Error(`Kontakte nicht senkrecht angeordnet: ${JSON.stringify(info.kontakte)}`);
+    const gleicheZeile = info.kontakte.every((k) => Math.abs(k.y - info.kontakte[0].y) <= 1);
+    const nebeneinander = info.kontakte.every((k, i) => i === 0 || k.x > info.kontakte[i - 1].x + 15);
+    if (!gleicheZeile || !nebeneinander) throw new Error(`Kontakte nicht nebeneinander angeordnet: ${JSON.stringify(info.kontakte)}`);
     await page.close();
+  });
+
+  // Review Codex an sim-h7p: Treffbarkeit der 5 benachbarten Messpunkte am
+  // Kabelabzweigkasten auch auf dem Handy-Viewport (390 px) in demo_24 und demo_14.
+  await pruefe('5-poliger Kabelabzweigkasten: Handy-Touch-Probe in demo_24 und demo_14 (sim-h7p)', async () => {
+    for (const [pfad, sk] of [['demos/demo_24/anlage.json', 'SK6'], ['demos/demo_14/anlage.json', 'SK2']]) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.goto(`http://localhost:${port}/index.html?anlage=${pfad}`);
+      await page.waitForSelector('#steckdosen svg [data-endstelle]');
+      const pos = await page.evaluate(async ({ anlagePfad, zielSk }) => {
+        const anlage = await (await fetch(anlagePfad)).json();
+        const platz = anlage.steckdosen_platzierung.find((p) => p.sk === zielSk);
+        const kasten = document.querySelector(`#steckdosen [data-endstelle="${platz.row}-${platz.col}"]`);
+        return [...kasten.querySelectorAll('circle[data-netz]')].map((c) => {
+          const r = c.getBoundingClientRect();
+          return { netz: c.getAttribute('data-netz'), x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+      }, { anlagePfad: pfad, zielSk: sk });
+      if (pos.length !== 5) throw new Error(`${pfad} ${sk}: erwarte 5 Kontakte, gefunden ${pos.length}`);
+      for (let i = 0; i < pos.length; i++) {
+        await page.mouse.click(pos[i].x, pos[i].y);
+        const sichtbar = await page.evaluate(() => getComputedStyle(document.querySelector('.popup')).display !== 'none');
+        if (!sichtbar) throw new Error(`${pfad} ${sk}: Kontakt ${pos[i].netz} am Handy nicht klickbar`);
+        await page.mouse.click(5, 5);
+        if (i > 0) {
+          const mitteTreffer = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('circle[data-netz]'), {
+            x: (pos[i - 1].x + pos[i].x) / 2, y: pos[i].y
+          });
+          if (mitteTreffer) throw new Error(`${pfad} ${sk}: Mitte zwischen Kontakt ${i - 1} und ${i} trifft einen Kontakt`);
+        }
+      }
+      await page.close();
+    }
   });
 
   await browser.close();

@@ -258,14 +258,14 @@ function legeTiefenVerlaufAn(svg) {
   defs.appendChild(mulde);
 
   const ceeKragen = svgEl('radialGradient', { id: CEE_KRAGEN_ID, cx: '50%', cy: '50%', r: '50%' });
-  ceeKragen.appendChild(svgEl('stop', { offset: '72%', 'stop-color': '#e04242' }));
-  ceeKragen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#bf2c2c' }));
+  ceeKragen.appendChild(svgEl('stop', { offset: '72%', 'stop-color': '#d63b38' }));
+  ceeKragen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#b42624' }));
   defs.appendChild(ceeKragen);
 
   const ceeInnen = svgEl('radialGradient', { id: CEE_INNEN_ID, cx: '50%', cy: '50%', r: '50%' });
-  ceeInnen.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#ef6b67' }));
-  ceeInnen.appendChild(svgEl('stop', { offset: '75%', 'stop-color': '#e3524e' }));
-  ceeInnen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#c93b37' }));
+  ceeInnen.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#e25854' }));
+  ceeInnen.appendChild(svgEl('stop', { offset: '74%', 'stop-color': '#d1423e' }));
+  ceeInnen.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#b8322f' }));
   defs.appendChild(ceeInnen);
 
   const schukoDeckel = svgEl('linearGradient', { id: IP44_SCHUKO_DECKEL_ID, x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
@@ -573,43 +573,67 @@ function zeichneDrehstromsteckdose(svg, cx, cy, rotationGrad, adern, onSchraubeK
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
 
   const aussenR = DREHSTROM_R_AUSSEN * MM;
+  const schwarzR = DREHSTROM_R_SCHWARZ * MM;
   const innenR = DREHSTROM_R_INNEN * MM;
   // Zarter Gehäuseschatten hinter dem CEE-Kragen.
   g.appendChild(svgEl('path', {
     d: kreisPfad(cx + 1.5, cy + 2, aussenR),
     fill: 'rgba(15, 23, 42, 0.14)', 'pointer-events': 'none'
   }));
-  g.appendChild(svgEl('circle', { cx, cy, r: aussenR, fill: `url(#${CEE_KRAGEN_ID})`, stroke: '#451212', 'stroke-width': 1.2 }));
-  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_SCHWARZ * MM, fill: '#27272a', stroke: '#18181b', 'stroke-width': 1 }));
-  g.appendChild(svgEl('circle', { cx, cy, r: innenR, fill: `url(#${CEE_INNEN_ID})`, stroke: '#18181b', 'stroke-width': 1 }));
+  g.appendChild(svgEl('circle', { cx, cy, r: aussenR, fill: `url(#${CEE_KRAGEN_ID})`, stroke: '#451212', 'stroke-width': 1.3 }));
+  // Feine Außenfase am roten Kragen für CAD-Tiefe.
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx, cy, aussenR - 1.6),
+    fill: 'none', stroke: 'rgba(255, 255, 255, 0.22)', 'stroke-width': 1.1, 'pointer-events': 'none'
+  }));
+  // Abgemilderter Anthrazit-Dichtring (analog Leistungsschalter-Palette).
+  g.appendChild(svgEl('circle', { cx, cy, r: schwarzR, fill: '#333b46', stroke: '#1e293b', 'stroke-width': 1.1 }));
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx, cy, schwarzR - 1.4),
+    fill: 'none', stroke: 'rgba(255, 255, 255, 0.12)', 'stroke-width': 1, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('circle', { cx, cy, r: innenR, fill: `url(#${CEE_INNEN_ID})`, stroke: '#1e293b', 'stroke-width': 1.1 }));
   // Dezenter Innenschatten im Kontaktfeld für Mulden-Tiefe.
   g.appendChild(svgEl('path', {
-    d: kreisPfad(cx, cy, innenR - 1.5),
-    fill: 'none', stroke: 'rgba(0, 0, 0, 0.2)', 'stroke-width': 2.5, 'pointer-events': 'none'
+    d: kreisPfad(cx, cy, innenR - 1.8),
+    fill: 'none', stroke: 'rgba(15, 23, 42, 0.24)', 'stroke-width': 2.6, 'pointer-events': 'none'
   }));
 
-  // Führungsnase unten (Keying): dunkler Halbkreis.
+  // Führungsnase unten (6h-Keying): Anthrazit-Halbkreis mit feiner Kontur.
   const naseStartX = cx + DREHSTROM_NASE_START_DX * MM, naseStartY = cy + DREHSTROM_NASE_START_DY * MM;
   g.appendChild(svgEl('path', {
     d: `M ${naseStartX} ${naseStartY} a ${DREHSTROM_NASE_R * MM} ${DREHSTROM_NASE_R * MM} 0 0 1 ${-DREHSTROM_NASE_BREITE * MM} 0 z`,
-    fill: '#18181b', stroke: '#09090b', 'stroke-width': 1
+    fill: '#232830', stroke: '#0f172a', 'stroke-width': 1
   }));
 
-  // Mittlerer Punkt: rein dekorativ, keine Funktion (fill="#800000" für Test-Selector beibehalten).
-  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_MITTE * MM, fill: '#800000', stroke: '#3f0d0d', 'stroke-width': 1.1 }));
+  // Mittlerer Zentrierpunkt: rein dekorativ, keine Funktion (fill="#800000" für Test-Selector beibehalten).
+  g.appendChild(svgEl('circle', { cx, cy, r: DREHSTROM_R_MITTE * 0.8 * MM, fill: '#800000', stroke: '#451212', 'stroke-width': 1 }));
+  g.appendChild(svgEl('path', {
+    d: kreisPfad(cx, cy, DREHSTROM_R_MITTE * 0.8 * MM + 1.1),
+    fill: 'none', stroke: 'rgba(255, 255, 255, 0.18)', 'stroke-width': 0.8, 'pointer-events': 'none'
+  }));
 
-  // 5 funktionale Kontakte: dunkelroter Buchsenring (#800000), heller
-  // metallischer Kontaktring für klare Sichtbarkeit, plus grauer Klickpunkt
-  // (r=2mm, derselbe reale Radius wie die Reihenklemmen-Schraube).
+  // 5 funktionale Kontakte: dunkelroter Buchsenring (#800000), metallischer
+  // Kontaktring für klare Sichtbarkeit, plus grauer Klickpunkt. Nach IEC 60309
+  // ist die PE-Buchse (6h-Position) sichtbar größer als L1/L2/L3/N (sim-cm1).
   for (const { funktion, dx, dy } of DREHSTROM_KONTAKTE) {
     const kx = cx + dx * MM, ky = cy + dy * MM;
-    g.appendChild(svgEl('circle', { cx: kx, cy: ky, r: DREHSTROM_R_KONTAKTRING * MM, fill: '#800000', stroke: '#3f0d0d', 'stroke-width': 1.1 }));
+    const istPe = funktion === 'PE';
+    const buchsenR = (istPe ? DREHSTROM_R_KONTAKTRING * 1.26 : DREHSTROM_R_KONTAKTRING) * MM;
+    const metallR = (istPe ? 3.55 : 2.75) * MM;
+    const klickR = (istPe ? 2.55 : 2) * MM;
+
+    g.appendChild(svgEl('circle', { cx: kx, cy: ky, r: buchsenR, fill: '#800000', stroke: '#451212', 'stroke-width': 1.1 }));
     g.appendChild(svgEl('path', {
-      d: kreisPfad(kx, ky, 2.75 * MM),
-      fill: 'none', stroke: '#e2e8f0', 'stroke-width': 1.5, 'pointer-events': 'none'
+      d: kreisPfad(kx, ky, buchsenR + 1.1),
+      fill: 'none', stroke: 'rgba(255, 255, 255, 0.2)', 'stroke-width': 0.9, 'pointer-events': 'none'
     }));
-    g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: 2 * MM, fill: '#666666' }), findeAder(adern, funktion), onSchraubeKlick));
-    zeichnePruefbuchsenRand(g, kx, ky, 2 * MM);
+    g.appendChild(svgEl('path', {
+      d: kreisPfad(kx, ky, metallR),
+      fill: 'none', stroke: '#e2e8f0', 'stroke-width': istPe ? 2.1 : 1.7, 'pointer-events': 'none'
+    }));
+    g.appendChild(klickbar(svgEl('circle', { cx: kx, cy: ky, r: klickR, fill: '#666666' }), findeAder(adern, funktion), onSchraubeKlick));
+    zeichnePruefbuchsenRand(g, kx, ky, klickR);
   }
 
   if (klappdeckel) {
@@ -672,18 +696,65 @@ function zeichneHerdKlemme(g, bcx, bcy, farbe, ader, onSchraubeKlick) {
 
 function zeichneFuenfpoligeAnschlussdose(svg, cx, cy, rotationGrad, adern, onSchraubeKlick) {
   const g = svgEl('g', { transform: `rotate(${rotationGrad}, ${cx}, ${cy})` });
+  const w = HERD_GEHAEUSE_MM * MM;
+  const x = cx - w / 2, y = cy - w / 2;
+  const rx = HERD_GEHAEUSE_RX * MM;
 
-  g.appendChild(svgEl('rect', {
-    x: cx - HERD_GEHAEUSE_MM * MM / 2, y: cy - HERD_GEHAEUSE_MM * MM / 2,
-    width: HERD_GEHAEUSE_MM * MM, height: HERD_GEHAEUSE_MM * MM, rx: HERD_GEHAEUSE_RX * MM,
-    fill: `url(#${HERD_TIEFE_ID})`, stroke: '#000000', 'stroke-width': 1.05648
+  // Zarter Gehäuseschatten (analog Schuko/CEE) als <path>, um rect[rx]-Zähler unberührt zu lassen.
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(x + 1.5, y + 2, w, w, rx),
+    fill: 'rgba(15, 23, 42, 0.12)', 'pointer-events': 'none'
   }));
-  // Dezenter, flacherer Innenschatten am Gehäuserand als bei der runden Dose.
+  // Hauptgehäuse (fill="url(#herd-tiefe)" bleibt für test_steckdosen.js erhalten).
   g.appendChild(svgEl('rect', {
-    x: cx - HERD_GEHAEUSE_MM * MM / 2 + 1.5, y: cy - HERD_GEHAEUSE_MM * MM / 2 + 1.5,
-    width: HERD_GEHAEUSE_MM * MM - 3, height: HERD_GEHAEUSE_MM * MM - 3, rx: HERD_GEHAEUSE_RX * MM,
-    fill: 'none', stroke: '#cbd5e1', 'stroke-width': 1.6
+    x, y, width: w, height: w, rx,
+    fill: `url(#${HERD_TIEFE_ID})`, stroke: '#334155', 'stroke-width': 1.3
   }));
+  // Abgesetzte Anschlusskammer im Inneren als <path>.
+  const rand = 4.5 * MM;
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(x + rand, y + rand, w - 2 * rand, w - 2 * rand, 2 * MM),
+    fill: '#f1f5f9', stroke: '#94a3b8', 'stroke-width': 1.1, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(x + rand + 1.4, y + rand + 1.4, w - 2 * (rand + 1.4), w - 2 * (rand + 1.4), 1.5 * MM),
+    fill: 'none', stroke: 'rgba(255, 255, 255, 0.75)', 'stroke-width': 1, 'pointer-events': 'none'
+  }));
+
+  // Zwei seitliche Geräte-Befestigungsschrauben (links/rechts mittig im freien Mittelbereich).
+  for (const sx of [cx - 35.5 * MM, cx + 35.5 * MM]) {
+    const sy = cy + 2 * MM;
+    g.appendChild(svgEl('path', {
+      d: kreisPfad(sx, sy, 3.1 * MM),
+      fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 0.9, 'pointer-events': 'none'
+    }));
+    g.appendChild(svgEl('line', {
+      x1: sx - 2 * MM, y1: sy - 1.5 * MM, x2: sx + 2 * MM, y2: sy + 1.5 * MM,
+      stroke: '#475569', 'stroke-width': 1.1, 'stroke-linecap': 'round', 'pointer-events': 'none'
+    }));
+  }
+
+  // Dezente Zugentlastungs-Schelle mittig zwischen oberer und unterer Klemmenreihe.
+  const zugW = 28 * MM, zugH = 7.5 * MM;
+  const zugX = cx - zugW / 2, zugY = cy + 2 * MM - zugH / 2;
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(zugX, zugY, zugW, zugH, 2.2 * MM),
+    fill: '#dce2ea', stroke: '#64748b', 'stroke-width': 1, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(cx - 7 * MM, zugY + 1.4, 14 * MM, zugH - 2.8, 1.2 * MM),
+    fill: '#cbd5e1', stroke: '#94a3b8', 'stroke-width': 0.8, 'pointer-events': 'none'
+  }));
+  for (const zx of [cx - 10.5 * MM, cx + 10.5 * MM]) {
+    g.appendChild(svgEl('path', {
+      d: kreisPfad(zx, cy + 2 * MM, 1.8 * MM),
+      fill: '#f8fafc', stroke: '#475569', 'stroke-width': 0.8, 'pointer-events': 'none'
+    }));
+    g.appendChild(svgEl('line', {
+      x1: zx - 1.1 * MM, y1: cy + 2 * MM, x2: zx + 1.1 * MM, y2: cy + 2 * MM,
+      stroke: '#475569', 'stroke-width': 0.9, 'pointer-events': 'none'
+    }));
+  }
 
   for (const { funktion, dx, dy, farbe } of HERD_KLEMMEN) {
     const ader = findeAder(adern, funktion);
@@ -898,8 +969,8 @@ function zeichneStandortSchild(svg, x, y, text) {
 // schlichten Stil wie das Standort-Schild. Sitzt als Aufkleber knapp über dem
 // jeweiligen Dosenrahmen, links bündig mit dem Einsatz (ca. 55 px links der
 // Mitte), und dreht sich nicht mit der Dose. Es fängt keine Klicks ab.
-const DOSEN_SCHILD_HOEHE = 14;
-const DOSEN_SCHILD_STREIFEN = 14;
+const DOSEN_SCHILD_HOEHE = 16;
+const DOSEN_SCHILD_STREIFEN = 16;
 const DOSEN_SCHILD_EINSATZ_LINKS_MM = 55.102277 / 2;
 
 // Oberkante des Dosenrahmens relativ zu `cy` (ohne Schatten, der nach unten
@@ -919,20 +990,25 @@ function dosenRahmenObenRelativ(typ, rotationGrad) {
 }
 
 function zeichneDosenSchild(svg, cx, cy, typ, rotationGrad, text) {
-  const messer = erstelleTextMesser(svg, { 'font-size': 10, 'font-weight': '600' });
-  const breite = Math.max(28, Math.ceil(messer.messe(text) + 10));
+  const messer = erstelleTextMesser(svg, { 'font-size': 11, 'font-weight': '700' });
+  const breite = Math.max(32, Math.ceil(messer.messe(text) + 12));
   messer.entferne();
   const x = cx - DOSEN_SCHILD_EINSATZ_LINKS_MM * MM;
   // 5.5 px Geometrie-Abstand ergibt inkl. Strichstärken ca. 4 px sichtbaren Abstand.
   const y = cy - dosenRahmenObenRelativ(typ, rotationGrad) - DOSEN_SCHILD_HOEHE - 5.5;
   const g = svgEl('g', { 'data-dosen-schild': text, 'pointer-events': 'none' });
+  // Zarter Aufkleber-Schatten als <path> (damit [data-dosen-schild] rect eindeutig bleibt).
+  g.appendChild(svgEl('path', {
+    d: abgerundetesRechteckPfad(x + 0.8, y + 1.2, breite, DOSEN_SCHILD_HOEHE, 2.5),
+    fill: 'rgba(15, 23, 42, 0.1)', 'pointer-events': 'none'
+  }));
   g.appendChild(svgEl('rect', {
-    x, y, width: breite, height: DOSEN_SCHILD_HOEHE, rx: 2,
+    x, y, width: breite, height: DOSEN_SCHILD_HOEHE, rx: 2.5,
     fill: '#ffffff', stroke: '#64748b', 'stroke-width': 1
   }));
   const t = svgEl('text', {
-    x: x + breite / 2, y: y + DOSEN_SCHILD_HOEHE / 2 + 3.5,
-    'text-anchor': 'middle', 'font-size': 10, 'font-weight': '600', fill: '#1e293b'
+    x: x + breite / 2, y: y + DOSEN_SCHILD_HOEHE / 2 + 4,
+    'text-anchor': 'middle', 'font-size': 11, 'font-weight': '700', fill: '#0f172a'
   });
   t.textContent = text;
   g.appendChild(t);

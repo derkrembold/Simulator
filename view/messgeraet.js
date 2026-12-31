@@ -19,7 +19,7 @@ const ANZEIGE_BREITE = REALE_BREITE_MM * SCHALTKASTEN_MM_ZU_PX;
 const ANZEIGE_HOEHE = HOEHE * (ANZEIGE_BREITE / BREITE);
 
 const DISPLAY = { x: 190, y: 55, breite: 260, hoehe: 190 };
-const DREHKNOPF = { cx: 542, cy: 147, r: 26 };
+const DREHKNOPF = { cx: 544, cy: 145, r: 26 };
 const TEST_TASTE = { cx: 57, cy: 149 };
 
 // Lim-Grenzwert für ZI/ZS (Lim = Auslösefaktor je LS-Charakteristik ×
@@ -53,7 +53,7 @@ const DREHKNOPF_POSITIONEN = [
     funktion: 'RLOW', label: 'R LOW', titel: 'Durchgang', wertPrefix: 'R', einheit: 'Ω',
     messpunkte: { l: 'voll', pe: 'leer', n: 'voll' },
     calibratedResistance: '0,4Ω',
-    winkel: -160, radiusZuschlag: 10
+    winkel: -160, radiusZuschlag: 12
   },
   {
     funktion: 'RISO', label: 'R ISO', titel: 'R ISO', wertPrefix: 'R', einheit: 'MΩ',
@@ -62,7 +62,7 @@ const DREHKNOPF_POSITIONEN = [
     // IEC 61557-2 wählbar): 100V, 250V, 500V, 1000V. Noch ein fester Platzhalter,
     // später einstellbar/aus dem Netzplan.
     messspannung: '500V',
-    winkel: -110
+    winkel: -110, radiusZuschlag: 9
   },
   {
     funktion: 'ZI', label: 'ZI', titel: 'Zl', wertPrefix: 'Z', einheit: 'Ω',
@@ -77,7 +77,7 @@ const DREHKNOPF_POSITIONEN = [
     lsTyp: 'B',
     lsBemessungsstrom: '16A',
     abschaltzeitGrenzwert: '0,4s',
-    winkel: -70
+    winkel: -70, radiusZuschlag: 3
   },
   {
     funktion: 'ZS', label: 'ZS', titel: 'Zs', wertPrefix: 'Z', einheit: 'Ω',
@@ -89,7 +89,7 @@ const DREHKNOPF_POSITIONEN = [
     lsTyp: 'B',
     lsBemessungsstrom: '16A',
     abschaltzeitGrenzwert: '0,4s',
-    winkel: -30
+    winkel: -30, radiusZuschlag: 5
   },
   {
     funktion: 'FI/RCD', label: 'FI/RCD', titel: 'RCD I', winkel: 5, radiusZuschlag: 16,
@@ -242,17 +242,21 @@ function taste(svg, { x, y, breite, hoehe, label, fontSize = 14, onKlick }) {
   });
   // Zarter Schatten unter der Taste für minimale Haptik.
   g.appendChild(svgEl('rect', {
-    x, y: y + 1.5, width: breite, height: hoehe, rx: 3, ry: 3,
-    fill: 'rgba(0, 0, 0, 0.35)', 'pointer-events': 'none'
+    x, y: y + 1.5, width: breite, height: hoehe, rx: 3.5, ry: 3.5,
+    fill: 'rgba(15, 23, 42, 0.28)', 'pointer-events': 'none'
   }));
   g.appendChild(svgEl('rect', {
-    x, y, width: breite, height: hoehe, rx: 3, ry: 3,
+    x, y, width: breite, height: hoehe, rx: 3.5, ry: 3.5,
     class: 'mg-taste-flaeche',
-    fill: '#141416', stroke: '#3f3f46', 'stroke-width': 1
+    fill: '#2b323c', stroke: '#475569', 'stroke-width': 1.1
+  }));
+  g.appendChild(svgEl('rect', {
+    x: x + 1, y: y + 1, width: breite - 2, height: 1.5, rx: 1,
+    fill: 'rgba(255, 255, 255, 0.14)', 'pointer-events': 'none'
   }));
   g.appendChild(text(label, {
     x: x + breite / 2, y: y + hoehe / 2 + fontSize / 3,
-    'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': 'bold', fill: '#ffffff'
+    'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': '600', fill: '#f8fafc'
   }));
   if (onKlick) g.addEventListener('click', onKlick);
   svg.appendChild(g);
@@ -336,7 +340,7 @@ const DISPLAY_RAHMEN_BREITE = 6;
 const DISPLAY_LEUCHTE_BREITE = 10;
 const DISPLAY_STEG_BREITE = 3;
 const DISPLAY_RAHMEN_SEITE = DISPLAY_LEUCHTE_BREITE + DISPLAY_STEG_BREITE;
-const DISPLAY_AUS_FARBE = '#333333';
+const DISPLAY_AUS_FARBE = '#2e343d';
 // Aus dunkel, an satt: an/aus soll sofort unterscheidbar sein (sim-opm).
 const DISPLAY_LEUCHTE_AUS_FARBE = '#4a4a4a';
 const DISPLAY_LEUCHTE_LINKS_AN_FARBE = '#ff3b30'; // Signalrot
@@ -354,7 +358,7 @@ function zeichneDisplay(svg, zustand) {
   svg.appendChild(svgEl('rect', {
     x: x - DISPLAY_RAHMEN_SEITE, y: y - DISPLAY_RAHMEN_BREITE,
     width: breite + 2 * DISPLAY_RAHMEN_SEITE, height: hoehe + 2 * DISPLAY_RAHMEN_BREITE,
-    rx: 6, fill: DISPLAY_AUS_FARBE
+    rx: 6, fill: DISPLAY_AUS_FARBE, stroke: '#1e242c', 'stroke-width': 1.2
   }));
   // Leuchtstreifen links/rechts im Rahmen, direkt am Display (Höhe = exakt
   // die Display-Höhe, damit die runden Rahmen-Ecken oben/unten dunkel
@@ -372,7 +376,7 @@ function zeichneDisplay(svg, zustand) {
   }));
   svg.appendChild(svgEl('rect', {
     x, y, width: breite, height: hoehe, rx: 4,
-    fill: zustand.an ? '#e9eee6' : DISPLAY_AUS_FARBE, stroke: '#222222', 'stroke-width': 1
+    fill: zustand.an ? '#e9eee6' : DISPLAY_AUS_FARBE, stroke: '#334155', 'stroke-width': 1
   }));
 
   if (!zustand.an) return;
@@ -512,18 +516,19 @@ function zeichneDrehknopf(svg, zustand, onFunktionKlick) {
 
   for (const pos of DREHKNOPF_POSITIONEN) {
     const rad = (pos.winkel * Math.PI) / 180;
-    const labelR = r + 20 + (pos.radiusZuschlag ?? 0);
-    const strichInnenR = r + 8;
-    const strichAussenR = r + 12;
+    const labelR = r + 19 + (pos.radiusZuschlag ?? 0);
+    const strichInnenR = r + 6;
+    const strichAussenR = r + 11;
 
     svg.appendChild(text(pos.label, {
       x: cx + labelR * Math.cos(rad), y: cy + labelR * Math.sin(rad),
-      'text-anchor': 'middle', 'font-size': 11, 'font-weight': 'bold', fill: '#ffffff'
+      'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-size': 10.5, 'font-weight': '600', fill: '#f8fafc'
     }));
     svg.appendChild(svgEl('line', {
       x1: cx + strichInnenR * Math.cos(rad), y1: cy + strichInnenR * Math.sin(rad),
       x2: cx + strichAussenR * Math.cos(rad), y2: cy + strichAussenR * Math.sin(rad),
-      stroke: '#ffffff', 'stroke-width': 2.5
+      stroke: 'rgba(248, 250, 252, 0.9)', 'stroke-width': 2, 'stroke-linecap': 'round'
     }));
   }
 
@@ -531,8 +536,18 @@ function zeichneDrehknopf(svg, zustand, onFunktionKlick) {
     class: onFunktionKlick ? 'mg-drehknopf' : '',
     style: onFunktionKlick ? 'cursor:pointer' : ''
   });
-  // Teil 1+2: Ring (mittelgrauer Rand) + dunkler Kreis (Fläche) - ein Element mit Stroke.
-  g.appendChild(svgEl('circle', { cx, cy, r, class: 'mg-drehknopf-basis', fill: '#1a1a1a', stroke: '#666666', 'stroke-width': 3 }));
+  // Dezenter Schatten unter dem Drehknopf.
+  g.appendChild(svgEl('circle', {
+    cx, cy: cy + 1.5, r: r + 1, fill: 'rgba(15, 23, 42, 0.28)', 'pointer-events': 'none'
+  }));
+  // fill="#1a1a1a" bleibt als DOM-Attribut für Fahrplan-Replay, Werkzeuge und Tests erhalten;
+  // die ruhige Anthrazit-Optik setzt .mg-drehknopf-basis per CSS in index.html.
+  g.appendChild(svgEl('circle', {
+    cx, cy, r, class: 'mg-drehknopf-basis', fill: '#1a1a1a', stroke: '#64748b', 'stroke-width': 2.5
+  }));
+  g.appendChild(svgEl('circle', {
+    cx, cy, r: r - 3.5, fill: 'none', stroke: 'rgba(255, 255, 255, 0.08)', 'stroke-width': 1, 'pointer-events': 'none'
+  }));
 
   // Teil 3+4: Griff-Schlitz (Quadrat/Rechteck, mittelgrau) + weißer Strich, als EIN
   // starres Bauteil gemeinsam gedreht (echter Drehknopf - beides sitzt fest zueinander,
@@ -542,14 +557,14 @@ function zeichneDrehknopf(svg, zustand, onFunktionKlick) {
   const aktuellerWinkelGrad = aktuelleIndex >= 0 ? DREHKNOPF_POSITIONEN[aktuelleIndex].winkel : 0;
 
   const griff = svgEl('g', { transform: `rotate(${aktuellerWinkelGrad}, ${cx}, ${cy})` });
-  const griffHalbbreite = r - 8;
+  const griffHalbbreite = r - 7.5;
   griff.appendChild(svgEl('rect', {
-    x: cx - griffHalbbreite, y: cy - 8, width: griffHalbbreite * 2, height: 16, rx: 2, ry: 2,
-    class: 'mg-drehknopf-griff', fill: '#555555'
+    x: cx - griffHalbbreite, y: cy - 7.5, width: griffHalbbreite * 2, height: 15, rx: 2.5, ry: 2.5,
+    class: 'mg-drehknopf-griff', fill: '#475569', stroke: '#1e293b', 'stroke-width': 1
   }));
   griff.appendChild(svgEl('line', {
-    x1: cx + 5, y1: cy, x2: cx + griffHalbbreite - 2, y2: cy,
-    stroke: '#ffffff', 'stroke-width': 3, 'stroke-linecap': 'round'
+    x1: cx + 4, y1: cy, x2: cx + griffHalbbreite - 2.5, y2: cy,
+    stroke: '#f8fafc', 'stroke-width': 2.8, 'stroke-linecap': 'round'
   }));
   g.appendChild(griff);
 
@@ -567,30 +582,58 @@ export const MessgeraetView = {
   render(container, zustand = BEISPIEL_ZUSTAND, onKlick = {}) {
     const svg = svgEl('svg', {
       width: ANZEIGE_BREITE, height: ANZEIGE_HOEHE, viewBox: `0 0 ${BREITE} ${HOEHE}`,
-      'font-family': 'Arial, sans-serif'
+      'font-family': "system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"
     });
     container.innerHTML = '';
     container.appendChild(svg);
 
-    svg.appendChild(svgEl('rect', { width: BREITE, height: HOEHE, rx: 12, fill: '#cc0000' }));
-    svg.appendChild(svgEl('rect', { x: 8, y: 8, width: BREITE - 16, height: HOEHE - 16, rx: 10, fill: '#dd1111' }));
+    const defs = svgEl('defs');
+    const gehaeuseVerlauf = svgEl('linearGradient', { id: 'mg-gehaeuse-verlauf', x1: '0%', y1: '0%', x2: '0%', y2: '100%' });
+    gehaeuseVerlauf.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#ce3d39' }));
+    gehaeuseVerlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#b82926' }));
+    defs.appendChild(gehaeuseVerlauf);
+    svg.appendChild(defs);
+
+    // Äußerer Gehäuse-Schutzrahmen (mattes Signalrot analog CEE-Dose) + Innenfeld.
+    svg.appendChild(svgEl('rect', {
+      x: 1, y: 1, width: BREITE - 2, height: HOEHE - 2, rx: 12,
+      fill: '#a42320', stroke: '#451212', 'stroke-width': 1.5
+    }));
+    svg.appendChild(svgEl('rect', {
+      x: 8, y: 8, width: BREITE - 16, height: HOEHE - 16, rx: 9,
+      fill: 'url(#mg-gehaeuse-verlauf)', stroke: 'rgba(69, 18, 18, 0.45)', 'stroke-width': 1
+    }));
+    svg.appendChild(svgEl('rect', {
+      x: 9.5, y: 9.5, width: BREITE - 19, height: HOEHE - 19, rx: 8,
+      fill: 'none', stroke: 'rgba(255, 255, 255, 0.16)', 'stroke-width': 1, 'pointer-events': 'none'
+    }));
     svg.appendChild(text('INSTALLATIONSTESTER', {
-      x: BREITE / 2, y: 35, 'text-anchor': 'middle', 'font-size': 11, fill: '#ffffff', 'letter-spacing': 2
+      x: BREITE / 2, y: 34, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': '600',
+      fill: '#f8fafc', 'letter-spacing': 2.2
     }));
 
     zeichneDisplay(svg, zustand);
 
-    // TEST-Taste: rund, silber (Verlauf via zwei konzentrische Kreise simuliert)
+    // TEST-Taste: rund, CAD-Kontur analog RCD-Prüftaste und Metall-Schrauben.
     const testGruppe = svgEl('g', {
       class: onKlick.test ? 'mg-test' : '',
       style: onKlick.test ? 'cursor:pointer' : ''
     });
-    testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy + 1.5, r: 24, fill: 'rgba(0, 0, 0, 0.35)', 'pointer-events': 'none' }));
-    testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 24, fill: '#cccccc', stroke: '#888888', 'stroke-width': 2 }));
-    testGruppe.appendChild(svgEl('circle', { cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 18, class: 'mg-test-innen', fill: '#eeeeee', stroke: '#aaaaaa', 'stroke-width': 1.5 }));
+    testGruppe.appendChild(svgEl('circle', {
+      cx: TEST_TASTE.cx, cy: TEST_TASTE.cy + 1.5, r: 24,
+      fill: 'rgba(15, 23, 42, 0.28)', 'pointer-events': 'none'
+    }));
+    testGruppe.appendChild(svgEl('circle', {
+      cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 24,
+      fill: '#cbd2dc', stroke: '#475569', 'stroke-width': 1.5
+    }));
+    testGruppe.appendChild(svgEl('circle', {
+      cx: TEST_TASTE.cx, cy: TEST_TASTE.cy, r: 18.5,
+      class: 'mg-test-innen', fill: '#eceff3', stroke: '#94a3b8', 'stroke-width': 1.2
+    }));
     testGruppe.appendChild(text('TEST', {
-      x: TEST_TASTE.cx, y: TEST_TASTE.cy + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 'bold',
-      fill: '#333333', stroke: '#333333', 'stroke-width': 0.6
+      x: TEST_TASTE.cx, y: TEST_TASTE.cy + 4, 'text-anchor': 'middle',
+      'font-size': 11, 'font-weight': '700', fill: '#1e293b'
     }));
     if (onKlick.test) testGruppe.addEventListener('click', onKlick.test);
     svg.appendChild(testGruppe);

@@ -71,185 +71,166 @@ function svgEl(tag, attrs = {}) {
 // angezeigten Zustand immer gleich.
 function zeichneGehaeuseKoerper(g) {
   g.appendChild(svgEl('rect', {
-    fill: '#333333', width: BREITE, height: HOEHE,
-    x: 112.85606, y: 4.8840661, rx: 6.1079679, ry: 6.6169629
+    fill: '#333b46', stroke: '#1e293b', 'stroke-width': 0.7,
+    width: BREITE - 0.7, height: HOEHE - 0.7,
+    x: 112.85606 + 0.35, y: 4.8840661 + 0.35, rx: 6.1, ry: 6.5
+  }));
+  g.appendChild(svgEl('rect', {
+    fill: 'none', stroke: 'rgba(255, 255, 255, 0.14)', 'stroke-width': 0.35,
+    width: BREITE - 1.6, height: HOEHE - 1.6,
+    x: 112.85606 + 0.8, y: 4.8840661 + 0.8, rx: 5.6, ry: 6.0, 'pointer-events': 'none'
   }));
 }
 
-// Notch/Kamera, Mikrofon-Schlitz - ebenfalls physisch am Gerät und
-// zustandsunabhängig, aber bewusst ERST NACH dem Screen-Inhalt gezeichnet
-// (siehe render() unten): der Notch liegt geometrisch INNERHALB des
-// Screen-Bereichs (Homescreen/App-Screens beginnen knapp oberhalb des
-// Notchs) - würde er VOR dem Screen gezeichnet, würde das (undurchsichtige)
-// Screen-Rechteck ihn komplett zudecken. Bug, der genau so beim Aufteilen
-// dieser Funktion in "Körper"/"Notch" entstanden war (User: "du hast die
-// kamera irgendwie verloren") - vorher stand alles in einer Funktion VOR
-// dem Screen, was nur zufällig funktionierte, weil der Screen damals
-// zufällig noch vor dem Notch gezeichnet wurde.
+// Notch/Kamera, Mikrofon-Schlitz - physisch am Gerät und zustandsunabhängig,
+// bewusst ERST NACH dem Screen-Inhalt gezeichnet (siehe render() unten).
 function zeichneNotchUndMikrofon(g) {
-  g.appendChild(svgEl('circle', { fill: '#999999', cx: 139.083541, cy: 11.325195, r: 2.9267344 }));
-  g.appendChild(svgEl('circle', { fill: '#000000', cx: 138.997741, cy: 11.405506, r: 1.2724928 }));
-  // Mikrofon-Schlitz unten mittig (User-Klarstellung 2026-08-04: "das ist
-  // kein Home-Indikator-Balken, dieser weiße Streifen soll das Mikro
-  // darstellen" - inkl. der schwarzen Umrandung). Liegt unterhalb des
-  // Screen-Bereichs, wäre also von diesem Bug nicht betroffen gewesen -
-  // hier trotzdem am selben Ort (nach dem Screen) gezeichnet, da beide
-  // Elemente physisch/zustandsunabhängig zusammengehören.
+  // Dezente Frontkamera mit Linsenring und kleinem Glasreflex.
+  g.appendChild(svgEl('circle', {
+    fill: '#1e293b', stroke: '#475569', 'stroke-width': 0.35,
+    cx: 139.17, cy: 11.2, r: 1.85, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('circle', {
+    fill: '#0f172a', cx: 139.17, cy: 11.2, r: 0.9, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('circle', {
+    fill: '#94a3b8', cx: 138.82, cy: 10.85, r: 0.3, 'pointer-events': 'none'
+  }));
+  // Mikrofon-Schlitz unten mittig.
   g.appendChild(svgEl('rect', {
-    fill: '#999999', stroke: '#000000', 'stroke-width': 0.121733,
-    width: 8.1635857, height: 0.64028132, x: 134.78569, y: 94.763552,
-    rx: 0.44920439, ry: 0.44920439
+    fill: '#64748b', stroke: '#1e293b', 'stroke-width': 0.25,
+    width: 8.2, height: 0.75, x: 135.07, y: 94.7,
+    rx: 0.4, ry: 0.4, 'pointer-events': 'none'
   }));
 }
 
 function zeichneHomescreen(g, { onTimerIconKlick, onReplayIconKlick, replayVerfuegbar, checkVerfuegbar, onCheckIconKlick } = {}) {
-  // Bildschirm (weiß). Höhe endet VOR dem unteren Rand der Umrandung - der
-  // dunkle Rand (#333333, siehe zeichneGehaeuse()) bleibt dort sichtbar,
-  // damit der Mikrofon-Schlitz auf dunklem statt weißem Grund liegt
-  // (User-Klarstellung 2026-08-04, aus einem bearbeiteten Export abgemessen).
+  // Bildschirm (ruhiges Papierweiß, endet vor dem unteren Gehäuserand für den Mikrofon-Schlitz).
   const SCREEN_HOEHE = 85.007149;
   g.appendChild(svgEl('rect', {
-    fill: '#ffffff', width: SCREEN_BREITE, height: SCREEN_HOEHE,
-    x: SCREEN_X, y: SCREEN_Y, rx: 4.3264818, ry: 4.835474
+    fill: '#f8fafc', stroke: '#cbd5e1', 'stroke-width': 0.4,
+    width: SCREEN_BREITE, height: SCREEN_HOEHE,
+    x: SCREEN_X, y: SCREEN_Y, rx: 4.3, ry: 4.8
   }));
 
-  // Icon-Reihe zentriert im Bildschirm (User-Vorgabe 2026-08-04: "die zwei
-  // Apps im Handy alignen"), Icon-Größe verkleinert und die Reihe enger
-  // zusammengerückt (User-Vorgabe 2026-08-04: "die icons sind kleiner
-  // geworden [und] mehr in die Mitte versetzt" - Werte aus einem vom User
-  // in Inkscape bearbeiteten Export dieser Ansicht abgemessen). Beide Icons
-  // werden um denselben Faktor ICON_SKALIERUNG verkleinert (Seitenverhältnis
-  // bleibt dadurch erhalten) statt nur `width`/`height` des Rects zu ändern
-  // - sonst würde nur der Rahmen schrumpfen, das Glyph darin (das weiterhin
-  // die absoluten Vorlage-Koordinaten nutzt) aber gleich groß bleiben und
-  // über den Rand hinausragen.
-  // Kein Replay-Icon, wenn für die aktuelle Anlage kein Fahrplan existiert
-  // (User-Vorgabe 2026-08-05: "Wenn fahrplan nicht existiert, dann gibt es
-  // auch keinen replay app icon auf dem Handy und nichts kann gestartet
-  // werden.") - das Timer-Icon steht dann ALLEIN zentriert da, statt links
-  // mit einer Lücke rechts zu kleben.
-  const ICON_SKALIERUNG = 0.887;
-  const ICON_BREITE = 19.341904 * ICON_SKALIERUNG;
-  const ICON_HOEHE = 16.033417 * ICON_SKALIERUNG;
-  const ICON_ABSTAND = 2.16;
-  const ICON_Y = 17;
-  const iconReiheBreite = replayVerfuegbar ? 2 * ICON_BREITE + ICON_ABSTAND : ICON_BREITE;
+  // Dezente Statusleiste oben rechts (Akku-Symbol) für realistischen Handy-Eindruck.
+  g.appendChild(svgEl('rect', {
+    x: SCREEN_X + SCREEN_BREITE - 7.4, y: 10.3, width: 4.4, height: 2.0, rx: 0.4,
+    fill: 'none', stroke: '#94a3b8', 'stroke-width': 0.35, 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('rect', {
+    x: SCREEN_X + SCREEN_BREITE - 6.8, y: 10.8, width: 2.8, height: 1.0, rx: 0.15,
+    fill: '#94a3b8', 'pointer-events': 'none'
+  }));
+  g.appendChild(svgEl('rect', {
+    x: SCREEN_X + SCREEN_BREITE - 2.9, y: 10.85, width: 0.5, height: 0.9, rx: 0.15,
+    fill: '#94a3b8', 'pointer-events': 'none'
+  }));
+
+  // Einheitliches quadratisches Icon-Raster (2 oben, 1 zentriert darunter), ausgewogen
+  // im Bildschirm platziert.
+  const ICON_GROESSE = 16.4;
+  const ICON_ABSTAND = 4.6;
+  const ICON_RX = 3.4;
+  const ICON_Y = 24.5;
+  const iconReiheBreite = replayVerfuegbar ? 2 * ICON_GROESSE + ICON_ABSTAND : ICON_GROESSE;
   const icon1X = SCREEN_X + (SCREEN_BREITE - iconReiheBreite) / 2;
-  const icon2X = icon1X + ICON_BREITE + ICON_ABSTAND;
+  const icon2X = icon1X + ICON_GROESSE + ICON_ABSTAND;
 
   function fuegeIconLabelHinzu(mitteX, iconY, labelText) {
     const label = svgEl('text', {
-      x: mitteX, y: iconY + ICON_HOEHE + 4.4,
-      'text-anchor': 'middle', 'font-size': '4.4px', 'font-weight': '700',
-      fill: '#1e293b', 'pointer-events': 'none'
+      x: mitteX, y: iconY + ICON_GROESSE + 4.5,
+      'text-anchor': 'middle', 'font-size': '4.1px', 'font-weight': '600',
+      fill: '#334155', 'pointer-events': 'none'
     });
     label.textContent = labelText;
     g.appendChild(label);
   }
 
-  // Icon 1: Timer-App (blaues Feld, schwarzer Ring-Pfeil - nimmt optisch
-  // den Countdown-Ring der späteren Timer-App-Ansicht vorweg). Rect + Glyph
-  // bleiben in ihren ORIGINALEN Vorlage-Koordinaten (x=118.47224/
-  // y=17.258389, Breite/Höhe 19.341904/16.033417) - die Gruppe skaliert
-  // beides gemeinsam um ICON_SKALIERUNG (Pivot: die Rect-Ecke selbst) und
-  // verschiebt das Ergebnis an die neue Zielposition (icon1X, ICON_Y).
-  // Klickbar, sobald `onTimerIconKlick` mitgegeben wird (siehe render()
-  // unten) - kein `pointer-events:all` nötig, das Rect hat bereits eine
-  // solide Füllung (`#0082fe`), anders als Icon 2 unten.
+  // Icon 1: Timer-App (gedämpftes Schaltkasten-Blau per CSS .handy-kachel-timer,
+  // fill="#0082fe" bleibt als DOM-Attribut für Test-Kompatibilität erhalten).
   const icon1Gruppe = svgEl('g', {
     'data-handy-icon': 'timer',
-    transform: `translate(${icon1X},${ICON_Y}) scale(${ICON_SKALIERUNG}) translate(${-118.47224},${-17.258389})`,
+    class: 'handy-app-icon',
+    transform: `translate(${icon1X},${ICON_Y})`,
     style: onTimerIconKlick ? 'cursor:pointer' : ''
   });
   if (onTimerIconKlick) icon1Gruppe.addEventListener('click', onTimerIconKlick);
   g.appendChild(icon1Gruppe);
   icon1Gruppe.appendChild(svgEl('rect', {
-    fill: '#0082fe', width: 19.341904, height: 16.033417,
-    x: 118.47224, y: 17.258389, rx: 3.5629842, ry: 4.3264704
+    class: 'handy-kachel-timer',
+    fill: '#0082fe', stroke: '#264796', 'stroke-width': 0.5,
+    width: ICON_GROESSE, height: ICON_GROESSE, x: 0, y: 0, rx: ICON_RX, ry: ICON_RX
+  }));
+  // Weißer Timer-Ring (3/4-Kreis) mit kleinem Zeiger.
+  icon1Gruppe.appendChild(svgEl('path', {
+    fill: 'none', stroke: '#f8fafc', 'stroke-width': 1.6, 'stroke-linecap': 'round',
+    d: 'M 8.2,3.8 A 4.4,4.4 0 1 1 4.2,6.4'
   }));
   icon1Gruppe.appendChild(svgEl('path', {
-    fill: 'none', stroke: '#000000', 'stroke-width': 2.156,
-    d: 'm 128.11286,21.111819 a 3.9447436,3.944757 0 0 1 3.81513,3.05879 3.9447436,3.944757 0 0 1 -2.09162,4.420022 3.9447436,3.944757 0 0 1 -4.78435,-1.010638 3.9447436,3.944757 0 0 1 -0.12535,-4.888332'
+    fill: 'none', stroke: '#f8fafc', 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    d: 'M 8.2,6.0 V 8.4 L 10.1,9.5'
   }));
-  fuegeIconLabelHinzu(icon1X + ICON_BREITE / 2, ICON_Y, 'Timer');
+  fuegeIconLabelHinzu(icon1X + ICON_GROESSE / 2, ICON_Y, 'Timer');
 
-  // Icon 3: Check-App (sim-0bn, Entwurf v1 von Claude, keine Vorlage):
-  // grünes Feld mit weißem Häkchen, in einer zweiten Reihe mittig - drei
-  // Icons passen nicht nebeneinander in den Bildschirm. Gleiche Größe und
-  // Eckenradien wie die Vorlage-Icons. Nur gezeichnet, wenn
-  // `checkVerfuegbar`. Im DOM VOR dem Replay-Icon, damit das Replay-Icon
-  // das letzte klickbare Element des Homescreens bleibt.
+  // Icon 3: Check-App (gedämpftes Schaltkasten-Grün per CSS .handy-kachel-check,
+  // fill="#1e9e3e" bleibt als DOM-Attribut für test_protokoll_check.js erhalten).
+  // Im DOM VOR dem Replay-Icon, damit Replay das letzte klickbare Element bleibt.
   if (checkVerfuegbar) {
-    const icon3X = SCREEN_X + (SCREEN_BREITE - ICON_BREITE) / 2;
-    const icon3Y = ICON_Y + ICON_HOEHE + 8.5;
+    const icon3X = SCREEN_X + (SCREEN_BREITE - ICON_GROESSE) / 2;
+    const icon3Y = ICON_Y + ICON_GROESSE + 10.5;
     const icon3Gruppe = svgEl('g', {
       'data-handy-icon': 'check',
-      transform: `translate(${icon3X},${icon3Y}) scale(${ICON_SKALIERUNG})`,
+      class: 'handy-app-icon',
+      transform: `translate(${icon3X},${icon3Y})`,
       style: onCheckIconKlick ? 'cursor:pointer' : ''
     });
     if (onCheckIconKlick) icon3Gruppe.addEventListener('click', onCheckIconKlick);
     g.appendChild(icon3Gruppe);
     icon3Gruppe.appendChild(svgEl('rect', {
-      fill: '#1e9e3e', width: 19.341904, height: 16.033417, x: 0, y: 0, rx: 3.5629842, ry: 4.3264704
+      class: 'handy-kachel-check',
+      fill: '#1e9e3e', stroke: '#236e33', 'stroke-width': 0.5,
+      width: ICON_GROESSE, height: ICON_GROESSE, x: 0, y: 0, rx: ICON_RX, ry: ICON_RX
     }));
     icon3Gruppe.appendChild(svgEl('path', {
-      fill: 'none', stroke: '#ffffff', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-      d: 'M 5.2,8.4 8.4,11.6 14.4,4.6'
+      fill: 'none', stroke: '#f8fafc', 'stroke-width': 1.85, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      d: 'M 4.4,8.6 7.2,11.4 12.2,5.4'
     }));
-    fuegeIconLabelHinzu(icon3X + ICON_BREITE / 2, icon3Y, 'Check');
+    fuegeIconLabelHinzu(icon3X + ICON_GROESSE / 2, icon3Y, 'Check');
   }
 
-  // Icon 2: Replay-App (weißes Feld mit schwarzer Umrandung, Pfad aus vier
-  // Knoten - Sinnbild für den Fahrplan als Route durch mehrere Messpunkte).
-  // Analog skaliert/verschoben (Pivot: x=140.75536/y=16.049719). Klickbar,
-  // sobald `onReplayIconKlick` mitgegeben wird (siehe render() unten). NUR
-  // gezeichnet, wenn `replayVerfuegbar` (siehe oben).
+  // Icon 2: Replay-App (gedämpftes Slate-Anthrazit, weißes Ablauf-/Play-Symbol
+  // im selben Strichstil wie Timer und Check).
   if (replayVerfuegbar) {
     const icon2Gruppe = svgEl('g', {
       'data-handy-icon': 'replay',
-      transform: `translate(${icon2X},${ICON_Y}) scale(${ICON_SKALIERUNG}) translate(${-140.75536},${-16.049719})`,
+      class: 'handy-app-icon',
+      transform: `translate(${icon2X},${ICON_Y})`,
       style: onReplayIconKlick ? 'cursor:pointer' : ''
     });
     if (onReplayIconKlick) icon2Gruppe.addEventListener('click', onReplayIconKlick);
     g.appendChild(icon2Gruppe);
-    // `pointer-events: all` nötig, da dieses Rect `fill: none` hat (nur die
-    // Umrandung ist sichtbar) - ohne das würde ein Klick in die transparente
-    // Mitte des Icons "durchfallen" und stattdessen den darunterliegenden
-    // (weißen) Bildschirm-Hintergrund treffen, nicht dieses Icon (selbst beim
-    // Testen dieses Schritts gefunden, siehe ARCHITEKTUR.md "handy.js").
     icon2Gruppe.appendChild(svgEl('rect', {
-      fill: 'none', stroke: '#000000', 'stroke-width': 0.356001,
+      class: 'handy-kachel-replay',
+      fill: '#475569', stroke: '#334155', 'stroke-width': 0.5,
       'pointer-events': 'all',
-      width: 19.341904, height: 16.033417, x: 140.75536, y: 16.049719,
-      rx: 3.5629842, ry: 4.3264704
+      width: ICON_GROESSE, height: ICON_GROESSE, x: 0, y: 0, rx: ICON_RX, ry: ICON_RX
     }));
-    const replayGlyph = svgEl('g', {
-      transform: 'matrix(0.40532927,0,0,0.46461668,134.41133,-51.949226)'
-    });
-    icon2Gruppe.appendChild(replayGlyph);
-    const knotenPfade = [
-      'm 22.824346,151.62702 a 4.0719795,4.0719795 0 0 1 5.694765,-0.56722 4.0719795,4.0719795 0 0 1 0.637578,5.68732 4.0719795,4.0719795 0 0 1 -5.679002,0.70783 4.0719795,4.0719795 0 0 1 -0.777984,-5.66982 l 3.259165,2.44108 z',
-      'm 39.237231,151.7671 a 4.0719795,4.0719795 0 0 1 5.694765,-0.56723 4.0719795,4.0719795 0 0 1 0.637579,5.68732 4.0719795,4.0719795 0 0 1 -5.679002,0.70784 4.0719795,4.0719795 0 0 1 -0.777984,-5.66982 l 3.259165,2.44108 z',
-      'm 53.197261,162.95017 a 4.0719795,4.0719795 0 0 1 5.694765,-0.56722 4.0719795,4.0719795 0 0 1 0.637578,5.68732 4.0719795,4.0719795 0 0 1 -5.679001,0.70783 4.0719795,4.0719795 0 0 1 -0.777985,-5.66982 l 3.259165,2.44108 z',
-      'm 40.245696,172.47994 a 4.0719795,4.0719795 0 0 1 5.694765,-0.56722 4.0719795,4.0719795 0 0 1 0.637579,5.68732 4.0719795,4.0719795 0 0 1 -5.679002,0.70783 4.0719795,4.0719795 0 0 1 -0.777985,-5.66982 l 3.259166,2.44108 z',
-      'm 23.738301,172.06942 a 4.0719795,4.0719795 0 0 1 5.694765,-0.56722 4.0719795,4.0719795 0 0 1 0.637579,5.68731 4.0719795,4.0719795 0 0 1 -5.679002,0.70784 4.0719795,4.0719795 0 0 1 -0.777984,-5.66982 l 3.259165,2.44108 z'
-    ];
-    for (const d of knotenPfade) {
-      replayGlyph.appendChild(svgEl('path', { fill: '#000a00', stroke: '#000000', 'stroke-width': 0.820349, d }));
-    }
-    const kantenPfade = [
-      'M 23.159384,154.22622 H 37.14079',
-      'M 42.844714,174.69719 H 32.457674',
-      'm 42.873616,152.66167 10.043913,9.72622',
-      'm 54.271566,166.65435 -6.174883,5.16627'
-    ];
-    for (const d of kantenPfade) {
-      replayGlyph.appendChild(svgEl('path', {
-        fill: '#000a00', stroke: '#000000', 'stroke-width': 1.05078,
-        'marker-end': 'url(#handy-pfeil)', d
-      }));
-    }
-    fuegeIconLabelHinzu(icon2X + ICON_BREITE / 2, ICON_Y, 'Replay');
+    // Schlichtes weißes Ablauf-/Play-Symbol: geführter Pfad mit zwei Stationen + Play-Dreieck.
+    icon2Gruppe.appendChild(svgEl('path', {
+      fill: '#f8fafc', stroke: '#f8fafc', 'stroke-width': 0.8, 'stroke-linejoin': 'round',
+      d: 'M 6.4,5.0 L 11.6,8.2 L 6.4,11.4 Z'
+    }));
+    icon2Gruppe.appendChild(svgEl('circle', {
+      cx: 4.1, cy: 5.0, r: 0.9, fill: '#cbd5e1'
+    }));
+    icon2Gruppe.appendChild(svgEl('circle', {
+      cx: 4.1, cy: 8.2, r: 0.9, fill: '#cbd5e1'
+    }));
+    icon2Gruppe.appendChild(svgEl('circle', {
+      cx: 4.1, cy: 11.4, r: 0.9, fill: '#cbd5e1'
+    }));
+    fuegeIconLabelHinzu(icon2X + ICON_GROESSE / 2, ICON_Y, 'Replay');
   }
 }
 
@@ -545,7 +526,7 @@ function zeichneTimerBereit(g, {
 
   // Bildschirm (schwarz, App aktiv).
   gruppe.appendChild(svgEl('rect', {
-    fill: '#000000', width: SCREEN_BREITE, height: APP_SCREEN_HOEHE,
+    fill: '#1e242c', width: SCREEN_BREITE, height: APP_SCREEN_HOEHE,
     x: 115.65977, y: 199.87042, rx: 4.3264818, ry: 4.835474
   }));
 
@@ -639,7 +620,7 @@ function zeichneCheckBereit(g, { onSchliessenKlick, onCheckPruefenKlick, checkEr
   g.appendChild(gruppe);
 
   gruppe.appendChild(svgEl('rect', {
-    fill: '#000000', width: SCREEN_BREITE, height: APP_SCREEN_HOEHE,
+    fill: '#1e242c', width: SCREEN_BREITE, height: APP_SCREEN_HOEHE,
     x: 115.65977, y: 199.87042, rx: 4.3264818, ry: 4.835474
   }));
 
@@ -666,6 +647,7 @@ function zeichneCheckBereit(g, { onSchliessenKlick, onCheckPruefenKlick, checkEr
   if (onCheckPruefenKlick) knopf.addEventListener('click', onCheckPruefenKlick);
   gruppe.appendChild(knopf);
   knopf.appendChild(svgEl('rect', {
+    class: 'handy-kachel-check',
     fill: '#1e9e3e', width: 22.650387, height: 17.814907,
     x: 116.81491, y: 263.40616, rx: 4.1182542, ry: 4.659276
   }));

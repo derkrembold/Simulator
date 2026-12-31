@@ -302,35 +302,51 @@
       height: auto;
       filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.16));
     }
-    /* Schlichte Tasten-Haptik am Messgerät (sim-nwe.4): feste Geometrie ohne
-       Verschiebung bei :active, damit auch Klicks am äußersten Rand sicher treffen.
-       @media (hover: hover) steht vor :active, damit :active beim Drücken gewinnt. */
+    /* Schlichte Tasten-Haptik am Messgerät (sim-nwe.4, CAD-Palette sim-ezm):
+       feste Geometrie ohne Verschiebung bei :active, damit auch Klicks am
+       äußersten Rand sicher treffen. .mg-drehknopf-basis überschreibt optisch
+       das für Tests/Replay erhaltene fill="#1a1a1a"-Attribut auf Anthrazit. */
+    .mg-drehknopf-basis {
+      fill: #2b323c;
+    }
+    .handy-kachel-timer {
+      fill: #3b66c4;
+    }
+    .handy-kachel-check {
+      fill: #3a9b4e;
+    }
+    .handy-kachel-replay {
+      fill: #475569;
+    }
     @media (hover: hover) {
       .mg-taste:hover .mg-taste-flaeche {
-        fill: #27272a;
-        stroke: #71717a;
+        fill: #38414e;
+        stroke: #64748b;
       }
       .mg-test:hover .mg-test-innen {
         fill: #f8fafc;
       }
       .mg-drehknopf:hover .mg-drehknopf-basis {
-        stroke: #a1a1aa;
+        stroke: #94a3b8;
       }
+      .handy-app-icon:hover .handy-kachel-timer { fill: #3259b0; }
+      .handy-app-icon:hover .handy-kachel-check { fill: #318743; }
+      .handy-app-icon:hover .handy-kachel-replay { fill: #334155; }
     }
     .mg-taste:active .mg-taste-flaeche {
-      fill: #09090b;
-      stroke: #e2e8f0;
+      fill: #1e242c;
+      stroke: #cbd5e1;
       stroke-width: 1.5;
     }
     .mg-test:active .mg-test-innen {
-      fill: #d4d4d8;
-      stroke: #52525b;
+      fill: #d8dee6;
+      stroke: #475569;
     }
     .mg-drehknopf:active .mg-drehknopf-basis {
       stroke: #ffffff;
     }
     .mg-drehknopf:active .mg-drehknopf-griff {
-      fill: #71717a;
+      fill: #64748b;
     }
     /* Werkzeugzeile: Handy, Schraubendreher und weitere kleine Objekte
        nebeneinander. */
@@ -363,17 +379,17 @@
       -webkit-user-select: none;
       -moz-user-select: none;
     }
-    /* Aktiver Schraubendreher-Modus (sim-as0): schlichter Rahmen um den
-       Schaltkasten (Touch & Desktop) plus Schraubendreher-Cursor auf Desktop. */
+    /* Aktiver Schraubendreher-Modus (sim-as0, VDE-Farbe sim-ezm): schlichter
+       Rahmen um den Schaltkasten (Touch & Desktop) plus Schraubendreher-Cursor. */
     #schaltkasten.schraubendreher-aktiv {
-      outline: 2.5px solid #e15517;
+      outline: 2.5px solid #c84b28;
       outline-offset: 2px;
       border-radius: 6px;
     }
     @media (hover: hover) {
       #schaltkasten.schraubendreher-aktiv,
       #schaltkasten.schraubendreher-aktiv svg circle[data-bauteil] {
-        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2 2 L10 10' stroke='%23555555' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9.5 9.5 L19 19' stroke='%23e15517' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M10 10 L11.8 11.8' stroke='%23f7b500' stroke-width='5.4' stroke-linecap='round'/%3E%3C/svg%3E") 2 2, crosshair !important;
+        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2 2 L10 10' stroke='%23475569' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M9.5 9.5 L19 19' stroke='%23c84b28' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M10 10 L11.8 11.8' stroke='%23eab308' stroke-width='5.4' stroke-linecap='round'/%3E%3C/svg%3E") 2 2, crosshair !important;
       }
     }
     /* Größere Klick- und Touch-Flächen direkt am Original-Element (sim-mi0):

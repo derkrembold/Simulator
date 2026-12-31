@@ -29,7 +29,7 @@ const GRIFF_PFAD = 'm 96.20033,110.96119 c -0.986946,0 -1.781287,0.79485 -1.7812
 // bereits aufgenommenes Werkzeug nicht versehentlich wieder ablegen (sim-as0).
 const SILHOUETTE_SVG_URI = 'data:image/svg+xml,' + encodeURIComponent(
   `<svg xmlns="${SVG_NS}" viewBox="0 0 ${BREITE} ${HOEHE}">`
-  + `<g transform="translate(-93.890768,-37.049365)" fill="rgba(225,85,23,0.08)" stroke="#888888" stroke-width="1" stroke-dasharray="3.5 2.5">`
+  + `<g transform="translate(-93.890768,-37.049365)" fill="rgba(200,75,40,0.08)" stroke="#64748b" stroke-width="1" stroke-dasharray="3.5 2.5">`
   + `<path d="${GRIFF_PFAD}"/>`
   + '<rect width="7.1259632" height="43.773781" x="100.33904" y="67.703255" rx="1.5269923" ry="1.5269923"/>'
   + '<rect width="5.8534703" height="30.539846" x="101.036" y="37.197151"/>'
@@ -79,6 +79,26 @@ export const SchraubendreherView = {
     svg.appendChild(titel);
     container.appendChild(svg);
 
+    const defs = svgEl('defs');
+    const griffVerlauf = svgEl('linearGradient', { id: 'sd-griff', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+    griffVerlauf.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#b84222' }));
+    griffVerlauf.appendChild(svgEl('stop', { offset: '35%', 'stop-color': '#d65a37' }));
+    griffVerlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#9f3418' }));
+    defs.appendChild(griffVerlauf);
+
+    const gelbVerlauf = svgEl('linearGradient', { id: 'sd-gelb', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+    gelbVerlauf.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#d49d0e' }));
+    gelbVerlauf.appendChild(svgEl('stop', { offset: '38%', 'stop-color': '#f0c43e' }));
+    gelbVerlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#b9830a' }));
+    defs.appendChild(gelbVerlauf);
+
+    const klingeVerlauf = svgEl('linearGradient', { id: 'sd-klinge', x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+    klingeVerlauf.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#94a3b8' }));
+    klingeVerlauf.appendChild(svgEl('stop', { offset: '40%', 'stop-color': '#e2e8f0' }));
+    klingeVerlauf.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#64748b' }));
+    defs.appendChild(klingeVerlauf);
+    svg.appendChild(defs);
+
     // Gruppe mit derselben Verschiebung wie in der Vorlage - die
     // Pfad-/Rechteck-Koordinaten unten bleiben dadurch unverändert
     // übernehmbar, ohne sie einzeln in den 0..BREITE/0..HOEHE-Bereich
@@ -90,39 +110,40 @@ export const SchraubendreherView = {
     if (onKlick) g.addEventListener('click', onKlick);
     svg.appendChild(g);
 
-    // Griff (orange).
+    // Klinge (blanker Stahl, oben mit angefaster Schlitz-Spitze).
+    g.appendChild(svgEl('rect', {
+      fill: 'url(#sd-klinge)', stroke: '#334155', 'stroke-width': 0.65,
+      width: 5.4, height: 30.2, x: 101.26, y: 37.6, rx: 0.4
+    }));
+    // Angefaste Schlitz-Spitze: trapezförmige Abflachung + feine Lichtkante oben.
+    g.appendChild(svgEl('polygon', {
+      points: '101.55,37.6 106.37,37.6 105.7,44.2 102.22,44.2',
+      fill: '#64748b', stroke: '#334155', 'stroke-width': 0.55, 'stroke-linejoin': 'round'
+    }));
+    g.appendChild(svgEl('line', {
+      x1: 101.9, y1: 38.4, x2: 106.0, y2: 38.4,
+      stroke: '#e2e8f0', 'stroke-width': 0.6
+    }));
+
+    // Isolierter VDE-Schaft.
+    g.appendChild(svgEl('rect', {
+      fill: 'url(#sd-griff)', stroke: '#334155', 'stroke-width': 0.7,
+      width: 7.1259632, height: 43.773781, x: 100.33904, y: 67.703255, rx: 1.4, ry: 1.4
+    }));
+    // Griffkörper (mattes VDE-Rot-Orange mit feiner CAD-Kontur).
     g.appendChild(svgEl('path', {
-      fill: '#e15517', stroke: '#e15517', 'stroke-width': 1.05648,
+      fill: 'url(#sd-griff)', stroke: '#334155', 'stroke-width': 0.75, 'stroke-linejoin': 'round',
       d: GRIFF_PFAD
     }));
-    // Schaft (orange).
+    // Griffring oben (VDE-Gelb).
     g.appendChild(svgEl('rect', {
-      fill: '#e15517', stroke: '#e15517', 'stroke-width': 1.05648,
-      width: 7.1259632, height: 43.773781, x: 100.33904, y: 67.703255, rx: 1.5269923, ry: 1.5269923
+      fill: 'url(#sd-gelb)', stroke: '#475569', 'stroke-width': 0.65,
+      width: 18.0, height: 7.4, x: 94.58, y: 110.8, rx: 1.3, ry: 1.3
     }));
-    // Klinge (grau).
+    // Griff-Einlage unten (VDE-Gelb).
     g.appendChild(svgEl('rect', {
-      fill: '#999999', width: 5.8534703, height: 30.539846, x: 101.036, y: 37.197151
-    }));
-    // Spitze (drei dunkle Striche).
-    g.appendChild(svgEl('rect', {
-      fill: '#333333', width: 0.76349604, height: 5.5989723, x: 103.59566, y: 37.049366
-    }));
-    g.appendChild(svgEl('rect', {
-      fill: '#333333', width: 0.76349604, height: 5.5989723, x: 106.23966, y: 37.06477
-    }));
-    g.appendChild(svgEl('rect', {
-      fill: '#333333', width: 0.76349604, height: 5.5989723, x: 101.00723, y: 37.166172
-    }));
-    // Griffring, oberer Teil (gelb).
-    g.appendChild(svgEl('rect', {
-      fill: '#f7b500', stroke: '#f7b500', 'stroke-width': 1.05648,
-      width: 18.323906, height: 7.6349602, x: 94.419014, y: 110.70694, rx: 1.2724936, ry: 1.2724936
-    }));
-    // Griffring, unterer Teil (gelb).
-    g.appendChild(svgEl('rect', {
-      fill: '#f7b500', stroke: '#f7b500', 'stroke-width': 1.05648,
-      width: 7.8894587, height: 26.213366, x: 99.633675, y: 153.54999, rx: 2.0359898, ry: 2.0359898
+      fill: 'url(#sd-gelb)', stroke: '#475569', 'stroke-width': 0.6,
+      width: 7.6, height: 26.0, x: 99.78, y: 153.6, rx: 2.0, ry: 2.0
     }));
 
     return { svg };

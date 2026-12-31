@@ -243,7 +243,7 @@ async function main() {
   await fall('Falscher Messwert: genau diese Zelle rot', new Function(`${zelle(3, 12)}.value = '0,99';`), async (e, page) => {
     erwarteGleich(e.rot, 1, 'rote Felder');
     erwarteGleich(await page.evaluate(new Function(`return ${zelle(3, 12)}.classList.contains('pf-fehler');`)), true, 'Zi-Zelle rot');
-    if (!e.texte.includes('1 Feld rot')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
+    if (!e.texte.includes('1 Fehler')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
   });
 
   await fall('Punkt statt Komma: nicht rot', new Function(`${zelle(3, 12)}.value = ${zelle(3, 12)}.value.replace(',', '.');`), async (e) => {
@@ -323,7 +323,11 @@ async function main() {
   await fall('Rechtsdrehfeld n.i.O. statt i.O. (Fahrplan sagt i.O.): beide Kästchen rot (sim-wme)', () => {
     const z = [...document.querySelectorAll('#protokoll .pf-tabelle tr')].find((x) => x.cells[0]?.textContent === 'Rechtsdrehfeld (Drehstromsteckdosen)');
     z.querySelectorAll('.pf-cb').forEach((cb) => cb.click());
-  }, async (e) => erwarteGleich(e.rot, 2, 'rote Felder'));
+  }, async (e) => {
+    erwarteGleich(e.rot, 2, 'rote Felder');
+    // sim-1k4: beide Kästchen rot, aber ein Fehler.
+    if (!e.texte.includes('1 Fehler')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
+  });
 
   await pruefe('Fahrplan sagt Rechtsdrehfeld n.i.O.: i.O. angekreuzt ist rot, n.i.O. nicht (sim-wme)', async () => {
     const page = await neueSeite();
@@ -341,7 +345,7 @@ async function main() {
       ergebnis.push(pruefeProtokoll(document.getElementById('protokoll'), { fahrplan }).anzahl);
       return ergebnis.join();
     });
-    erwarteGleich(rot, '2,0', 'rote Felder mit i.O. bzw. n.i.O.');
+    erwarteGleich(rot, '1,0', 'Fehler mit i.O. bzw. n.i.O.');
     await page.close();
   });
 
@@ -363,7 +367,7 @@ async function main() {
       ergebnis.push(pruefeProtokoll(document.getElementById('protokoll'), { fahrplan, besichtigung: { 'Auswahl der Betriebsmittel': 'n.i.O.' } }).anzahl);
       return ergebnis.join();
     });
-    erwarteGleich(rot, '0,2,0', 'ohne Soll, Soll n.i.O. mit i.O.-Kreuz, Soll n.i.O. mit n.i.O.-Kreuz');
+    erwarteGleich(rot, '0,1,0', 'Fehler ohne Soll, Soll n.i.O. mit i.O.-Kreuz, Soll n.i.O. mit n.i.O.-Kreuz');
     await page.close();
   });
 
@@ -386,7 +390,7 @@ async function main() {
       z.querySelectorAll('.pf-cb').forEach((cb) => cb.click());
       return [vorher, mitIo, pruefeProtokoll(wurzel, { fahrplan }).anzahl].join();
     });
-    erwarteGleich(rot, '0,2,0', 'rote Felder: Fahrplan i.O., Fahrplan n.i.O. mit i.O., mit n.i.O.');
+    erwarteGleich(rot, '0,1,0', 'Fehler: Fahrplan i.O., Fahrplan n.i.O. mit i.O., mit n.i.O.');
     await page.close();
   });
 
@@ -607,7 +611,17 @@ async function main() {
   await fall('Seite 2 ohne Punkte: beliebiger Text nicht rot (sim-s4j)', seite2('Folgende Mängel wurden festgestellt', 'Kennzeichnung fehlt'),
     async (e) => erwarteGleich(e.rot, 0, 'rote Felder'));
   await fall('Seite 2 mit Punkten (testcase_10): Mängel leer rot', seite2('Folgende Mängel wurden festgestellt', ''),
-    async (e) => erwarteGleich(e.rot, 11, 'rote Linien (alle 11 der leeren Mängel-Tabelle)'), 'testcase_10');
+    async (e) => {
+      erwarteGleich(e.rot, 11, 'rote Linien (alle 11 der leeren Mängel-Tabelle)');
+      // sim-1k4: je fehlender Punkt ein Fehler, testcase_10 erwartet vier Mängel.
+      if (!e.texte.includes('4 Fehler')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
+    }, 'testcase_10');
+  await fall('Seite 2 mit Punkten (testcase_10): Mängel und Beurteilung leer: 4 + 2 Fehler (sim-1k4)',
+    seite2(['Folgende Mängel wurden festgestellt', 'Beurteilung zu den gemessenen Stromkreisen'], ''),
+    async (e) => {
+      erwarteGleich(e.rot, 22, 'rote Linien (beide Tabellen)');
+      if (!e.texte.includes('6 Fehler')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
+    }, 'testcase_10');
 
   // sim-03t: Schlüsselwörter. Vergleich als Einheit.
   await pruefe('Schlüsselwörter (sim-03t): Wortanfang, mehrere Wörter, Umlaute, kurze Wörter nur ganz', async () => {
@@ -649,6 +663,13 @@ async function main() {
     async (e, page) => {
       erwarteGleich(JSON.stringify(await rotInSeite2(page)), JSON.stringify({ 'Folgende Mängel wurden festgestellt': 0, 'Beurteilung zu den gemessenen Stromkreisen': 0 }), 'rote Linien');
       erwarteGleich(e.rot, 0, 'rote Felder im ganzen Protokoll');
+    },
+    'testcase_10');
+  await fall('Mängel (sim-1k4): zwei von vier Punkten genannt: ganze Tabelle rot, zwei Fehler',
+    schreibeSeite2(['SK2: Linksdrehfeld an der CEE-Dose', 'Hutschiene H1 ohne Verbindung zum PE'], ['Phasenfolge SK2 falsch', 'Kurzschlussstrom SK1/SK2 zu knapp']),
+    async (e, page) => {
+      erwarteGleich(JSON.stringify(await rotInSeite2(page)), JSON.stringify({ 'Folgende Mängel wurden festgestellt': 11, 'Beurteilung zu den gemessenen Stromkreisen': 0 }), 'rote Linien');
+      if (!e.texte.includes('2 Fehler')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
     },
     'testcase_10');
 

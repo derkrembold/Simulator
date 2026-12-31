@@ -239,20 +239,21 @@ function pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll = {}, 
       : regel.art === 'nio' ? nio && !io
         : regel.art === 'keinKreuz' ? !io && !nio
           : io;
-    if (!richtig) zellen.forEach(markiere);
+    if (!richtig) markiere(zellen);
     return;
   }
 
   // Seite 2: Linien-Tabelle. Hat die Anlage erwartete Punkte (sim-03t), muss
   // jeder davon im Text stehen; fehlt einer, wird die ganze Tabelle rot, ohne
-  // zu verraten, welcher. Ohne Punkte darf die Tabelle leer bleiben
-  // (Entscheidung Mensch an sim-s4j), Text ist dann auch richtig.
+  // zu verraten, welcher. Jeder fehlende Punkt zählt als ein Fehler
+  // (sim-1k4). Ohne Punkte darf die Tabelle leer bleiben (Entscheidung
+  // Mensch an sim-s4j), Text ist dann auch richtig.
   if (regel.art === 'text') {
     const felder = [...abschnitt.querySelectorAll('input.pf-feld')];
     const text = felder.map((f) => f.value).join('\n');
     const erwartet = punkte[regel.punkte] ?? [];
-    const richtig = erwartet.length === 0 || (text.trim() !== '' && allePunkteGenannt(text, erwartet));
-    if (!richtig) felder.forEach(markiere);
+    const fehlend = erwartet.filter((p) => !allePunkteGenannt(text, [p])).length;
+    if (fehlend > 0) markiere(felder, fehlend);
     return;
   }
 
@@ -290,18 +291,18 @@ function pruefeRegel(wurzel, regel, heute, drehstrom, markiere, kreuzSoll = {}, 
   const felder = [...zeile.querySelectorAll('input.pf-feld, textarea')];
   const ausAnlage = regel.art === 'ausAnlage' ? anlage[regel.feld] : null;
   if (regel.art === 'pflicht' || (regel.art === 'ausAnlage' && !ausAnlage)) {
-    felder.filter((f) => f.value.trim() === '').forEach(markiere);
+    felder.filter((f) => f.value.trim() === '').forEach((f) => markiere(f));
   } else if (regel.art === 'ausAnlage') {
     // Anlagenbezeichnung bzw. Raum vom Schild (sim-3jr), Zusatztext erlaubt.
-    felder.filter((f) => !enthaeltBezeichnung(f.value, ausAnlage)).forEach(markiere);
+    felder.filter((f) => !enthaeltBezeichnung(f.value, ausAnlage)).forEach((f) => markiere(f));
   } else if (regel.art === 'datum') {
-    felder.filter((f) => !istHeute(f.value, heute)).forEach(markiere);
+    felder.filter((f) => !istHeute(f.value, heute)).forEach((f) => markiere(f));
   } else if (regel.art === 'zahl') {
-    felder.filter((f) => zahlwert(f.value) === null).forEach(markiere);
+    felder.filter((f) => zahlwert(f.value) === null).forEach((f) => markiere(f));
   } else if (regel.art === 'ortDatumUnterschrift') {
-    felder.filter((f) => !enthaeltOrtDatumUnterschrift(f.value, regel.ort, heute)).forEach(markiere);
+    felder.filter((f) => !enthaeltOrtDatumUnterschrift(f.value, regel.ort, heute)).forEach((f) => markiere(f));
   } else if (regel.art === 'fest' && regel.alternativen) {
-    felder.filter((f) => !regel.alternativen.some((a) => gleicherWert(f.value, a))).forEach(markiere);
+    felder.filter((f) => !regel.alternativen.some((a) => gleicherWert(f.value, a))).forEach((f) => markiere(f));
   } else if (regel.art === 'fest') {
     const sollWerte = regel.werte ?? [regel.wert];
     // gleicherWert(): Zahlen (z.B. Netz 400/230, Kunden-Nr.) numerisch,
@@ -468,7 +469,7 @@ function pruefeMesstabelle(wurzel, fahrplan, markiere) {
   // Ausgefüllte Zeilen ohne passenden Stromkreis: alle Einträge rot.
   for (const b of benutzer) {
     if (zugeordnet.has(b)) continue;
-    b.inputs.filter((i) => i && i.value.trim() !== '').forEach(markiere);
+    b.inputs.filter((i) => i && i.value.trim() !== '').forEach((f) => markiere(f));
   }
 }
 
@@ -491,9 +492,11 @@ export function zweiDrittelMangel(fahrplan) {
 
 // --- Einstieg ---
 
-// Entfernt alte Markierungen, prüft neu und liefert die Anzahl der rot
-// markierten Felder. `drehstrom` = Anlage hat eine Drehstrom-Endstelle
-// (hatDrehstromEndstelle()); ohne gilt das Rechtsdrehfeld als nicht nötig.
+// Entfernt alte Markierungen, prüft neu und liefert die Anzahl der Fehler
+// (eine falsche Kreuz-Zeile zählt als ein Fehler, eine Linien-Tabelle als
+// ein Fehler je fehlendem Punkt, auch wenn mehr Felder rot sind).
+// `drehstrom` = Anlage hat eine Drehstrom-Endstelle (hatDrehstromEndstelle());
+// ohne gilt das Rechtsdrehfeld als nicht nötig.
 // `punkte` = erwartete Punkte für Mängel und Beurteilung (erwartetePunkte()).
 // `anlage` = Texte für Anlage und Standort (anlageWerte(), sim-3jr).
 // `besichtigung` = aus der Anlage berechnete Soll-Kreuze für Besichtigen
@@ -501,10 +504,14 @@ export function zweiDrittelMangel(fahrplan) {
 export function pruefeProtokoll(wurzel, { fahrplan = null, heute = new Date(), drehstrom = true, punkte = {}, anlage = {}, besichtigung = {} } = {}) {
   wurzel.querySelectorAll('.pf-fehler').forEach((el) => el.classList.remove('pf-fehler'));
   let anzahl = 0;
-  const markiere = (el) => {
-    if (!el || el.classList.contains('pf-fehler')) return;
-    el.classList.add('pf-fehler');
-    anzahl += 1;
+  // Ein Fehler kann mehrere Felder rot machen (Kreuz-Zeile mit i.O. und
+  // n.i.O., Linien-Tabelle von Seite 2): `ziel` ist dann eine Liste, und
+  // sie zählt als `fehler` Fehler, sonst als einer (sim-1k4).
+  const markiere = (ziel, fehler = 1) => {
+    const neu = [ziel].flat().filter((el) => el && !el.classList.contains('pf-fehler'));
+    if (neu.length === 0) return;
+    neu.forEach((el) => el.classList.add('pf-fehler'));
+    anzahl += fehler;
   };
   const kreuzSoll = { ...besichtigung, ...erwarteteKreuze(fahrplan) };
   // Jedes vorgegebene n.i.O. ist ein Mangel (Regel des Menschen): aus dem

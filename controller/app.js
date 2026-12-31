@@ -1675,8 +1675,8 @@ async function start() {
   // `handyLaeuft` zurückgesetzt, damit eine App beim erneuten Öffnen immer
   // wieder im "bereit"-Zustand startet.
   let handyZustand = 'homescreen';
-  // Ergebnis des letzten Prüfprotokoll-Checks ({ anzahl } rot markierter
-  // Felder) oder null, solange in der geöffneten Check-App nicht geprüft
+  // Ergebnis des letzten Prüfprotokoll-Checks ({ anzahl } Fehler) oder
+  // null, solange in der geöffneten Check-App nicht geprüft
   // wurde.
   let checkErgebnis = null;
   let handyLaeuft = false;

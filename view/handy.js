@@ -614,7 +614,7 @@ function zeichneTimerBereit(g, {
 // Check-App (sim-0bn, Entwurf von Claude ohne Vorlage): gleiche Lage wie
 // die Timer-App (schwarzer Bildschirm, X oben rechts, Button unten), Button
 // grün mit Häkchen wie das Homescreen-Icon. `checkErgebnis` = null (noch
-// nicht geprüft) oder { anzahl } (rot markierte Felder im Protokoll).
+// nicht geprüft) oder { anzahl } (Fehler im Protokoll, siehe pruefeProtokoll()).
 function zeichneCheckBereit(g, { onSchliessenKlick, onCheckPruefenKlick, checkErgebnis = null } = {}) {
   const gruppe = svgEl('g', { transform: `translate(${TIMER_BEREIT_DX},${TIMER_BEREIT_DY})` });
   g.appendChild(gruppe);
@@ -626,7 +626,7 @@ function zeichneCheckBereit(g, { onSchliessenKlick, onCheckPruefenKlick, checkEr
 
   const zeilen = ['Protokoll prüfen'];
   if (checkErgebnis) {
-    zeilen.push(checkErgebnis.anzahl === 0 ? 'Alles richtig' : `${checkErgebnis.anzahl} ${checkErgebnis.anzahl === 1 ? 'Feld' : 'Felder'} rot`);
+    zeilen.push(checkErgebnis.anzahl === 0 ? 'Alles richtig' : `${checkErgebnis.anzahl} Fehler`);
   } else {
     zeilen.push('Häkchen drücken');
   }

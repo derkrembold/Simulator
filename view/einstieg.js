@@ -405,23 +405,27 @@ function zeichneModernesWohnhaus(svg, gebaeude, geo) {
     points: `${links - 8},${dachTraufeY} ${links + 20},${firstY} ${rechts - 20},${firstY} ${rechts + 8},${dachTraufeY}`,
     fill: 'rgba(30, 41, 59, 0.34)', stroke: '#334155', 'stroke-width': 2, 'stroke-linejoin': 'round'
   }));
-  // PV-Modulfeld auf dem Dach
-  const pvX = links + 34;
+  // PV-Modulfeld trapezförmig passend zur Dachneigung (Tiefeneffekt)
+  const pvX = links + 32;
   const pvY = firstY + 7;
-  const pvW = 92;
+  const pvW = 96;
   const pvH = 28;
-  svg.appendChild(svgEl('rect', {
-    x: pvX, y: pvY, width: pvW, height: pvH, rx: 1.5,
-    fill: 'rgba(30, 58, 138, 0.52)', stroke: '#1e3a8a', 'stroke-width': 1.2
+  const pvSchraege = 9;
+  svg.appendChild(svgEl('polygon', {
+    points: `${pvX + pvSchraege},${pvY} ${pvX + pvW - pvSchraege},${pvY} ${pvX + pvW},${pvY + pvH} ${pvX},${pvY + pvH}`,
+    fill: 'rgba(30, 58, 138, 0.52)', stroke: '#1e3a8a', 'stroke-width': 1.2, 'stroke-linejoin': 'round'
   }));
-  for (let px = pvX + 23; px < pvX + pvW; px += 23) {
+  for (let i = 1; i <= 3; i++) {
+    const t = i / 4;
+    const xOben = pvX + pvSchraege + t * (pvW - 2 * pvSchraege);
+    const xUnten = pvX + t * pvW;
     svg.appendChild(svgEl('line', {
-      x1: px, y1: pvY, x2: px, y2: pvY + pvH,
+      x1: xOben, y1: pvY, x2: xUnten, y2: pvY + pvH,
       stroke: '#93c5fd', 'stroke-width': 0.8, opacity: 0.55
     }));
   }
   svg.appendChild(svgEl('line', {
-    x1: pvX, y1: pvY + pvH / 2, x2: pvX + pvW, y2: pvY + pvH / 2,
+    x1: pvX + pvSchraege / 2, y1: pvY + pvH / 2, x2: pvX + pvW - pvSchraege / 2, y2: pvY + pvH / 2,
     stroke: '#93c5fd', 'stroke-width': 0.8, opacity: 0.55
   }));
 
@@ -480,23 +484,29 @@ function zeichneModernesGewerbe(svg, gebaeude, geo) {
     }
   }
 
-  // EG: Glaseingang + zwei Rolltore links/mittig
+  // EG: Glaseingang links + ein breites Sektionaltor (wie bei der Schreinerei)
   svg.appendChild(svgEl('rect', {
-    x: links + 30, y: BODEN_Y - 52, width: 26, height: 52, rx: 1,
+    x: links + 30, y: BODEN_Y - 52, width: 24, height: 52, rx: 1,
     fill: 'rgba(148, 163, 184, 0.30)', stroke: '#475569', 'stroke-width': 1.2
   }));
-  for (const tx of [links + 62, links + 94]) {
-    svg.appendChild(svgEl('rect', {
-      x: tx, y: BODEN_Y - 48, width: 26, height: 48, rx: 1,
-      fill: 'rgba(100, 116, 139, 0.34)', stroke: '#475569', 'stroke-width': 1.2
+  svg.appendChild(svgEl('rect', {
+    x: links + 34, y: BODEN_Y - 46, width: 16, height: 18, rx: 0.5,
+    fill: 'rgba(226, 232, 240, 0.45)', stroke: '#64748b', 'stroke-width': 0.8
+  }));
+  svg.appendChild(svgEl('rect', {
+    x: links + 62, y: BODEN_Y - 50, width: 64, height: 50, rx: 1.5,
+    fill: 'rgba(100, 116, 139, 0.34)', stroke: '#475569', 'stroke-width': 1.2
+  }));
+  for (let r = 1; r <= 3; r++) {
+    svg.appendChild(svgEl('line', {
+      x1: links + 63, y1: BODEN_Y - 50 + r * 12.5, x2: links + 125, y2: BODEN_Y - 50 + r * 12.5,
+      stroke: '#475569', 'stroke-width': 0.9, opacity: 0.65
     }));
-    for (let r = 1; r <= 3; r++) {
-      svg.appendChild(svgEl('line', {
-        x1: tx + 1, y1: BODEN_Y - 48 + r * 12, x2: tx + 25, y2: BODEN_Y - 48 + r * 12,
-        stroke: '#475569', 'stroke-width': 0.8, opacity: 0.65
-      }));
-    }
   }
+  svg.appendChild(svgEl('rect', {
+    x: links + 67, y: BODEN_Y - 35, width: 54, height: 6.5, rx: 0.5,
+    fill: 'rgba(226, 232, 240, 0.5)', stroke: '#64748b', 'stroke-width': 0.7
+  }));
 }
 
 function zeichneZweifamilienhaus(svg, gebaeude, geo) {

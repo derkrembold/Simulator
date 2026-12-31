@@ -337,6 +337,37 @@ async function main() {
     await page.close();
   });
 
+  await pruefe('Einstieg: durchgehende Straße und vorbeifahrendes Auto blockieren keine Klicks (sim-78p.6)', async () => {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${port}/index.html`);
+    await page.waitForSelector('#einstieg .strasse-auto');
+    const info = await page.evaluate(() => {
+      const buehne = document.querySelector('#einstieg .strasse-buehne');
+      const band = document.querySelector('#einstieg .strasse-band');
+      const auto = document.querySelector('#einstieg .strasse-auto');
+      return {
+        buehneBreite: buehne.getBoundingClientRect().width,
+        bandPe: getComputedStyle(band).pointerEvents,
+        autoPe: getComputedStyle(auto).pointerEvents,
+        bandVorhanden: band.getBoundingClientRect().height > 50
+      };
+    });
+    erwarte(info.buehneBreite > 2000, `Durchgehende Straße zu schmal: ${info.buehneBreite}`);
+    erwarte(info.bandPe === 'none' && info.autoPe === 'none', `Straße/Auto fängt Klicks ab: ${JSON.stringify(info)}`);
+    erwarte(info.bandVorhanden, 'Straßenband hat keine Höhe');
+
+    // Review Codex: auch bei schmalem 320-px-Handy bleibt das Auto auf der Straße.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.waitForTimeout(50);
+    const handy = await page.evaluate(() => {
+      const band = document.querySelector('#einstieg .strasse-band').getBoundingClientRect();
+      const auto = document.querySelector('#einstieg .strasse-auto').getBoundingClientRect();
+      return { bandH: band.height, autoH: auto.height, passtInStrasse: auto.height <= band.height };
+    });
+    erwarte(handy.passtInStrasse, `Auto auf 320-px-Handy höher als Straße: ${JSON.stringify(handy)}`);
+    await page.close();
+  });
+
   await browser.close();
   server.close();
   if (!alleBestanden) process.exit(1);

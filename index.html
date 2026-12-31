@@ -48,7 +48,6 @@
     }
     .strasse-scroll {
       display: flex;
-      gap: 16px;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       scroll-behavior: smooth;
@@ -56,6 +55,61 @@
       padding: 4px 2px 12px;
       flex: 1 1 auto;
       min-width: 0;
+    }
+    .strasse-buehne {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      gap: 16px;
+      width: max-content;
+      min-width: 100%;
+      overflow: hidden;
+    }
+    .strasse-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      box-sizing: border-box;
+      height: var(--strasse-hoehe, 100px);
+      background: #cbd5e1;
+      border-top: 1.5px solid #475569;
+      border-radius: 0 0 10px 10px;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .strasse-gehweg {
+      height: 8%;
+      background: #94a3b8;
+      border-bottom: 1px solid #64748b;
+    }
+    .strasse-markierung {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 37%;
+      height: 3px;
+      background: repeating-linear-gradient(90deg, #f8fafc 0 22px, transparent 22px 40px);
+      opacity: 0.78;
+    }
+    .strasse-auto {
+      position: absolute;
+      left: 0;
+      bottom: 2%;
+      width: calc(var(--strasse-hoehe, 100px) * 2.2);
+      height: auto;
+      pointer-events: none;
+      z-index: 3;
+      transform: translateX(-250px);
+      animation: strasse-auto-fahrt 28s linear infinite;
+    }
+    @keyframes strasse-auto-fahrt {
+      0%, 68% { transform: translateX(-250px); }
+      100% { transform: translateX(calc(var(--strasse-breite, 2832px) + 250px)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .strasse-auto { display: none; animation: none; }
     }
     .strasse-pfeil {
       flex: 0 0 auto;
@@ -74,19 +128,19 @@
       .strasse-pfeil { display: none; }
     }
     .haus-karte {
+      position: relative;
+      z-index: 1;
       flex: 0 0 340px;
       scroll-snap-align: start;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      background: transparent;
       border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
       display: flex;
       flex-direction: column;
     }
     @media (max-width: 640px) {
       .haus-karte {
-        flex: 0 0 86%;
+        flex: 0 0 82vw;
         scroll-snap-align: center;
       }
     }
@@ -97,7 +151,9 @@
       gap: 8px;
       padding: 10px 14px;
       background: #ffffff;
+      border: 1px solid #cbd5e1;
       border-bottom: 1px solid #e2e8f0;
+      border-radius: 10px 10px 0 0;
     }
     .haus-name { margin: 0; font-size: 16px; color: #0f172a; }
     .haus-typ-badge {

@@ -36,38 +36,90 @@ function etagenY(etage) {
   return { oben: unten - ETAGEN_HOEHE, unten };
 }
 
-function zeichneStrasseUndGrund(svg, hatKeller) {
-  // Himmel-Hintergrundfläche dezent
+function zeichneStrasseUndGrund(svg) {
+  // Himmel-Hintergrundfläche dezent; die Straße selbst läuft durchgehend über
+  // die gesamte .strasse-buehne hinter den Haus-Karten (.strasse-band).
   svg.appendChild(svgEl('rect', {
     x: 0, y: 0, width: SVG_BREITE, height: BODEN_Y,
     fill: '#eef2f7'
   }));
-  // Straßenfläche unter der Bodenlinie (einheitlich über alle Karten, damit
-  // die Straße nahtlos durchläuft; Keller liegt halbtransparent darüber)
-  svg.appendChild(svgEl('rect', {
-    x: 0, y: BODEN_Y, width: SVG_BREITE, height: SVG_HOEHE - BODEN_Y,
-    fill: '#cbd5e1'
-  }));
-  // Gehweg / Bordstein
-  svg.appendChild(svgEl('rect', {
-    x: 0, y: BODEN_Y, width: SVG_BREITE, height: 8,
-    fill: '#94a3b8'
+  svg.appendChild(svgEl('line', {
+    x1: 0, y1: 0, x2: 0, y2: BODEN_Y,
+    stroke: '#cbd5e1', 'stroke-width': 2
   }));
   svg.appendChild(svgEl('line', {
-    x1: 0, y1: BODEN_Y, x2: SVG_BREITE, y2: BODEN_Y,
-    stroke: '#475569', 'stroke-width': 2
+    x1: SVG_BREITE, y1: 0, x2: SVG_BREITE, y2: BODEN_Y,
+    stroke: '#cbd5e1', 'stroke-width': 2
   }));
-  svg.appendChild(svgEl('line', {
-    x1: 0, y1: BODEN_Y + 8, x2: SVG_BREITE, y2: BODEN_Y + 8,
-    stroke: '#64748b', 'stroke-width': 1
+}
+
+// Stilisiertes Elektriker-Fahrzeug (sim-78p.6), fährt gelegentlich ruhig über
+// die durchgehende Straße (reine CSS-Animation, pointer-events: none).
+function erstelleStrassenAuto() {
+  const auto = svgEl('svg', {
+    class: 'strasse-auto',
+    viewBox: '0 0 120 54',
+    'aria-hidden': 'true'
+  });
+  // Schatten unter dem Fahrzeug
+  auto.appendChild(svgEl('ellipse', {
+    cx: 60, cy: 48, rx: 50, ry: 4,
+    fill: 'rgba(15, 23, 42, 0.22)'
   }));
-  // Durchgehende Straßenmarkierung (bei Häusern mit Keller links/rechts voll
-  // sichtbar und durch den halbtransparenten Keller dezent fortgeführt)
-  svg.appendChild(svgEl('line', {
-    x1: 0, y1: BODEN_Y + 38, x2: SVG_BREITE, y2: BODEN_Y + 38,
-    stroke: '#f8fafc', 'stroke-width': 3, 'stroke-dasharray': '22 18',
-    opacity: hatKeller ? 0.65 : 0.75
+  // Karosserie (weißer Elektriker-Kastenwagen mit sauberer A-Säule und Haube)
+  auto.appendChild(svgEl('path', {
+    d: 'M 10 40 L 10 15 Q 10 10 15 10 L 76 10 Q 81 10 85 15 L 94 25 L 106 27 Q 110 28 110 33 L 110 40 Q 110 42 107 42 L 13 42 Q 10 42 10 40 Z',
+    fill: '#ffffff', stroke: '#334155', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
   }));
+  // Seitenfenster Fahrerhaus (komplett innerhalb der A-Säule)
+  auto.appendChild(svgEl('polygon', {
+    points: '72,14 81,14 90,25 72,25',
+    fill: '#bfdbfe', stroke: '#334155', 'stroke-width': 1.2, 'stroke-linejoin': 'round'
+  }));
+  // Blauer Zierstreifen entlang der Seite (sauber eingerückt)
+  auto.appendChild(svgEl('rect', {
+    x: 12, y: 29, width: 96, height: 4.5, rx: 1,
+    fill: '#2563eb'
+  }));
+  // Trennlinie Laderaum / Fahrerhaustür + kleiner Türgriff
+  auto.appendChild(svgEl('line', {
+    x1: 68, y1: 12, x2: 68, y2: 40,
+    stroke: '#94a3b8', 'stroke-width': 1
+  }));
+  auto.appendChild(svgEl('rect', {
+    x: 73, y: 27, width: 5, height: 1.8, rx: 0.8,
+    fill: '#475569'
+  }));
+  // Scheinwerfer vorne & Rücklicht hinten
+  auto.appendChild(svgEl('rect', {
+    x: 106, y: 31, width: 3.5, height: 4.5, rx: 1,
+    fill: '#fef08a', stroke: '#ca8a04', 'stroke-width': 0.8
+  }));
+  auto.appendChild(svgEl('rect', {
+    x: 10.5, y: 31, width: 3, height: 4.5, rx: 0.8,
+    fill: '#ef4444'
+  }));
+  // Kleines Blitz-Symbol auf der Laderaum-Seite
+  auto.appendChild(svgEl('polygon', {
+    points: '42,14 35,22 40,22 38,27 47,19 42,19',
+    fill: '#f59e0b'
+  }));
+  // Räder mit Radkästen
+  for (const rx of [28, 90]) {
+    auto.appendChild(svgEl('path', {
+      d: `M ${rx - 10} 42 A 10 10 0 0 1 ${rx + 10} 42 Z`,
+      fill: '#334155'
+    }));
+    auto.appendChild(svgEl('circle', {
+      cx: rx, cy: 42, r: 7.5,
+      fill: '#1e293b', stroke: '#0f172a', 'stroke-width': 1.2
+    }));
+    auto.appendChild(svgEl('circle', {
+      cx: rx, cy: 42, r: 3.2,
+      fill: '#cbd5e1'
+    }));
+  }
+  return auto;
 }
 
 function hausGeometrie(gebaeude) {
@@ -1035,9 +1087,26 @@ export const EinstiegView = {
       onLeave: versteckeTooltip
     };
 
+    const buehne = htmlEl('div', { class: 'strasse-buehne' });
+    const strasseBand = htmlEl('div', { class: 'strasse-band', 'aria-hidden': 'true' });
+    strasseBand.appendChild(htmlEl('div', { class: 'strasse-gehweg' }));
+    strasseBand.appendChild(htmlEl('div', { class: 'strasse-markierung' }));
+    buehne.appendChild(strasseBand);
+
     for (const gebaeude of katalog.gebaeude) {
-      scrollLeiste.appendChild(baueHausKarte(gebaeude, callbacks));
+      buehne.appendChild(baueHausKarte(gebaeude, callbacks));
     }
+    buehne.appendChild(erstelleStrassenAuto());
+    scrollLeiste.appendChild(buehne);
+
+    const aktualisiereStrasse = () => {
+      const ersteSvg = buehne.querySelector('.haus-svg');
+      if (ersteSvg) {
+        const h = ersteSvg.getBoundingClientRect().height;
+        if (h > 0) buehne.style.setProperty('--strasse-hoehe', `${Math.round((h * (SVG_HOEHE - BODEN_Y)) / SVG_HOEHE)}px`);
+      }
+      buehne.style.setProperty('--strasse-breite', `${Math.round(buehne.scrollWidth)}px`);
+    };
 
     const schrittweite = () => {
       const karte = scrollLeiste.querySelector('.haus-karte');
@@ -1072,6 +1141,7 @@ export const EinstiegView = {
     window.addEventListener('resize', () => {
       versteckeTooltip();
       if (!popover.hidden) schliessePopover();
+      aktualisiereStrasse();
       aktualisierePfeile();
     }, { passive: true });
 
@@ -1091,7 +1161,10 @@ export const EinstiegView = {
     container.appendChild(popoverBackdrop);
     container.appendChild(popover);
 
-    requestAnimationFrame(aktualisierePfeile);
+    requestAnimationFrame(() => {
+      aktualisiereStrasse();
+      aktualisierePfeile();
+    });
   },
 
   renderFehler(container, nochmal) {

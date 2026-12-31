@@ -22,7 +22,7 @@
           "etage": 0,
           "label": "UV EG",
           "anlagen": [
-            { "pfad": "demos/demo_19/anlage.json", "titel": "Hutschienen und PE", "art": "demo" }
+            { "pfad": "demos/demo_23/anlage.json", "titel": "Kennzeichen teilweise fehlend", "art": "demo" }
           ]
         },
         {
@@ -31,7 +31,7 @@
           "etage": 1,
           "label": "UV 1.OG",
           "anlagen": [
-            { "pfad": "demos/demo_23/anlage.json", "titel": "Kennzeichen teilweise fehlend", "art": "demo" }
+            { "pfad": "demos/demo_19/anlage.json", "titel": "Hutschienen und PE", "art": "demo" }
           ]
         }
       ]

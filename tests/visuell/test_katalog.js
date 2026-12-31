@@ -237,7 +237,8 @@ async function main() {
     await page.locator('#einstieg [data-verteiler="altbau-fachwerk-eg"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForSelector('#schaltkasten svg');
-    erwarte(new URL(page.url()).searchParams.get('anlage') === 'demos/demo_19/anlage.json', `URL ${page.url()}`);
+    const egPfad = katalog.gebaeude.flatMap((g) => g.verteiler).find((v) => v.id === 'altbau-fachwerk-eg').anlagen[0].pfad;
+    erwarte(new URL(page.url()).searchParams.get('anlage') === egPfad, `URL ${page.url()}, erwartet ${egPfad}`);
     await page.close();
   });
 

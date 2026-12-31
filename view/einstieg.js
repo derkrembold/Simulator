@@ -53,8 +53,9 @@ function zeichneStrasseUndGrund(svg) {
   }));
 }
 
-// Stilisiertes Elektriker-Fahrzeug (sim-78p.6), fährt gelegentlich ruhig über
-// die durchgehende Straße (reine CSS-Animation, pointer-events: none).
+// Stilisiertes Elektriker-Fahrzeug (sim-78p.6, Farben/Konturen gedämpft in sim-5la),
+// fährt gelegentlich ruhig über die durchgehende Straße (reine CSS-Animation,
+// pointer-events: none).
 function erstelleStrassenAuto() {
   const auto = svgEl('svg', {
     class: 'strasse-auto',
@@ -64,55 +65,55 @@ function erstelleStrassenAuto() {
   // Schatten unter dem Fahrzeug
   auto.appendChild(svgEl('ellipse', {
     cx: 60, cy: 48, rx: 50, ry: 4,
-    fill: 'rgba(15, 23, 42, 0.22)'
+    fill: 'rgba(15, 23, 42, 0.16)'
   }));
-  // Karosserie (weißer Elektriker-Kastenwagen mit sauberer A-Säule und Haube)
+  // Karosserie (weißer Elektriker-Kastenwagen, leicht abgetönt passend zu den Häusern)
   auto.appendChild(svgEl('path', {
     d: 'M 10 40 L 10 15 Q 10 10 15 10 L 76 10 Q 81 10 85 15 L 94 25 L 106 27 Q 110 28 110 33 L 110 40 Q 110 42 107 42 L 13 42 Q 10 42 10 40 Z',
-    fill: '#ffffff', stroke: '#334155', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+    fill: '#f1f5f9', stroke: '#64748b', 'stroke-width': 1.3, 'stroke-linejoin': 'round'
   }));
   // Seitenfenster Fahrerhaus (komplett innerhalb der A-Säule)
   auto.appendChild(svgEl('polygon', {
     points: '72,14 81,14 90,25 72,25',
-    fill: '#bfdbfe', stroke: '#334155', 'stroke-width': 1.2, 'stroke-linejoin': 'round'
+    fill: '#cfdce8', stroke: '#64748b', 'stroke-width': 0.9, 'stroke-linejoin': 'round'
   }));
-  // Blauer Zierstreifen entlang der Seite (sauber eingerückt)
+  // Gedämpfter blauer Zierstreifen entlang der Seite
   auto.appendChild(svgEl('rect', {
     x: 12, y: 29, width: 96, height: 4.5, rx: 1,
-    fill: '#2563eb'
+    fill: '#4b6ea8'
   }));
   // Trennlinie Laderaum / Fahrerhaustür + kleiner Türgriff
   auto.appendChild(svgEl('line', {
     x1: 68, y1: 12, x2: 68, y2: 40,
-    stroke: '#94a3b8', 'stroke-width': 1
+    stroke: '#94a3b8', 'stroke-width': 0.8
   }));
   auto.appendChild(svgEl('rect', {
     x: 73, y: 27, width: 5, height: 1.8, rx: 0.8,
-    fill: '#475569'
+    fill: '#64748b'
   }));
-  // Scheinwerfer vorne & Rücklicht hinten
+  // Scheinwerfer vorne & Rücklicht hinten (gedämpft)
   auto.appendChild(svgEl('rect', {
     x: 106, y: 31, width: 3.5, height: 4.5, rx: 1,
-    fill: '#fef08a', stroke: '#ca8a04', 'stroke-width': 0.8
+    fill: '#efe7a8', stroke: '#a18636', 'stroke-width': 0.6
   }));
   auto.appendChild(svgEl('rect', {
     x: 10.5, y: 31, width: 3, height: 4.5, rx: 0.8,
-    fill: '#ef4444'
+    fill: '#c45c5c'
   }));
-  // Kleines Blitz-Symbol auf der Laderaum-Seite
+  // Kleines Blitz-Symbol auf der Laderaum-Seite (gedämpft)
   auto.appendChild(svgEl('polygon', {
     points: '42,14 35,22 40,22 38,27 47,19 42,19',
-    fill: '#f59e0b'
+    fill: '#c9963a'
   }));
   // Räder mit Radkästen
   for (const rx of [28, 90]) {
     auto.appendChild(svgEl('path', {
       d: `M ${rx - 10} 42 A 10 10 0 0 1 ${rx + 10} 42 Z`,
-      fill: '#334155'
+      fill: '#475569'
     }));
     auto.appendChild(svgEl('circle', {
       cx: rx, cy: 42, r: 7.5,
-      fill: '#1e293b', stroke: '#0f172a', 'stroke-width': 1.2
+      fill: '#334155', stroke: '#1e293b', 'stroke-width': 0.9
     }));
     auto.appendChild(svgEl('circle', {
       cx: rx, cy: 42, r: 3.2,
@@ -707,11 +708,12 @@ function zeichneFassade(svg, gebaeude, geo) {
   const { links, rechts, breite, hatKeller, maxEtage } = geo;
   const kellerUnten = hatKeller ? BODEN_Y + ETAGEN_HOEHE : BODEN_Y;
 
-  // Keller-Aussparung im Erdreich (halbtransparent über der Straßenmarkierung)
+  // Keller-Aussparung im Erdreich: deckend gefüllt, damit die Straßen-
+  // Mittellinie nicht durchscheint (sim-5la); das Auto fährt weiter darüber.
   if (hatKeller) {
     svg.appendChild(svgEl('rect', {
       x: links + 4, y: BODEN_Y + 4, width: breite - 8, height: ETAGEN_HOEHE - 4,
-      fill: 'rgba(241, 245, 249, 0.74)', stroke: '#64748b', 'stroke-width': 1.5
+      fill: '#e8edf3', stroke: '#64748b', 'stroke-width': 1.5
     }));
     // Fundamentsohle
     svg.appendChild(svgEl('line', {

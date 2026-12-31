@@ -139,9 +139,6 @@
       cursor: pointer;
     }
     .strasse-pfeil:disabled { opacity: 0.35; cursor: default; }
-    @media (max-width: 640px) {
-      .strasse-pfeil { display: none; }
-    }
     .haus-karte {
       position: relative;
       z-index: 1;
@@ -152,12 +149,6 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-    }
-    @media (max-width: 640px) {
-      .haus-karte {
-        flex: 0 0 82vw;
-        scroll-snap-align: center;
-      }
     }
     .haus-kopf {
       display: flex;
@@ -178,6 +169,8 @@
       background: #e2e8f0;
       padding: 2px 8px;
       border-radius: 999px;
+      white-space: nowrap;
+      flex: 0 0 auto;
     }
     .einstieg-werkzeuge {
       display: flex;
@@ -185,18 +178,74 @@
       margin-bottom: 14px;
     }
     .schnellzugriff-select {
-      padding: 6px 10px;
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 7px 34px 7px 12px;
+      min-height: 36px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
-      background: #ffffff;
+      background-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 L6 8 L9.5 4.5' fill='none' stroke='%23475569' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
       color: #0f172a;
+      font-family: inherit;
       font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
       max-width: 100%;
+      cursor: pointer;
+    }
+    @media (max-width: 640px) {
+      .strasse-pfeil { display: none; }
+      .strasse-scroll {
+        padding: 4px 10px 12px;
+        scroll-padding-inline: 10px;
+      }
+      .haus-karte {
+        flex: 0 0 calc(100vw - 32px);
+        max-width: 340px;
+        scroll-snap-align: start;
+      }
+      .haus-kopf { padding: 9px 12px; }
+      .haus-name {
+        font-size: 15px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .haus-typ-badge {
+        font-size: 10.5px;
+        padding: 2px 7px;
+      }
+      .einstieg-werkzeuge { justify-content: stretch; }
+      .schnellzugriff-select { width: 100%; }
+    }
+    @media (hover: hover) {
+      .schnellzugriff-select:hover { border-color: #94a3b8; background-color: #f8fafc; }
+    }
+    .schnellzugriff-select:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 1px;
+      border-color: #2563eb;
     }
     .haus-svg { display: block; width: 100%; height: auto; }
     .verteiler-kasten { cursor: pointer; outline: none; }
+    /* UV-/HV-Kacheln auch ohne Hover als tippbar erkennbar (sim-5la). */
+    .verteiler-kasten .verteiler-rahmen {
+      filter: drop-shadow(0 1.5px 2.5px rgba(15, 23, 42, 0.22));
+      stroke: #334155;
+      stroke-width: 1.9;
+      transition: stroke 0.12s ease, fill 0.12s ease, filter 0.12s ease;
+    }
     @media (hover: hover) {
-      .verteiler-kasten:hover .verteiler-rahmen { stroke: #2563eb; stroke-width: 2.4; fill: #eff6ff; }
+      .verteiler-kasten:hover .verteiler-rahmen {
+        stroke: #2563eb;
+        stroke-width: 2.4;
+        fill: #eff6ff;
+        filter: drop-shadow(0 2px 5px rgba(37, 99, 235, 0.28));
+      }
     }
     .verteiler-kasten:focus-visible .verteiler-rahmen { stroke: #2563eb; stroke-width: 2.6; }
     [data-klappdeckel]:focus { outline: none; }

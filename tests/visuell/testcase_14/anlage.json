@@ -1,0 +1,71 @@
+{
+  "name": "HV mit HLAK",
+  "beschreibung": "Zählerschrank mit den fünf HLAK im AAR, Einspeisung am HLAK-Eingang (sim-q8h.3)",
+  "bezeichnung": "HV T14",
+  "art": "hv",
+  "zaehlerschrank": {
+    "befestigung": "BKE"
+  },
+  "netzform": "TN-S",
+  "spannung_einspeisung": 400,
+  "spannung_stromkreise": 230,
+  "vorimpedanz_ohm": 0.25,
+  "hlak": {
+    "name": "HLAK",
+    "querschnitt_mm2": 16,
+    "klemmen": [
+      {
+        "funktion": "L1",
+        "farbe": "braun",
+        "eingang": {
+          "netz": "N1"
+        },
+        "abgang": {
+          "netz": "N2"
+        }
+      },
+      {
+        "funktion": "L2",
+        "farbe": "schwarz",
+        "eingang": {
+          "netz": "N3"
+        },
+        "abgang": {
+          "netz": "N4"
+        }
+      },
+      {
+        "funktion": "L3",
+        "farbe": "grau",
+        "eingang": {
+          "netz": "N5"
+        },
+        "abgang": {
+          "netz": "N6"
+        }
+      },
+      {
+        "funktion": "N",
+        "farbe": "blau",
+        "eingang": {
+          "netz": "N7"
+        },
+        "abgang": {
+          "netz": "N8"
+        }
+      },
+      {
+        "funktion": "PE",
+        "farbe": "gn-ge",
+        "eingang": {
+          "netz": "N9"
+        },
+        "abgang": {
+          "netz": "N10"
+        }
+      }
+    ]
+  },
+  "hutschienen": [],
+  "steckdosen_platzierung": []
+}

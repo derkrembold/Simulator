@@ -653,4 +653,25 @@ pruefe('testcase_11 unverändert wird ohne Fehler erzeugt', () => {
   generiereAnlage(testcase11Kopie({}));
 });
 
+// Hauptverteilung (sim-q8h.3): testcase_14 mit den fünf HLAK. Die Anlage
+// bekommt art hv und je Klemme ein Netz für Eingang und Abgang, der Graph
+// verbindet beide über die Klemme und hat die Einspeisung am Eingang.
+pruefe('HV testcase_14: HLAK mit Eingangs- und Abgangsnetz, Graph über die Klemme', () => {
+  const ordner = path.join(__dirname, 'testcase_14');
+  const anlage = generiereAnlage(ordner);
+  if (anlage.art !== 'hv' || anlage.zaehlerschrank?.befestigung !== 'BKE') {
+    throw new Error(`art/zaehlerschrank falsch: ${anlage.art}, ${JSON.stringify(anlage.zaehlerschrank)}`);
+  }
+  if (anlage.hauptsicherung) throw new Error('HV darf keine Hauptsicherung der UV haben');
+  const netze = anlage.hlak.klemmen.map((k) => `${k.funktion}:${k.eingang.netz}>${k.abgang.netz}`).join(' ');
+  if (netze !== 'L1:N1>N2 L2:N3>N4 L3:N5>N6 N:N7>N8 PE:N9>N10') throw new Error(`HLAK-Netze: ${netze}`);
+  const graph = generiereGraph(ordner);
+  const einspeisung = JSON.stringify(graph.einspeisung);
+  if (einspeisung !== '{"L1":"N1","L2":"N3","L3":"N5","N":"N7"}') throw new Error(`Einspeisung: ${einspeisung}`);
+  if (graph.PE.einspeisung !== 'N9') throw new Error(`PE-Einspeisung: ${graph.PE.einspeisung}`);
+  for (const [funktion, abgang] of [['L1', 'N2'], ['L2', 'N4'], ['L3', 'N6'], ['N', 'N8']]) {
+    if (!istSpannungFuehrend(graph, funktion, abgang)) throw new Error(`${funktion}: Abgang ${abgang} ohne Verbindung zur Einspeisung`);
+  }
+});
+
 process.exit(alleBestanden ? 0 : 1);

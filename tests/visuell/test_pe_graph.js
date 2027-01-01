@@ -8,7 +8,7 @@ const path = require('path');
 // ES-Module über eine file://-URL laden: ein Windows-Pfad wie C:\... wird
 // sonst als URL mit Schema "c:" gelesen (sim-jot).
 const { pathToFileURL } = require('url');
-const { generiereGraph } = require('./generate_anlage.js');
+const { generiereGraph, generiereAnlage } = require('./generate_anlage.js');
 
 const PROJEKT_ROOT = path.resolve(__dirname, '..', '..');
 
@@ -65,7 +65,10 @@ function mitFehlerzeilen(quelle, zeilen) {
       bedingung(graph.PE && graph.PE.einspeisung, 'graph.PE.einspeisung fehlt');
       bedingung(!('kanten' in graph.PE), 'graph.PE darf keine Schalter-Kanten haben');
       bedingung(!graph.einspeisung.PE, 'graph.einspeisung.PE darf es nicht geben (bisherige Pfadsuchen sehen PE nicht)');
-      const endstellen = [...new Set(graph.PE.kontakte.filter((k) => k.bauteil.startsWith('Endstelle_')).map((k) => k.bauteil))];
+      let endstellen = [...new Set(graph.PE.kontakte.filter((k) => k.bauteil.startsWith('Endstelle_')).map((k) => k.bauteil))];
+      // Hauptverteilung noch ohne Stromkreise (sim-q8h.3, testcase_14): dann
+      // muss die HLAK für PE mit der Einspeisung verbunden sein.
+      if (endstellen.length === 0 && generiereAnlage(ordner).art === 'hv') endstellen = ['HLAK_PE'];
       bedingung(endstellen.length > 0, 'keine Endstelle im PE-Graphen');
       // Anlagen mit PE-Kontaktfehlern (z.B. testcase_09): verbunden, Wert > 0
       // möglich; ohne Kontaktfehler überall 0 Ω.

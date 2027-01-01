@@ -1,0 +1,89 @@
+{
+  "fehlertabelle": {},
+  "einspeisung": {
+    "L1": "N1",
+    "L2": "N3",
+    "L3": "N5",
+    "N": "N7"
+  },
+  "L1": {
+    "knoten": [
+      "N1",
+      "N2"
+    ],
+    "kanten": [
+      {
+        "von": "N1",
+        "nach": "N2",
+        "bauteil": "HLAK_L1",
+        "geschlossen": true
+      }
+    ]
+  },
+  "L2": {
+    "knoten": [
+      "N3",
+      "N4"
+    ],
+    "kanten": [
+      {
+        "von": "N3",
+        "nach": "N4",
+        "bauteil": "HLAK_L2",
+        "geschlossen": true
+      }
+    ]
+  },
+  "L3": {
+    "knoten": [
+      "N5",
+      "N6"
+    ],
+    "kanten": [
+      {
+        "von": "N5",
+        "nach": "N6",
+        "bauteil": "HLAK_L3",
+        "geschlossen": true
+      }
+    ]
+  },
+  "N": {
+    "knoten": [
+      "N7",
+      "N8"
+    ],
+    "kanten": [
+      {
+        "von": "N7",
+        "nach": "N8",
+        "bauteil": "HLAK_N",
+        "geschlossen": true
+      }
+    ]
+  },
+  "PE": {
+    "knoten": [
+      "N9",
+      "N10"
+    ],
+    "kontakte": [
+      {
+        "bauteil": "Einspeisung",
+        "pin": "Einspeisung.PE",
+        "netz": "N9"
+      },
+      {
+        "bauteil": "HLAK_PE",
+        "pin": "HLAK_PE.io1",
+        "netz": "N9"
+      },
+      {
+        "bauteil": "HLAK_PE",
+        "pin": "HLAK_PE.io2",
+        "netz": "N10"
+      }
+    ],
+    "einspeisung": "N9"
+  }
+}

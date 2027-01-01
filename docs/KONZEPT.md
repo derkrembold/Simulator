@@ -2779,7 +2779,10 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 - Außenmaß 50 cm breit, 105 cm hoch. Maßstab wie beim UV: 1 mm = 2 px, also
   1000 × 2100 px. Maßstäblich, auch leere Felder in voller Höhe (Entscheidung Mensch
   nach dem Review von Gemini): realistisch, zum Lesen wird auf dem Handy gezoomt.
-- Felder von oben nach unten, jeweils über die ganze Breite:
+- **Zwei Spalten à 25 cm** (Angabe des Menschen 2027-01-01, nach einem Herstellerbild;
+  das Bild liegt nicht im Repo): links der Zählerplatz, rechts Verteilerfeld, zRfZ und
+  APZ. Alle Felder sind damit 250 mm breit, Hutschienen je 12 TE.
+- **Linke Spalte** (Zählerplatz), Felder von oben nach unten:
 
 | Feld | Zähler mit BKE | Zähler mit Dreipunktbefestigung |
 | ---- | -------------- | ------------------------------- |
@@ -2787,6 +2790,18 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 | RfZ (Raum für Zusatzanwendungen) | 15 cm | mit dem ZF ein Feld von 45 cm |
 | ZF (Zählerfeld) | 30 cm | (siehe RfZ) |
 | NAR (unterer Anschlussraum) | 30 cm | 30 cm |
+
+- **Rechte Spalte**, von oben nach unten:
+
+| Feld | Höhe | Darstellung |
+| ---- | ---- | ----------- |
+| Verteilerfeld | 60 cm | offen, 4 Hutschienen à 12 TE im Abstand von 150 mm; die oberen zwei auf derselben Höhe wie die zwei Hutschienen im AAR. Vorerst leer, später Stromkreise der Kundenanlage |
+| zRfZ (zusätzlicher Raum für Zusatzanwendungen) | 15 cm | Abdeckung mit Plombe, 1 Abdeckstreifen (45 mm) über der verdeckten Hutschiene |
+| APZ (Raum für den Abschlusspunkt Zählerplatz) | 30 cm (wie der NAR) | Abdeckung mit Plombe, 2 Abdeckstreifen (45 mm) über den verdeckten Hutschienen |
+
+  Die Hutschienen unter den Abdeckungen werden nicht gezeichnet, nur die
+  Abdeckstreifen. Beide Spalten sind 1050 mm hoch (links 300 + 150 + 300 + 300,
+  rechts 600 + 150 + 300).
 
 - **Verplombt und abgedeckt** (Entscheidung Mensch 2027-01-01): Der Simulator prüft als
   Wiederholungsprüfung, dabei ist der Zählerschrank verplombt. Darstellung je Feld:
@@ -2820,8 +2835,8 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
   der Front (z.B. "E 35"). Im Modell schaltet jeder Hebel seinen Außenleiter; für das
   Freischalten müssen alle drei aus sein.
   **Abdeckung des NAR** (Angabe des Menschen 2027-01-01): Die Abdeckung hat eine
-  Reihe herausnehmbarer Abdeckstreifen, 45 mm hoch, über die ganze Breite des
-  Schranks (500 mm). Wo SLS und SPD sitzen, sind Streifen entfernt, und die 45 mm
+  Reihe herausnehmbarer Abdeckstreifen, 45 mm hoch, über die Breite des Feldes
+  (250 mm). Wo SLS und SPD sitzen, sind Streifen entfernt, und die 45 mm
   hohen Fronten ragen durch. Die übrige Breite der Reihe bleibt mit Streifen
   abgedeckt.
   Die Zählernummer steht auf dem Zähler und ist durch das Sichtfenster zu lesen. Der
@@ -2859,7 +2874,8 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 
 ### AAR (erste Stufe)
 
-Zwei durchgehende Hutschienen (kein Mittelsteg), nutzbar je etwa 24 TE:
+Zwei Hutschienen im Abstand von 150 mm, je 12 TE (Feldbreite 250 mm), auf derselben
+Höhe wie die oberen zwei Hutschienen im Verteilerfeld rechts:
 
 ```
 Hutschiene oben:  [RCD] [LS] [LS] [LS]          Stromkreise zu den Steckdosen
@@ -2916,7 +2932,7 @@ Check wiederverwendet werden können:
   "art": "hv",
   "zaehlerschrank": { "befestigung": "BKE" },
   "vorimpedanz_ohm": 0.25,
-  "hlak": { "name": "HLAK", "querschnitt_mm2": 16, "eingang": { "leitung": { "adern": [] } }, "abgang": { "leitung": { "adern": [] } } },
+  "hlak": { "name": "HLAK", "querschnitt_mm2": 16, "klemmen": [ { "funktion": "L1", "farbe": "braun", "eingang": { "netz": "N1" }, "abgang": { "netz": "N2" } } ] },
   "hutschienen": [ { "name": "H1", "gruppen": [ { "rcd": { "schaltvermoegen_ka": 10 }, "stromkreise": [ { "ls": { "schaltvermoegen_ka": 10 } } ] } ] } ],
   "reihenklemmen": { "vorhanden": true },
   "steckdosen_platzierung": []
@@ -2937,8 +2953,22 @@ Check wiederverwendet werden können:
   Entscheidung Mensch), so platziert, dass er nicht mit dem Hebel kollidiert. Ohne Angabe
   wird kein Aufdruck gezeichnet, die UV-Zeichnung und ihre Referenzbilder bleiben
   unverändert.
-- Erzeugt wird die HV wie die UV über eine Anforderung (`tools/demo_erstellung.js`) mit
-  einer zusätzlichen Angabe zur Anlagenart und zur Zählerbefestigung (sim-q8h.3).
+- **HLAK im Modell (sim-q8h.3):** Jede HLAK ist ein Bauteil `HLAK_L1` bis `HLAK_PE` mit
+  einem Netz für die Eingangsseite (Pin `i1`, bei PE `io1`) und einem für die
+  Abgangsseite (`o1`, bei PE `io2`). Der Verbindungsgraph entsteht unverändert aus
+  Netzplan und Bauteilliste (`generiereGraph()` in `tests/visuell/generate_anlage.js`),
+  die Klemme ist eine Kante zwischen den beiden Netzen. Messungen (Spannung, Drehfeld,
+  Zi, Zs, Fehlerwiderstand, gelöste Schraube) laufen ohne Änderung an der App.
+  `generiereAnlage()` hat dafür einen HV-Zweig (Kopfdaten `Art` = hv,
+  `Zählerbefestigung`), der `art`, `zaehlerschrank` und `hlak` schreibt.
+  Beispiel mit Netzen: `tests/visuell/testcase_14` (handgeschriebener Netzplan, ohne
+  Referenzbild, weil sich die Zeichnung des Zählerschranks noch ändert).
+- **Schrauben der HLAK:** Vorerst trennt jede Schraube einer Seite die ganze Klemme
+  (alle tragen dasselbe Netz). Welche Schraube welche Leitung hält (ein Eingang vom
+  Zähler, Abgang zur UV, Abgang zum RCD), wird festgelegt, sobald die Abgänge
+  verdrahtet sind (sim-q8h.4).
+- Erzeugung aus einer Anforderung (`tools/demo_erstellung.js`) mit Anlagenart und
+  Zählerbefestigung kommt mit der ersten prüfbaren Demo (sim-q8h.4).
 
 ### Prüfablauf (erste Stufe)
 
@@ -2960,7 +2990,8 @@ Jeder Schritt ist ein Kinder-Ticket von sim-q8h, sichtbar und testbar für sich:
 | 1 | Zählerschrank mit Feldern und leeren Hutschienen im AAR, leeres Steckdosenfeld, Werkzeuge; App lädt `art: "hv"` | sim-q8h.2 | Gemini |
 | 2a | HLAK: Zeichnung der fünf Klemmen mit je 8 Schrauben | sim-q8h.5 | Gemini |
 | 2b | HLAK: Netz und Messung, Einspeisung vorübergehend am HLAK-Eingang, Abgang zur UV messbar | sim-q8h.3 | Claude |
-| 3a | NAR: Zeichnung der fünf Kupfer-Sammelschienen und des SLS | sim-q8h.6 | Gemini |
+| 3a | NAR: Abdeckung mit Plombe und Abdeckstreifen, Fronten von SLS und SPD | sim-q8h.6 | Gemini |
+| 3c | Zählerschrank zweispaltig: Felder 250 mm breit, Hutschienen 12 TE, rechts Verteilerfeld (4 leere Hutschienen), zRfZ und APZ mit Abdeckstreifen; AAR, HLAK und NAR angepasst | neu | Gemini |
 | 3b | SLS als Trennstelle: Netz und Schalten, Einspeisung an den Sammelschienen | sim-q8h.7 | Claude |
 | 4 | Ein RCD, ein LS, eine Steckdose; erster Fahrplan und Check (erste prüfbare HV-Demo) | sim-q8h.4 | Claude |
 | 5 | Drei LS, zwei Steckdosen, ein Licht | sim-q8h.8 | Claude |

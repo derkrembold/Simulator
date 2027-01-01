@@ -569,9 +569,52 @@ function rcdTeil(ls, typ) {
   return { typ, in_ma: ls.fehlerstrom, ...rcdMesswerte(ls, typ) };
 }
 
+// Hauptverteilung (Kopfdaten "Art" = hv, docs/KONZEPT.md "Hauptverteilung",
+// sim-q8h.3): Zählerschrank statt Schaltkasten. Vorerst nur die fünf HLAK
+// (HLAK_L1 .. HLAK_PE) mit je einem Netz für Eingang (i1, bei PE io1) und
+// Abgang (o1, bei PE io2). Der Verbindungsgraph entsteht unverändert über
+// generiereGraph(), weil die HLAK normale Bauteile mit i/o-Pins sind.
+const HLAK_FUNKTIONEN = ['L1', 'L2', 'L3', 'N', 'PE'];
+
+function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
+  const hlakBauteile = HLAK_FUNKTIONEN.map((funktion) => bauteile.find((b) => b.name === `HLAK_${funktion}`));
+  const klemmen = HLAK_FUNKTIONEN.flatMap((funktion, i) => {
+    if (!hlakBauteile[i]) return [];
+    const [eingangPin, abgangPin] = funktion === 'PE' ? ['io1', 'io2'] : ['i1', 'o1'];
+    const eingang = findeNetz(netze, `HLAK_${funktion}.${eingangPin}`, funktion);
+    const abgang = findeNetz(netze, `HLAK_${funktion}.${abgangPin}`, funktion);
+    return [{
+      funktion,
+      farbe: eingang?.farbe ?? KABELFARBEN[funktion],
+      eingang: { netz: eingang?.netId ?? null },
+      abgang: { netz: abgang?.netId ?? null }
+    }];
+  });
+  const bezeichnung = kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner));
+  return {
+    name: kopfdaten['Name'],
+    beschreibung: kopfdaten['Beschreibung'],
+    ...(bezeichnung ? { bezeichnung } : {}),
+    art: 'hv',
+    zaehlerschrank: { befestigung: kopfdaten['Zählerbefestigung'] ?? 'BKE' },
+    netzform: kopfdaten['Netzform'],
+    spannung_einspeisung: parseInt(kopfdaten['Spannung Einspeisung'], 10),
+    spannung_stromkreise: parseInt(kopfdaten['Spannung Stromkreise'], 10),
+    ...(kopfdaten['Vorimpedanz'] ? { vorimpedanz_ohm: parseFloat(kopfdaten['Vorimpedanz'].replace(',', '.')) } : {}),
+    hlak: {
+      name: 'HLAK',
+      querschnitt_mm2: hlakBauteile.find(Boolean)?.maxQuerschnitt ?? 16,
+      klemmen
+    },
+    hutschienen: [],
+    steckdosen_platzierung: []
+  };
+}
+
 function generiereAnlage(ordner) {
   const { netze, bauteilTabelle } = parseNetzplan(ordner);
   const { bauteile, stromkreise, kopfdaten, steckdosenPlatzierung, maengel, beurteilung, mitKennzeichnung, legende } = parseBauteile(ordner);
+  if (kopfdaten['Art'] === 'hv') return generiereHvAnlage(ordner, netze, bauteile, kopfdaten);
 
   const findeBauteil = (name) => bauteile.find((b) => b.name === name);
   const hauptschalter = findeBauteil('Leistungsschalter') || findeBauteil('Hauptschalter');

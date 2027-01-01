@@ -2796,8 +2796,29 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 | AAR | offen (Kundenbereich, hier wird geprüft) |
 | RfZ | Abdeckung mit Plombe |
 | ZF | Abdeckung mit Plombe und Sichtfenster: Zähler sichtbar, Befestigung nicht; die Zählernummer muss lesbar sein |
-| NAR | Abdeckung mit Plombe, Griff des SLS durch einen Ausschnitt sichtbar und bedienbar; ob der SPD durch ein Sichtfenster zu sehen ist, ist noch offen |
+| NAR | Abdeckung mit Plombe; Griff des SLS und Front des SPD ragen durch Ausschnitte (SLS bedienbar) |
 
+  **SPD im NAR** (Angabe des Menschen 2027-01-01): In der HV gehört ein
+  Überspannungsschutz in den NAR, ein Kombi-Ableiter Typ 1+2 (Beispiel des Menschen:
+  DEHNshield ZP basic; gezeichnet wird ein neutrales Gerät ohne Herstellerlogo). Etwa
+  3 TE breit (53 mm). Der mittige, herausstehende Teil von 45 mm ragt durch die
+  Abdeckung, der Rest ist abgedeckt. Links unten auf der Front ein waagrechter
+  Anzeigestreifen: grün = in Ordnung, rot = Ableiter defekt. Rot ist ein Mangel:
+  "Schutz- und Überwachungseinrichtungen" n.i.O. und Eintrag in die Mängelliste. Fehlt
+  der SPD in der HV, ist das ebenfalls ein Mangel (`docs/BEDIENERPROZESS.md:84`). In der
+  Anlage: `spd: { "typ": "1+2", "anzeige": "gruen" | "rot" }`.
+  **SLS im NAR** (Angabe des Menschen 2027-01-01): wie der SPD mit einem mittigen,
+  herausstehenden Teil von 45 mm, der durch die Abdeckung ragt; 81 mm breit (4,5 TE).
+  Nebeneinander montiert liegen die Fronten von SLS und SPD bündig nebeneinander und
+  unterscheiden sich durch die Farbe: SLS weiß (wie LS und RCD im Simulator), SPD rot. Der SLS hat **drei einzelne
+  Schalthebel**, je Außenleiter einzeln ein- und ausschaltbar; daran unterscheidet er
+  sich vom dreipoligen Hauptschalter mit einem Hebel. Die drei Hebel werden gezeichnet
+  wie die Schalter von RCD und LS (`zeichneSchalter()` in `view/schaltkasten.js`). Auslösecharakteristik E (üblich)
+  oder Cs; Bemessungsstrom 35 A bei kleinen Anlagen, sonst 50 oder 63 A (80 und 100 A
+  selten, dann meist Wandlermessung, im Simulator nicht vorgesehen). In der Anlage:
+  `sls: { "charakteristik": "E" | "Cs", "nennstrom_a": 35 | 50 | 63 }`, Aufdruck auf
+  der Front (z.B. "E 35"). Im Modell schaltet jeder Hebel seinen Außenleiter; für das
+  Freischalten müssen alle drei aus sein.
   Die Zählernummer steht auf dem Zähler und ist durch das Sichtfenster zu lesen. Der
   Prüfer trägt sie ins Feld "Zähler-Nr." im Prüfprotokoll ein (`view/protokoll.js:413`).
   Bei der UV ist das Feld heute leer (`docs/BEDIENERPROZESS.md:59`, kein Zähler); für die

@@ -4,6 +4,18 @@
   "zaehlerschrank": {
     "befestigung": "Dreipunkt"
   },
+  "zaehler": {
+    "nummer": "1ISK0087654321"
+  },
+  "sls": {
+    "name": "SLS",
+    "charakteristik": "Cs",
+    "nennstrom_a": 50
+  },
+  "spd": {
+    "typ": "1+2",
+    "anzeige": "rot"
+  },
   "vorimpedanz_ohm": 0.25,
   "hlak": {
     "name": "HLAK",

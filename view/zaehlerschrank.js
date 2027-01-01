@@ -55,6 +55,23 @@ const HLAK_STIL = {
   PE: { gehaeuse: '#3a9b4e', kappe: '#236e33', gnge: true }
 };
 
+// Verplombter NAR (sim-q8h.6): durchgehende Reihe herausnehmbarer Abdeckstreifen
+// (45 mm = 90 px hoch) über die gesamte Feldbreite. SLS (81 mm = 162 px, 3
+// einzelne Hebel wie zeichneSchalter() in view/schaltkasten.js) und SPD
+// (53 mm = 106 px, neutraler Kombi-Ableiter Typ 1+2) sitzen bündig darin.
+const NAR_STREIFEN_HOEHE = 45 * MM; // 90 px
+const NAR_STREIFEN_TE = 18;         // 0,5 TE (9 mm) je Abdeckstreifen-Segment
+const SLS_BREITE = 81 * MM;         // 162 px (4,5 TE)
+const SPD_BREITE = 53 * MM;         // 106 px (~3 TE)
+
+// Schalter-Geometrie exakt wie zeichneSchalter() in view/schaltkasten.js:
+// feste weiße Box (bewegt sich nie), Hebel rotiert um 180° um die Box-Mitte.
+const SCHALTER_BREITE = 26;
+const SCHALTER_HOEHE = 36;
+const SCHALTER_HEBEL_RAND = 4;
+const SCHALTER_HEBEL_BALKEN_HOEHE = 4;
+const SCHALTER_HEBEL_LINIEN_PADDING = 2;
+
 const FARBEN = {
   hutschiene: {
     kanal: '#b8bcc1',
@@ -396,8 +413,407 @@ function zeichneLeeresFeld(parent, { id, x, y, breite, hoehe, kurz, untertitel, 
   parent.appendChild(g);
 }
 
+// Plombe (Draht + kleine Kunststoff-/Bleiplombe) auf verplombten Abdeckungen
+// (RfZ, ZF, NAR).
+function zeichnePlombe(parent, x, y) {
+  const g = svgEl('g', { 'data-plombe': 'true', 'pointer-events': 'none' });
+  // Verplombte Befestigungsschraube
+  g.appendChild(svgEl('circle', {
+    cx: x, cy: y, r: 6.5, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 1.1
+  }));
+  g.appendChild(svgEl('line', {
+    x1: x - 3.5, y1: y - 2, x2: x + 3.5, y2: y + 2,
+    stroke: '#334155', 'stroke-width': 1.2, 'stroke-linecap': 'round'
+  }));
+  // Plombendraht zur Plombe
+  g.appendChild(svgEl('path', {
+    d: `M ${x + 5} ${y + 2} C ${x + 14} ${y + 4}, ${x + 16} ${y + 12}, ${x + 22} ${y + 14}`,
+    fill: 'none', stroke: '#64748b', 'stroke-width': 1.3
+  }));
+  // Plombenkörper (dezentes Rot/Orange-Siegel wie EVU-Plombe)
+  g.appendChild(svgEl('circle', {
+    cx: x + 26, cy: y + 16, r: 7.5, fill: '#b91c1c', stroke: '#7f1d1d', 'stroke-width': 1
+  }));
+  g.appendChild(svgEl('circle', {
+    cx: x + 26, cy: y + 16, r: 4.2, fill: 'none', stroke: 'rgba(255, 255, 255, 0.55)', 'stroke-width': 0.9
+  }));
+  parent.appendChild(g);
+}
+
+// Geschlossene, verplombte Abdeckhaube für RfZ, ZF oder NAR.
+// Wenn `kurz` fehlt, entfällt die Kopfzeile (z.B. NAR).
+function zeichneVerplombteAbdeckung(parent, { id, x, y, breite, hoehe, kurz = null, untertitel = '', hoeheCm = null }) {
+  const g = svgEl('g', { 'data-feld': id, 'data-verplombt': 'true' });
+
+  // Grundfläche der Abdeckung
+  g.appendChild(svgEl('rect', {
+    x, y, width: breite, height: hoehe, rx: 3,
+    fill: '#e9eef4', stroke: '#64748b', 'stroke-width': 1.4
+  }));
+  // Dezente innere Prägekante (Kunststoff-Abdeckhaube)
+  g.appendChild(svgEl('rect', {
+    x: x + 6, y: y + 6, width: breite - 12, height: hoehe - 12, rx: 2.5,
+    fill: '#f1f5f9', stroke: '#cbd5e1', 'stroke-width': 1
+  }));
+  if (kurz) {
+    g.appendChild(svgEl('line', {
+      x1: x + 16, y1: y + 40, x2: x + breite - 16, y2: y + 40,
+      stroke: '#cbd5e1', 'stroke-width': 1
+    }));
+    zeichneFeldKopf(g, { x, y, breite, kurz, untertitel, hoeheCm });
+  }
+
+  // Unverplombte Ecken-Befestigung links + verplombte Schraube unten rechts
+  for (const [sx, sy] of [[x + 22, y + hoehe - 22], [x + breite - 50, y + hoehe - 28]]) {
+    if (sx === x + 22) {
+      g.appendChild(svgEl('circle', {
+        cx: sx, cy: sy, r: 5.5, fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': 1
+      }));
+    } else {
+      zeichnePlombe(g, sx, sy);
+    }
+  }
+
+  parent.appendChild(g);
+  return g;
+}
+
+// Angedeuteter Zähler hinter einem Sichtfenster im verplombten ZF (sim-q8h.6).
+function zeichneZaehlerSichtfenster(parent, { x, y, breite, hoehe, befestigung, zaehler }) {
+  const fensterW = 340;
+  const fensterH = 260;
+  const fx = Math.round(x + (breite - fensterW) / 2);
+  const fy = Math.round(y + 44 + (hoehe - 44 - fensterH) / 2);
+
+  const g = svgEl('g', { 'data-sichtfenster': 'zaehler' });
+  // Fensterrahmen in der Abdeckung
+  g.appendChild(svgEl('rect', {
+    x: fx - 6, y: fy - 6, width: fensterW + 12, height: fensterH + 12, rx: 6,
+    fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': 1.2
+  }));
+  // Dunkler Innenraum hinter dem Glas
+  g.appendChild(svgEl('rect', {
+    x: fx, y: fy, width: fensterW, height: fensterH, rx: 4,
+    fill: '#dce3ec', stroke: '#475569', 'stroke-width': 1.4
+  }));
+
+  // Schlichtes Zählergehäuse (neutral ohne Herstellerlogo)
+  const zw = 220;
+  const zh = 200;
+  const zx = Math.round(fx + (fensterW - zw) / 2);
+  const zy = Math.round(fy + (fensterH - zh) / 2);
+  g.appendChild(svgEl('rect', {
+    x: zx, y: zy, width: zw, height: zh, rx: 6,
+    fill: '#f8fafc', stroke: '#475569', 'stroke-width': 1.4
+  }));
+  // Oberes Labelband
+  g.appendChild(svgEl('rect', {
+    x: zx + 1, y: zy + 1, width: zw - 2, height: 24, rx: 5,
+    fill: '#e2e8f0'
+  }));
+  const typText = svgEl('text', {
+    x: zx + zw / 2, y: zy + 17,
+    'text-anchor': 'middle', 'font-size': 11, 'font-weight': '600', fill: '#334155'
+  });
+  typText.textContent = befestigung === 'Dreipunkt' ? 'Drehstromzähler (3-Punkt)' : 'eHZ (BKE)';
+  g.appendChild(typText);
+
+  // LCD-Display
+  g.appendChild(svgEl('rect', {
+    x: zx + 22, y: zy + 38, width: zw - 44, height: 52, rx: 3,
+    fill: '#c8d6c3', stroke: '#475569', 'stroke-width': 1.2
+  }));
+  const stand = svgEl('text', {
+    x: zx + zw - 30, y: zy + 72,
+    'text-anchor': 'end', 'font-family': 'monospace', 'font-size': 17, 'font-weight': '700', fill: '#1e293b'
+  });
+  stand.textContent = '012485 kWh';
+  g.appendChild(stand);
+
+  // Optische Schnittstelle + Status-LED (dezente Details)
+  g.appendChild(svgEl('circle', {
+    cx: zx + zw - 34, cy: zy + 114, r: 10, fill: '#e2e8f0', stroke: '#64748b', 'stroke-width': 1
+  }));
+  g.appendChild(svgEl('circle', {
+    cx: zx + 32, cy: zy + 114, r: 3.5, fill: '#ef4444'
+  }));
+
+  // Zählernummer-Schild (vom Prüfer durch das Sichtfenster ablesbar)
+  const nummer = zaehler?.nummer ?? '1EMH0012345678';
+  g.appendChild(svgEl('rect', {
+    x: zx + 18, y: zy + 142, width: zw - 36, height: 34, rx: 2,
+    fill: '#ffffff', stroke: '#94a3b8', 'stroke-width': 1
+  }));
+  const nrLabel = svgEl('text', {
+    x: zx + 24, y: zy + 154,
+    'font-size': 8.5, 'font-weight': '600', fill: '#64748b'
+  });
+  nrLabel.textContent = 'Zähler-Nr.';
+  g.appendChild(nrLabel);
+  const nrText = svgEl('text', {
+    x: zx + zw / 2, y: zy + 170,
+    'text-anchor': 'middle', 'font-family': 'monospace', 'font-size': 12.5, 'font-weight': '700',
+    fill: '#0f172a', 'data-zaehler-nummer': nummer
+  });
+  nrText.textContent = nummer;
+  g.appendChild(nrText);
+
+  // Dezente Glas-Reflexion über das Sichtfenster
+  g.appendChild(svgEl('path', {
+    d: `M ${fx + 10} ${fy + 10} L ${fx + 110} ${fy + 10} L ${fx + 40} ${fy + fensterH - 10} L ${fx + 10} ${fy + fensterH - 10} Z`,
+    fill: 'rgba(255, 255, 255, 0.18)', 'pointer-events': 'none'
+  }));
+
+  parent.appendChild(g);
+}
+
+// Einzelschalter-Hebel im Stil von zeichneSchalter() in view/schaltkasten.js:
+// feste weiße Box (bewegt sich nie), Hebel dreht um 180° um die Box-Mitte.
+function zeichneSlsHebel(parent, { mitteX, mitteY, schalterId, bauteilName, pol, onKlick, initialGeschlossen = true }) {
+  const x = mitteX - SCHALTER_BREITE / 2;
+  const boxY = mitteY - SCHALTER_HOEHE / 2;
+
+  const g = svgEl('g', {
+    'data-schalter': schalterId,
+    'data-bauteil': bauteilName,
+    'data-pol': pol
+  });
+  g.appendChild(svgEl('rect', {
+    x, y: boxY, width: SCHALTER_BREITE, height: SCHALTER_HOEHE,
+    fill: '#f5f5f5', stroke: '#555555', 'stroke-width': 1.2
+  }));
+
+  const hebelBreite = SCHALTER_BREITE - 2 * SCHALTER_HEBEL_RAND;
+  const hebelHoehe = SCHALTER_HOEHE / 2 - SCHALTER_HEBEL_RAND;
+  const hebelX = mitteX - hebelBreite / 2;
+  const hebelY = mitteY - hebelHoehe;
+
+  const hebel = svgEl('g', {});
+  hebel.appendChild(svgEl('rect', {
+    x: hebelX, y: hebelY, width: hebelBreite, height: hebelHoehe,
+    fill: '#e2e8f0', stroke: '#1e293b', 'stroke-width': 1
+  }));
+  hebel.appendChild(svgEl('rect', {
+    x: hebelX, y: hebelY, width: hebelBreite, height: SCHALTER_HEBEL_BALKEN_HOEHE, fill: '#1e293b'
+  }));
+  const linienBereichHoehe = hebelHoehe - SCHALTER_HEBEL_BALKEN_HOEHE;
+  for (let i = 0; i < 3; i++) {
+    const ly = hebelY + SCHALTER_HEBEL_BALKEN_HOEHE + SCHALTER_HEBEL_LINIEN_PADDING
+      + i * ((linienBereichHoehe - 2 * SCHALTER_HEBEL_LINIEN_PADDING) / 2);
+    hebel.appendChild(svgEl('line', {
+      x1: hebelX + SCHALTER_HEBEL_LINIEN_PADDING, x2: hebelX + hebelBreite - SCHALTER_HEBEL_LINIEN_PADDING,
+      y1: ly, y2: ly, stroke: '#334155', 'stroke-width': 1
+    }));
+  }
+  g.appendChild(hebel);
+
+  let geschlossen = initialGeschlossen;
+  function hebelAnwenden() {
+    if (geschlossen) {
+      hebel.removeAttribute('transform');
+    } else {
+      hebel.setAttribute('transform', `rotate(180, ${mitteX}, ${mitteY})`);
+    }
+  }
+  hebelAnwenden();
+
+  g.style.cursor = 'pointer';
+  g.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    geschlossen = !geschlossen;
+    hebelAnwenden();
+    onKlick?.(geschlossen);
+  });
+
+  parent.appendChild(g);
+
+  return {
+    setGeschlossen(neu) {
+      if (neu === geschlossen) return;
+      geschlossen = neu;
+      hebelAnwenden();
+      onKlick?.(geschlossen);
+    }
+  };
+}
+
+// Zeichnet einen zusammenhängenden Bereich aus Abdeckstreifen in der 45-mm-Reihe.
+function zeichneAbdeckstreifen(parent, x, y, breite, hoehe) {
+  if (breite <= 0) return;
+  const g = svgEl('g', { 'data-abdeckstreifen': 'true', 'pointer-events': 'none' });
+  g.appendChild(svgEl('rect', {
+    x, y, width: breite, height: hoehe,
+    fill: '#dde3ec', stroke: '#94a3b8', 'stroke-width': 1
+  }));
+  // Vertikale Trennfugen der einzelnen herausnehmbaren Streifen
+  for (let sx = x + NAR_STREIFEN_TE; sx < x + breite - 4; sx += NAR_STREIFEN_TE) {
+    g.appendChild(svgEl('line', {
+      x1: sx, y1: y + 1, x2: sx, y2: y + hoehe - 1,
+      stroke: '#b6c0cf', 'stroke-width': 0.9
+    }));
+  }
+  // Dezente obere Lichtkante und untere Schattenkante der Streifenreihe
+  g.appendChild(svgEl('line', {
+    x1: x + 1, y1: y + 1.5, x2: x + breite - 1, y2: y + 1.5,
+    stroke: 'rgba(255, 255, 255, 0.7)', 'stroke-width': 1
+  }));
+  g.appendChild(svgEl('line', {
+    x1: x + 1, y1: y + hoehe - 1.5, x2: x + breite - 1, y2: y + hoehe - 1.5,
+    stroke: 'rgba(15, 23, 42, 0.12)', 'stroke-width': 1
+  }));
+  parent.appendChild(g);
+}
+
+// SLS-Front (81 x 45 mm = 162 x 90 px, weiß) mit 3 einzeln schaltbaren Hebeln.
+function zeichneSls(parent, { x, y, sls, onSchalterKlick, schalterHandles }) {
+  const bauteilName = sls.name ?? 'SLS';
+  const char = sls.charakteristik ?? 'E';
+  const nennstrom = sls.nennstrom_a ?? 35;
+  const g = svgEl('g', { 'data-sls': bauteilName });
+
+  // Weißes Gehäuse bündig in der 45-mm-Reihe
+  g.appendChild(svgEl('rect', {
+    x, y, width: SLS_BREITE, height: NAR_STREIFEN_HOEHE,
+    fill: '#f1f4f8', stroke: '#334155', 'stroke-width': 1.2
+  }));
+  // Dezente Pol-Trennlinien (3 Pole à 54 px)
+  const polBreite = SLS_BREITE / 3;
+  for (let i = 1; i < 3; i++) {
+    const px = x + i * polBreite;
+    g.appendChild(svgEl('line', {
+      x1: px, y1: y + 1, x2: px, y2: y + NAR_STREIFEN_HOEHE - 1,
+      stroke: 'rgba(15, 23, 42, 0.16)', 'stroke-width': 0.9
+    }));
+  }
+
+  // Aufdruck Charakteristik + Bemessungsstrom (z.B. "E 35")
+  const aufdruck = svgEl('text', {
+    x: x + 8, y: y + 16,
+    'font-size': 12, 'font-weight': '700', fill: '#0f172a'
+  });
+  aufdruck.textContent = `${char} ${nennstrom}`;
+  g.appendChild(aufdruck);
+
+  const slsTag = svgEl('text', {
+    x: x + SLS_BREITE - 8, y: y + 15,
+    'text-anchor': 'end', 'font-size': 10, 'font-weight': '600', fill: '#475569'
+  });
+  slsTag.textContent = 'SLS';
+  g.appendChild(slsTag);
+
+  // Drei einzelne Schalthebel (L1, L2, L3)
+  const pole = ['L1', 'L2', 'L3'];
+  pole.forEach((pol, i) => {
+    const mitteX = x + i * polBreite + polBreite / 2;
+    const schalterId = `${bauteilName}_${pol}`;
+    const handle = zeichneSlsHebel(g, {
+      mitteX,
+      mitteY: y + 48,
+      schalterId,
+      bauteilName,
+      pol,
+      onKlick: (geschlossen) => onSchalterKlick?.(schalterId, geschlossen)
+    });
+    schalterHandles?.set(schalterId, handle);
+
+    const polLabel = svgEl('text', {
+      x: mitteX, y: y + NAR_STREIFEN_HOEHE - 6,
+      'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': '600', fill: '#475569',
+      'pointer-events': 'none'
+    });
+    polLabel.textContent = pol;
+    g.appendChild(polLabel);
+  });
+
+  parent.appendChild(g);
+}
+
+// SPD-Front (Kombi-Ableiter Typ 1+2, 53 x 45 mm = 106 x 90 px, rot, neutral
+// ohne Herstellerlogo) mit waagrechtem Anzeigestreifen links unten (gruen/rot).
+function zeichneSpd(parent, { x, y, spd }) {
+  const anzeige = spd.anzeige === 'rot' ? 'rot' : 'gruen';
+  const typ = spd.typ ?? '1+2';
+  const g = svgEl('g', { 'data-spd': 'true', 'data-spd-anzeige': anzeige });
+
+  // Rotes Gehäuse bündig neben dem SLS
+  g.appendChild(svgEl('rect', {
+    x, y, width: SPD_BREITE, height: NAR_STREIFEN_HOEHE,
+    fill: '#c81e1e', stroke: '#7f1d1d', 'stroke-width': 1.2
+  }));
+  // Dezente innere Lichtkante
+  g.appendChild(svgEl('rect', {
+    x: x + 1.5, y: y + 1.5, width: SPD_BREITE - 3, height: NAR_STREIFEN_HOEHE - 3,
+    fill: 'none', stroke: 'rgba(255, 255, 255, 0.22)', 'stroke-width': 1
+  }));
+
+  // Neutrale Typ-Beschriftung (ohne Herstellerlogo)
+  const titel = svgEl('text', {
+    x: x + 10, y: y + 20,
+    'font-size': 12, 'font-weight': '700', fill: '#ffffff'
+  });
+  titel.textContent = 'SPD';
+  g.appendChild(titel);
+
+  const sub = svgEl('text', {
+    x: x + 10, y: y + 35,
+    'font-size': 10, 'font-weight': '600', fill: 'rgba(255, 255, 255, 0.88)'
+  });
+  sub.textContent = `Typ ${typ}`;
+  g.appendChild(sub);
+
+  // Waagrechter Status-Anzeigestreifen links unten im hellen Kontrastrahmen,
+  // damit sowohl Grün als auch Rot auf dem roten Gehäuse sofort erkennbar sind.
+  g.appendChild(svgEl('rect', {
+    x: x + 9, y: y + NAR_STREIFEN_HOEHE - 22, width: 34, height: 13, rx: 2,
+    fill: '#f8fafc', stroke: '#475569', 'stroke-width': 1
+  }));
+  g.appendChild(svgEl('rect', {
+    x: x + 11.5, y: y + NAR_STREIFEN_HOEHE - 19.5, width: 29, height: 8, rx: 1,
+    fill: anzeige === 'rot' ? '#ef4444' : '#16a34a',
+    'data-spd-status': anzeige
+  }));
+
+  parent.appendChild(g);
+}
+
+// Verplombter NAR mit durchgehender 45-mm-Abdeckstreifen-Reihe, SLS und SPD.
+function zeichneNar(parent, { x, y, breite, hoehe, sls, spd, onSchalterKlick, schalterHandles }) {
+  const g = zeichneVerplombteAbdeckung(parent, {
+    id: 'nar', x, y, breite, hoehe
+  });
+
+  // 45-mm-Streifenreihe mittig über die gesamte Breite (innerhalb der 6-px-Prägekante)
+  const reiheX = x + 6;
+  const reiheBreite = breite - 12;
+  const reiheY = Math.round(y + (hoehe - NAR_STREIFEN_HOEHE) / 2);
+
+  // Rahmen der 45-mm-Aussparung
+  g.appendChild(svgEl('rect', {
+    x: reiheX, y: reiheY - 3, width: reiheBreite, height: NAR_STREIFEN_HOEHE + 6,
+    fill: '#cbd5e1', stroke: '#94a3b8', 'stroke-width': 1
+  }));
+
+  // SLS und SPD liegen bündig nebeneinander in der Streifenreihe; links und
+  // rechts davon verbleiben die herausnehmbaren Abdeckstreifen.
+  const linksStreifen = 90; // 5 x 0,5 TE links vom SLS
+  let curX = reiheX;
+  zeichneAbdeckstreifen(g, curX, reiheY, linksStreifen, NAR_STREIFEN_HOEHE);
+  curX += linksStreifen;
+
+  if (sls) {
+    zeichneSls(g, { x: curX, y: reiheY, sls, onSchalterKlick, schalterHandles });
+    curX += SLS_BREITE;
+  }
+  if (spd) {
+    zeichneSpd(g, { x: curX, y: reiheY, spd });
+    curX += SPD_BREITE;
+  }
+
+  zeichneAbdeckstreifen(g, curX, reiheY, reiheX + reiheBreite - curX, NAR_STREIFEN_HOEHE);
+}
+
 export const ZaehlerschrankView = {
-  render(anlage, container, onSchraubeKlick) {
+  render(anlage, container, onSchraubeKlick, onSchalterKlick) {
     container.innerHTML = '';
 
     const befestigung = anlage.zaehlerschrank?.befestigung === 'Dreipunkt' ? 'Dreipunkt' : 'BKE';
@@ -508,42 +924,50 @@ export const ZaehlerschrankView = {
     }
     svg.appendChild(aarG);
 
-    // 2./3. RfZ und ZF (abhängig von zaehlerschrank.befestigung)
+    // 2./3. RfZ und ZF (abhängig von zaehlerschrank.befestigung): verplombt,
+    // ZF mit Sichtfenster für den Zähler und lesbarer Zählernummer (sim-q8h.6).
     if (befestigung === 'Dreipunkt') {
       const zfRfzY = AAR_HOEHE + FELD_ABSTAND / 2;
       const zfRfzHoehe = RFZ_HOEHE + ZF_HOEHE - FELD_ABSTAND;
-      zeichneLeeresFeld(svg, {
+      const zfRfzG = zeichneVerplombteAbdeckung(svg, {
         id: 'zf-rfz',
         x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe,
-        kurz: 'ZF / RfZ', untertitel: 'Zählerfeld (Dreipunktbefestigung)', hoeheCm: 45,
-        hinweis: 'Leerfeld – Dreipunktzähler und Zusatzanwendungen folgen'
+        kurz: 'ZF / RfZ', untertitel: 'Zählerfeld (Dreipunktbefestigung, verplombt)', hoeheCm: 45
+      });
+      zeichneZaehlerSichtfenster(zfRfzG, {
+        x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe,
+        befestigung, zaehler: anlage.zaehler
       });
     } else {
       const rfzY = AAR_HOEHE + FELD_ABSTAND / 2;
       const rfzHoehe = RFZ_HOEHE - FELD_ABSTAND;
-      zeichneLeeresFeld(svg, {
+      zeichneVerplombteAbdeckung(svg, {
         id: 'rfz',
         x: feldX, y: rfzY, breite: feldBreite, hoehe: rfzHoehe,
-        kurz: 'RfZ', untertitel: 'Raum für Zusatzanwendungen', hoeheCm: 15,
-        hinweis: 'Leerfeld – SMGW und Steuerbox folgen'
+        kurz: 'RfZ', untertitel: 'Raum für Zusatzanwendungen (verplombt)', hoeheCm: 15
       });
 
       const zfY = AAR_HOEHE + RFZ_HOEHE + FELD_ABSTAND / 2;
       const zfHoehe = ZF_HOEHE - FELD_ABSTAND;
-      zeichneLeeresFeld(svg, {
+      const zfG = zeichneVerplombteAbdeckung(svg, {
         id: 'zf',
         x: feldX, y: zfY, breite: feldBreite, hoehe: zfHoehe,
-        kurz: 'ZF', untertitel: 'Zählerfeld (BKE)', hoeheCm: 30,
-        hinweis: 'Leerfeld – Zählerplatz folgt'
+        kurz: 'ZF', untertitel: 'Zählerfeld (BKE, verplombt)', hoeheCm: 30
+      });
+      zeichneZaehlerSichtfenster(zfG, {
+        x: feldX, y: zfY, breite: feldBreite, hoehe: zfHoehe,
+        befestigung, zaehler: anlage.zaehler
       });
     }
 
-    // 4. NAR (unterer Anschlussraum, 30 cm): keine Hutschienen, vorerst leer
-    zeichneLeeresFeld(svg, {
-      id: 'nar',
+    // 4. NAR (unterer Anschlussraum, 30 cm): verplombte Abdeckung mit 45-mm-
+    // Abdeckstreifen-Reihe, SLS (3 Einzelschalter) und optionalem SPD.
+    zeichneNar(svg, {
       x: feldX, y: narY, breite: feldBreite, hoehe: narHoehe,
-      kurz: 'NAR', untertitel: 'Unterer Anschlussraum', hoeheCm: 30,
-      hinweis: 'Leerfeld – 5 Sammelschienen und SLS folgen'
+      sls: anlage.sls,
+      spd: anlage.spd,
+      onSchalterKlick,
+      schalterHandles
     });
 
     return { svg, schalterHandles };

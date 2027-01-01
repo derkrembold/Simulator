@@ -4,6 +4,18 @@
   "zaehlerschrank": {
     "befestigung": "BKE"
   },
+  "zaehler": {
+    "nummer": "1EMH0012345678"
+  },
+  "sls": {
+    "name": "SLS",
+    "charakteristik": "E",
+    "nennstrom_a": 35
+  },
+  "spd": {
+    "typ": "1+2",
+    "anzeige": "gruen"
+  },
   "vorimpedanz_ohm": 0.25,
   "hlak": {
     "name": "HLAK",

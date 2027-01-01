@@ -576,18 +576,28 @@ function rcdTeil(ls, typ) {
 // generiereGraph(), weil die HLAK normale Bauteile mit i/o-Pins sind.
 const HLAK_FUNKTIONEN = ['L1', 'L2', 'L3', 'N', 'PE'];
 
-function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
+// Eine Seite der HLAK: je Netz am Pin eine Ader, in der Reihenfolge des
+// Netzplans. Die erste Ader sitzt unter der ersten wirksamen Schraube der
+// Seite, die zweite unter der zweiten (e1/e2 oben, a3/a4 unten: e1
+// Zählerleitung, a3 Hauptleitung zur UV, a4 Abgang im AAR, Entscheidung Mensch
+// an sim-q8h.14).
+function baueHlakSeite(netze, pin, funktion) {
+  const netzIds = findeAlleNetze(netze, pin, funktion);
+  const adern = netzIds.map((netId) => baueAder({ netId, ...netze[netId] }, funktion));
+  return { netz: netzIds[0] ?? null, leitung: { typ: netze[netzIds[0]]?.kabeltyp ?? 'NYM-J', adern } };
+}
+
+function generiereHvAnlage(ordner, { netze, bauteilTabelle }, { bauteile, stromkreise, kopfdaten, steckdosenPlatzierung, maengel, beurteilung, mitKennzeichnung, legende }) {
   const hlakBauteile = HLAK_FUNKTIONEN.map((funktion) => bauteile.find((b) => b.name === `HLAK_${funktion}`));
   const klemmen = HLAK_FUNKTIONEN.flatMap((funktion, i) => {
     if (!hlakBauteile[i]) return [];
     const [eingangPin, abgangPin] = funktion === 'PE' ? ['io1', 'io2'] : ['i1', 'o1'];
     const eingang = findeNetz(netze, `HLAK_${funktion}.${eingangPin}`, funktion);
-    const abgang = findeNetz(netze, `HLAK_${funktion}.${abgangPin}`, funktion);
     return [{
       funktion,
       farbe: eingang?.farbe ?? KABELFARBEN[funktion],
-      eingang: { netz: eingang?.netId ?? null, ...baueEinzelAder(netze, `HLAK_${funktion}.${eingangPin}`, funktion) },
-      abgang: { netz: abgang?.netId ?? null, ...baueEinzelAder(netze, `HLAK_${funktion}.${abgangPin}`, funktion) }
+      eingang: baueHlakSeite(netze, `HLAK_${funktion}.${eingangPin}`, funktion),
+      abgang: baueHlakSeite(netze, `HLAK_${funktion}.${abgangPin}`, funktion)
     }];
   });
   // SLS im NAR (sim-q8h.7): je Pol ein Bauteil SLS_L1 .. SLS_L3, weil jeder
@@ -597,7 +607,11 @@ function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
   const slsPol = bauteile.find((b) => /^SLS_L[123]$/.test(b.name));
   const sls = slsPol ? { name: 'SLS', charakteristik: slsPol.typ, nennstrom_a: slsPol.nennstrom } : null;
   const bezeichnung = kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner));
-  return {
+  // RCD, LS und Reihenklemmen im AAR wie in der UV (sim-q8h.14). Ein RCBO
+  // müsste direkt an der HLAK hängen, das prüft pruefeRcboEinbau() noch nicht.
+  const { hutschienen, peNetzDerHutschiene } = baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, null);
+  const reihenklemmenTabelle = Object.entries(bauteilTabelle).find(([name]) => name.startsWith('Reihenklemme_'))?.[1] ?? null;
+  const anlage = {
     name: kopfdaten['Name'],
     beschreibung: kopfdaten['Beschreibung'],
     ...(bezeichnung ? { bezeichnung } : {}),
@@ -607,99 +621,30 @@ function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
     spannung_einspeisung: parseInt(kopfdaten['Spannung Einspeisung'], 10),
     spannung_stromkreise: parseInt(kopfdaten['Spannung Stromkreise'], 10),
     ...(kopfdaten['Vorimpedanz'] ? { vorimpedanz_ohm: parseFloat(kopfdaten['Vorimpedanz'].replace(',', '.')) } : {}),
+    ...(maengel.length > 0 ? { erwartete_maengel: maengel } : {}),
+    ...(beurteilung.length > 0 ? { erwartete_beurteilung: beurteilung } : {}),
     ...(sls ? { sls } : {}),
     hlak: {
       name: 'HLAK',
       querschnitt_mm2: hlakBauteile.find(Boolean)?.maxQuerschnitt ?? 16,
       klemmen
     },
-    hutschienen: [],
-    steckdosen_platzierung: []
+    steckdosen_platzierung: steckdosenPlatzierung,
+    reihenklemmen: { vorhanden: true, breite_mm: 6, hoehe_mm: 49 },
+    hutschienen,
+    ...(reihenklemmenTabelle ? { hutschiene_reihenklemmen: { name: reihenklemmenTabelle, pe_netz: peNetzDerHutschiene(reihenklemmenTabelle) } } : {})
   };
+  setzeKennzeichnung(anlage, bauteile, mitKennzeichnung, legende);
+  return anlage;
 }
 
-function generiereAnlage(ordner) {
-  const { netze, bauteilTabelle } = parseNetzplan(ordner);
-  const { bauteile, stromkreise, kopfdaten, steckdosenPlatzierung, maengel, beurteilung, mitKennzeichnung, legende } = parseBauteile(ordner);
-  if (kopfdaten['Art'] === 'hv') return generiereHvAnlage(ordner, netze, bauteile, kopfdaten);
-
-  const findeBauteil = (name) => bauteile.find((b) => b.name === name);
-  const hauptschalter = findeBauteil('Leistungsschalter') || findeBauteil('Hauptschalter');
-  const lKlemme = findeBauteil('L-Klemme');
-  const nKlemme = findeBauteil('N-Klemme');
-  const l1Klemme = findeBauteil('L1-Klemme');
-  const l2Klemme = findeBauteil('L2-Klemme');
-  const l3Klemme = findeBauteil('L3-Klemme');
-
-  // Bei einem 3-poligen Hauptschalter (L1+L2+L3, kein N-Pol) müssen alle drei
-  // Phasen geschaltet werden statt nur L1+N - siehe testcase_04.
-  const hauptschalterFunktionen = hauptschalter.pole === 3 ? ['L1', 'L2', 'L3'] : ['L1', 'N'];
-
-  const anlage = {
-    name: kopfdaten['Name'],
-    beschreibung: kopfdaten['Beschreibung'],
-    // Anlagenbezeichnung auf dem Schild im Schaltkasten (sim-3jr): aus den
-    // Kopfdaten (Demo-Werkzeug), sonst aus dem Ordnernamen. Der Prüfling soll
-    // nicht sehen, dass es ein Testcase ist.
-    ...((kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner)))
-      ? { bezeichnung: kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner)) } : {}),
-    // Raum des Verteilers (sim-3jr): Kopfdaten "Standort" im Prüfprotokoll,
-    // angezeigt auf der Steckdosen-Fläche. Optional.
-    ...(kopfdaten['Standort'] ? { standort: kopfdaten['Standort'] } : {}),
-    netzform: kopfdaten['Netzform'],
-    spannung_einspeisung: parseInt(kopfdaten['Spannung Einspeisung'], 10),
-    spannung_stromkreise: parseInt(kopfdaten['Spannung Stromkreise'], 10),
-    // Vorimpedanz der Einspeisung (sim-vdo); ohne Eintrag rechnet die App mit 0,14 Ω.
-    ...(kopfdaten['Vorimpedanz'] ? { vorimpedanz_ohm: parseFloat(kopfdaten['Vorimpedanz'].replace(',', '.')) } : {}),
-    // Punkte, die der Prüfling unter Mängel bzw. Beurteilung nennen muss
-    // (sim-03t, controller/protokoll_check.js); fehlen sie, darf das Feld
-    // leer bleiben.
-    ...(maengel.length > 0 ? { erwartete_maengel: maengel } : {}),
-    ...(beurteilung.length > 0 ? { erwartete_beurteilung: beurteilung } : {}),
-
-    // Raster für das Steckdosen-View-Objekt oberhalb des Schaltkastens (siehe
-    // view/steckdosen.js und die "## Steckdosen (Platzierung)"-Tabelle in
-    // bauteile.md) - der Endstellen-Typ (Steckdose/Anschlussdose) steht NICHT
-    // hier, sondern wird über `bezeichnung` in stromkreise[].endstelle
-    // nachgeschlagen (keine Redundanz).
-    steckdosen_platzierung: steckdosenPlatzierung,
-
-    reihenklemmen: { vorhanden: true, breite_mm: 6, hoehe_mm: 49 },
-
-    pe_klemme: baueKlemme(netze, 'PE-Klemme', 'io1', 'io2', 'PE'),
-
-    hauptsicherung: {
-      typ: hauptschalter.name,
-      // Bauteilname aus bauteile.md (z.B. "Leistungsschalter") - verbindende ID
-      // zum Verbindungsgraphen (siehe KONZEPT.md "Schalter"), getrennt vom
-      // (unbenutzten, aber aus Kompatibilität belassenen) `typ`-Feld oben.
-      name: hauptschalter.name,
-      polig: hauptschalter.pole,
-      te: TE_TABELLE[`Hauptschalter-${hauptschalter.pole}`],
-      in: hauptschalter.nennstrom,
-      eingang: baueLeitung(netze, hauptschalter.name, 'i', hauptschalterFunktionen),
-      ausgang: baueLeitung(netze, hauptschalter.name, 'o', hauptschalterFunktionen)
-    },
-
-    hutschienen: []
-  };
-
-  if (lKlemme) {
-    anlage.l_klemme = baueKlemme(netze, 'L-Klemme', 'i1', 'o1', 'L1');
-  }
-  if (nKlemme) {
-    anlage.n_klemme = baueKlemme(netze, 'N-Klemme', 'i1', 'o1', 'N');
-  }
-  if (l1Klemme) {
-    anlage.l1_klemme = baueKlemme(netze, 'L1-Klemme', 'i1', 'o1', 'L1');
-  }
-  if (l2Klemme) {
-    anlage.l2_klemme = baueKlemme(netze, 'L2-Klemme', 'i1', 'o1', 'L2');
-  }
-  if (l3Klemme) {
-    anlage.l3_klemme = baueKlemme(netze, 'L3-Klemme', 'i1', 'o1', 'L3');
-  }
-
+// Geräte-Hutschienen (sim-q8h.14, aus generiereAnlage() herausgelöst, damit
+// UV und Hauptverteilung sie gleich bauen): Gruppen aus der Spalte "Gruppe"
+// (RCD und ihre LS mit Stromkreis, Leitung und Reihenklemmen), je Tabelle im
+// Netzplan eine Hutschiene. `hauptschalterName` ist das Gerät, an dem ein RCBO
+// direkt hängen muss (pruefeRcboEinbau()).
+function baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, hauptschalterName) {
+  const hutschienen = [];
   // Gruppen anhand der "Gruppe"-Spalte bündeln
   const gruppenIds = [...new Set(bauteile.map((b) => b.gruppe).filter(Boolean))];
   const gruppen = gruppenIds.map((gruppeId) => {
@@ -741,7 +686,7 @@ function generiereAnlage(ordner) {
       if (ls.afdd && ls.rcbo) throw new Error(`${ls.name}: LS mit AFDD und RCBO zugleich gibt es nicht`);
       if (ls.rcbo && rcd) throw new Error(`${ls.name}: ein RCBO sitzt nur in einer Gruppe ohne RCD (Gruppe ${gruppeId} hat ${rcd.name})`);
       if (ls.rcbo && ![2, 4].includes(ls.pole)) throw new Error(`${ls.name}: ein RCBO ist 2- oder 4-polig, nicht ${ls.pole}-polig`);
-      if (ls.rcbo) pruefeRcboEinbau(netze, ls, lsListe, hauptschalter.name);
+      if (ls.rcbo) pruefeRcboEinbau(netze, ls, lsListe, hauptschalterName);
       const schaltetN = ls.afdd || Boolean(ls.rcbo);
       const phasen = [];
       const phasenPole = schaltetN ? (ls.pole ?? 2) - 1 : (ls.pole ?? 1);
@@ -911,19 +856,20 @@ function generiereAnlage(ordner) {
     const peKlemme = findeNetz(netze, `${peKlemmeName}.io1`, 'PE')
       ? { name: peKlemmeName, ...baueKlemme(netze, peKlemmeName, 'io1', 'io2', 'PE') }
       : null;
-    anlage.hutschienen.push({
+    hutschienen.push({
       name: tabelle,
       pe_netz: peNetzDerHutschiene(tabelle),
       ...(peKlemme ? { pe_klemme: peKlemme } : {}),
       gruppen: gruppenAufDieserHutschiene
     });
   }
-  const tabelleVon = (praefix) => Object.entries(bauteilTabelle).find(([name]) => name.startsWith(praefix))?.[1] ?? null;
-  const hauptschalterTabelle = bauteilTabelle[hauptschalter.name] ?? null;
-  const reihenklemmenTabelle = tabelleVon('Reihenklemme_');
-  anlage.hutschiene_hauptschalter = { name: hauptschalterTabelle, pe_netz: peNetzDerHutschiene(hauptschalterTabelle) };
-  anlage.hutschiene_reihenklemmen = { name: reihenklemmenTabelle, pe_netz: peNetzDerHutschiene(reihenklemmenTabelle) };
+  return { hutschienen, peNetzDerHutschiene };
+}
 
+// Kennzeichnung der Schutzorgane und Schilder der Dosen (sim-mb5, sim-2ax),
+// aus generiereAnlage() herausgelöst (sim-q8h.14).
+function setzeKennzeichnung(anlage, bauteile, mitKennzeichnung, legende) {
+  const findeBauteil = (name) => bauteile.find((b) => b.name === name);
   // Kennzeichnung (sim-mb5): `kennzeichen` an LS, RCBO und RCD ("Standard" =
   // unsere Zählung, "fehlt" = null, sonst der Text) und die Legende. Ohne die
   // Spalte bleibt die Anlage ohne Kennzeichnung.
@@ -956,6 +902,101 @@ function generiereAnlage(ordner) {
     }
   }
   for (const platz of anlage.steckdosen_platzierung) delete platz.schildRoh;
+}
+
+function generiereAnlage(ordner) {
+  const netzplan = parseNetzplan(ordner);
+  const { netze, bauteilTabelle } = netzplan;
+  const bauteilDaten = parseBauteile(ordner);
+  const { bauteile, stromkreise, kopfdaten, steckdosenPlatzierung, maengel, beurteilung, mitKennzeichnung, legende } = bauteilDaten;
+  if (kopfdaten['Art'] === 'hv') return generiereHvAnlage(ordner, netzplan, bauteilDaten);
+
+  const findeBauteil = (name) => bauteile.find((b) => b.name === name);
+  const hauptschalter = findeBauteil('Leistungsschalter') || findeBauteil('Hauptschalter');
+  const lKlemme = findeBauteil('L-Klemme');
+  const nKlemme = findeBauteil('N-Klemme');
+  const l1Klemme = findeBauteil('L1-Klemme');
+  const l2Klemme = findeBauteil('L2-Klemme');
+  const l3Klemme = findeBauteil('L3-Klemme');
+
+  // Bei einem 3-poligen Hauptschalter (L1+L2+L3, kein N-Pol) müssen alle drei
+  // Phasen geschaltet werden statt nur L1+N - siehe testcase_04.
+  const hauptschalterFunktionen = hauptschalter.pole === 3 ? ['L1', 'L2', 'L3'] : ['L1', 'N'];
+
+  const anlage = {
+    name: kopfdaten['Name'],
+    beschreibung: kopfdaten['Beschreibung'],
+    // Anlagenbezeichnung auf dem Schild im Schaltkasten (sim-3jr): aus den
+    // Kopfdaten (Demo-Werkzeug), sonst aus dem Ordnernamen. Der Prüfling soll
+    // nicht sehen, dass es ein Testcase ist.
+    ...((kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner)))
+      ? { bezeichnung: kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner)) } : {}),
+    // Raum des Verteilers (sim-3jr): Kopfdaten "Standort" im Prüfprotokoll,
+    // angezeigt auf der Steckdosen-Fläche. Optional.
+    ...(kopfdaten['Standort'] ? { standort: kopfdaten['Standort'] } : {}),
+    netzform: kopfdaten['Netzform'],
+    spannung_einspeisung: parseInt(kopfdaten['Spannung Einspeisung'], 10),
+    spannung_stromkreise: parseInt(kopfdaten['Spannung Stromkreise'], 10),
+    // Vorimpedanz der Einspeisung (sim-vdo); ohne Eintrag rechnet die App mit 0,14 Ω.
+    ...(kopfdaten['Vorimpedanz'] ? { vorimpedanz_ohm: parseFloat(kopfdaten['Vorimpedanz'].replace(',', '.')) } : {}),
+    // Punkte, die der Prüfling unter Mängel bzw. Beurteilung nennen muss
+    // (sim-03t, controller/protokoll_check.js); fehlen sie, darf das Feld
+    // leer bleiben.
+    ...(maengel.length > 0 ? { erwartete_maengel: maengel } : {}),
+    ...(beurteilung.length > 0 ? { erwartete_beurteilung: beurteilung } : {}),
+
+    // Raster für das Steckdosen-View-Objekt oberhalb des Schaltkastens (siehe
+    // view/steckdosen.js und die "## Steckdosen (Platzierung)"-Tabelle in
+    // bauteile.md) - der Endstellen-Typ (Steckdose/Anschlussdose) steht NICHT
+    // hier, sondern wird über `bezeichnung` in stromkreise[].endstelle
+    // nachgeschlagen (keine Redundanz).
+    steckdosen_platzierung: steckdosenPlatzierung,
+
+    reihenklemmen: { vorhanden: true, breite_mm: 6, hoehe_mm: 49 },
+
+    pe_klemme: baueKlemme(netze, 'PE-Klemme', 'io1', 'io2', 'PE'),
+
+    hauptsicherung: {
+      typ: hauptschalter.name,
+      // Bauteilname aus bauteile.md (z.B. "Leistungsschalter") - verbindende ID
+      // zum Verbindungsgraphen (siehe KONZEPT.md "Schalter"), getrennt vom
+      // (unbenutzten, aber aus Kompatibilität belassenen) `typ`-Feld oben.
+      name: hauptschalter.name,
+      polig: hauptschalter.pole,
+      te: TE_TABELLE[`Hauptschalter-${hauptschalter.pole}`],
+      in: hauptschalter.nennstrom,
+      eingang: baueLeitung(netze, hauptschalter.name, 'i', hauptschalterFunktionen),
+      ausgang: baueLeitung(netze, hauptschalter.name, 'o', hauptschalterFunktionen)
+    },
+
+    hutschienen: []
+  };
+
+  if (lKlemme) {
+    anlage.l_klemme = baueKlemme(netze, 'L-Klemme', 'i1', 'o1', 'L1');
+  }
+  if (nKlemme) {
+    anlage.n_klemme = baueKlemme(netze, 'N-Klemme', 'i1', 'o1', 'N');
+  }
+  if (l1Klemme) {
+    anlage.l1_klemme = baueKlemme(netze, 'L1-Klemme', 'i1', 'o1', 'L1');
+  }
+  if (l2Klemme) {
+    anlage.l2_klemme = baueKlemme(netze, 'L2-Klemme', 'i1', 'o1', 'L2');
+  }
+  if (l3Klemme) {
+    anlage.l3_klemme = baueKlemme(netze, 'L3-Klemme', 'i1', 'o1', 'L3');
+  }
+
+  const { hutschienen, peNetzDerHutschiene } = baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, hauptschalter.name);
+  anlage.hutschienen = hutschienen;
+  const tabelleVon = (praefix) => Object.entries(bauteilTabelle).find(([name]) => name.startsWith(praefix))?.[1] ?? null;
+  const hauptschalterTabelle = bauteilTabelle[hauptschalter.name] ?? null;
+  const reihenklemmenTabelle = tabelleVon('Reihenklemme_');
+  anlage.hutschiene_hauptschalter = { name: hauptschalterTabelle, pe_netz: peNetzDerHutschiene(hauptschalterTabelle) };
+  anlage.hutschiene_reihenklemmen = { name: reihenklemmenTabelle, pe_netz: peNetzDerHutschiene(reihenklemmenTabelle) };
+
+  setzeKennzeichnung(anlage, bauteile, mitKennzeichnung, legende);
 
   return anlage;
 }

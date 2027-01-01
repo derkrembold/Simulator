@@ -2951,7 +2951,7 @@ Check wiederverwendet werden können:
   "art": "hv",
   "zaehlerschrank": { "befestigung": "BKE" },
   "vorimpedanz_ohm": 0.25,
-  "hlak": { "name": "HLAK", "querschnitt_mm2": 16, "klemmen": [ { "funktion": "L1", "farbe": "braun", "eingang": { "netz": "N1" }, "abgang": { "netz": "N2" } } ] },
+  "hlak": { "name": "HLAK", "querschnitt_mm2": 16, "klemmen": [ { "funktion": "L1", "farbe": "braun", "eingang": { "netz": "N1", "leitung": { "adern": [ { "netz": "N1", "querschnitt_mm2": 16 } ] } }, "abgang": { "netz": "N2", "leitung": { "adern": [ { "netz": "N2" }, { "netz": "N14" } ] } } } ] },
   "hutschienen": [ { "name": "H1", "gruppen": [ { "rcd": { "schaltvermoegen_ka": 10 }, "stromkreise": [ { "ls": { "schaltvermoegen_ka": 10 } } ] } ] } ],
   "reihenklemmen": { "vorhanden": true },
   "steckdosen_platzierung": []
@@ -2995,16 +2995,36 @@ Check wiederverwendet werden können:
 - **Besichtigungsregeln der HV (sim-q8h.13):** Eingang und Abgang jeder HLAK tragen
   in `anlage.json` wie die Klemmen der UV eine `leitung` mit Adern (Querschnitt,
   Farbe, Kabeltyp, Netz). `model/leitungsregeln.js` prüft sie als Regel `hlak` gegen
-  den Mindestquerschnitt für `sls.nennstrom_a`, alle Adern einschließlich PE wie bei
-  der Regel `zuleitung` der UV; Befunde mit `sk` 'Hauptleitung', Ort HLAK-Eingang
-  oder HLAK-Abgang. Die Regel `zuleitung` entfällt für `art: 'hv'`.
+  den Mindestquerschnitt für `sls.nennstrom_a`, PE wie bei der Regel `zuleitung` der
+  UV mit; Befunde mit `sk` 'Hauptleitung', Ort HLAK-Eingang oder HLAK-Abgang. Die
+  PE-Ader von der HLAK zur Reihenklemme eines Stromkreises im AAR zählt nicht, weil
+  die PE-Verdrahtung zu den Reihenklemmen wie in der UV nicht bewertet wird
+  (sim-q8h.14). Die Leitungen von der HLAK zum RCD im AAR sind nur durch den SLS
+  geschützt und werden darum gegen dessen Nennstrom geprüft. Die Regel `zuleitung` entfällt für `art: 'hv'`.
   `model/besichtigungsregeln.js` meldet eine Charakteristik außer E und Cs unter
-  "Auswahl der Betriebsmittel" und vergleicht RCD und LS mit dem SLS statt mit dem
-  Hauptschalter. Ohne `sls` entfallen beide Vergleiche.
-- **Schrauben der HLAK:** Vorerst trennt jede Schraube einer Seite die ganze Klemme
-  (alle tragen dasselbe Netz). Welche Schraube welche Leitung hält (ein Eingang vom
-  Zähler, Abgang zur UV, Abgang zum RCD), wird festgelegt, sobald die Abgänge
-  verdrahtet sind (sim-q8h.4).
+  "Auswahl der Betriebsmittel" und meldet einen LS mit größerem Bemessungsstrom als der
+  SLS. Ein RCD mit größerem Bemessungsstrom als der SLS ist kein Mangel, weil der SLS
+  selbst gegen Überstrom schützt; ein RCD unter dem Bemessungsstrom seiner LS fällt unter
+  die Summenregel der Schutzeinrichtungen (Entscheidung Mensch 2027-01-01, sim-q8h.14).
+  Ohne `sls` entfallen die Vergleiche.
+- **Schrauben der HLAK (Entscheidung Mensch 2027-01-01, sim-q8h.14):** Eine Leitung je
+  Schraube. Wie bei allen Bauteilen ist oben der Eingang und unten der Ausgang; wirksam
+  sind nur die äußeren Reihen, oben die zwei Eingänge e1/e2, unten die zwei Ausgänge
+  a3/a4. Die mittleren Reihen (e3/e4, a1/a2) sind Attrappen: nicht lösbar, kein Netz,
+  im Popup zeigt die Messfläche die Leitungen der Seite. `leitung.adern` einer Seite
+  steht in Schraubenreihenfolge: e1 hält die Zählerleitung, a3 die Hauptleitung zur UV,
+  a4 den Abgang im AAR (L und N zum RCD, PE zur PE-Reihenklemme). Eine freie wirksame
+  Schraube (z.B. e2) lässt sich lösen, trennt aber nichts. Eine
+  gelöste Schraube trennt nur ihre Leitung; PE-Schrauben (auch HLAK_PE) werden wie
+  überall nur optisch gelöst, PE wird nie aufgetrennt (siehe PE-Konzept). Im Netzplan steht ein Pin mit mehreren
+  Netzen (z.B. `HLAK_L1.o1` an N2 und N14), die Reihenfolge der Netze ist die der
+  Schrauben. Die Messfläche einer Seite misst an der ersten Leitung (e1 bzw. a3).
+- **Stromkreise im AAR (sim-q8h.14):** RCD, LS und Reihenklemmen baut der Generator mit
+  derselben Funktion wie in der UV (`baueGeraeteHutschienen()` in
+  `tests/visuell/generate_anlage.js`), ebenso Kennzeichnung und Steckdosen. Die
+  Zeichnung nutzt die Gerätefunktionen der UV (sim-q8h.12). Messungen an Steckdose und
+  Reihenklemmen laufen ohne Änderung an der App. Beispiel: `tests/visuell/testcase_15`
+  (SLS E 50 A, RCD 40 A, LS B16, eine Steckdose).
 - Erzeugung aus einer Anforderung (`tools/demo_erstellung.js`) mit Anlagenart und
   Zählerbefestigung kommt mit der ersten prüfbaren Demo (sim-q8h.4).
 

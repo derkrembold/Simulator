@@ -115,7 +115,9 @@ function kreisPfad(cx, cy, r) {
 // Schraube im Stil von view/schaltkasten.js (Klemmen-Schacht, Metallkopf,
 // Schlitz). Trägt data-bauteil, data-netz und data-schraube (e1..e4 / a1..a4)
 // für das gezielte Lösen einzelner HLAK-Schrauben im Schraubendreher-Modus.
-function zeichneHlakSchraube(parent, { x, y, ader, bauteilName, schraubeId, onSchraubeKlick }) {
+// Attrappe (mittlere Schraubenreihen der HLAK): gleiche Optik, aber ohne
+// Bauteil, Netz und Klick, darum weder lösbar noch Ziel einer Messspitze.
+function zeichneHlakSchraube(parent, { x, y, ader, attrappe = false, bauteilName, schraubeId, onSchraubeKlick }) {
   parent.appendChild(svgEl('path', {
     d: kreisPfad(x, y, 5.0), fill: '#2b3440', 'pointer-events': 'none'
   }));
@@ -123,18 +125,20 @@ function zeichneHlakSchraube(parent, { x, y, ader, bauteilName, schraubeId, onSc
     d: `M ${x - 4.5} ${y} a 4.5 4.5 0 0 1 9 0`,
     fill: 'none', stroke: 'rgba(0, 0, 0, 0.45)', 'stroke-width': 1.2, 'pointer-events': 'none'
   }));
-  const attrs = {
-    cx: x, cy: y, r: 3.8,
-    fill: 'url(#zs-schraube-metall)',
-    'data-bauteil': bauteilName,
-    'data-schraube': schraubeId,
-    'data-querschnitt': ader.querschnitt_mm2,
-    'data-farbe': ader.farbe
-  };
-  if (ader.netz) attrs['data-netz'] = ader.netz;
+  const attrs = attrappe
+    ? { cx: x, cy: y, r: 3.8, fill: 'url(#zs-schraube-metall)', 'data-schraube': schraubeId, 'data-attrappe': 'true' }
+    : {
+      cx: x, cy: y, r: 3.8,
+      fill: 'url(#zs-schraube-metall)',
+      'data-bauteil': bauteilName,
+      'data-schraube': schraubeId,
+      'data-querschnitt': ader.querschnitt_mm2,
+      'data-farbe': ader.farbe
+    };
+  if (ader.netz && !attrappe) attrs['data-netz'] = ader.netz;
 
   const kreis = svgEl('circle', attrs);
-  if (onSchraubeKlick) {
+  if (onSchraubeKlick && !attrappe) {
     kreis.style.cursor = 'pointer';
     kreis.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -213,54 +217,68 @@ function zeichneHlak(parent, { x0, mitteY, hlak, onSchraubeKlick }) {
       fill: 'none', stroke: '#334155', 'stroke-width': 1, 'pointer-events': 'none'
     }));
 
-    const aderEingang = {
-      funktion,
-      farbe,
-      querschnitt_mm2: querschnitt,
-      netz: klemme.eingang?.netz ?? null
+    // Eine Leitung je Schraube (Entscheidung Mensch 2027-01-01, sim-q8h.14):
+    // Wirksam sind nur die äußeren Reihen, oben die Eingänge e1/e2, unten die
+    // Ausgänge a3/a4; sie halten die erste und zweite Ader aus leitung.adern
+    // (e1 Zählerleitung, a3 Hauptleitung zur UV, a4 Abgang im AAR). Eine
+    // freie Schraube hat kein Netz, Lösen trennt dort nichts.
+    const schraubenAder = (seite, i) => {
+      const a = klemme[seite]?.leitung?.adern?.[i];
+      if (a) return { funktion, farbe: a.farbe ?? farbe, querschnitt_mm2: a.querschnitt_mm2 ?? querschnitt, ...(a.kabeltyp ? { kabeltyp: a.kabeltyp } : {}), netz: a.netz ?? null };
+      return { funktion, farbe, querschnitt_mm2: querschnitt, netz: i === 0 ? klemme[seite]?.netz ?? null : null };
     };
-    const aderAbgang = {
-      funktion,
-      farbe,
-      querschnitt_mm2: querschnitt,
-      netz: klemme.abgang?.netz ?? null
+    // Ader der Messfläche einer Seite: erste Leitung als Haupt-Ader, die
+    // übrigen als `weitere` wie bei einer geteilten Schraube, damit das Popup
+    // alle Leitungen der Seite zeigt.
+    const flaechenAder = (seite) => {
+      const anzahl = klemme[seite]?.leitung?.adern?.length ?? 0;
+      const weitere = Array.from({ length: Math.max(0, anzahl - 1) }, (_, i) => schraubenAder(seite, i + 1));
+      return { ...schraubenAder(seite, 0), ...(weitere.length > 0 ? { weitere } : {}) };
     };
+    const aderEingang = flaechenAder('eingang');
+    const aderAbgang = flaechenAder('abgang');
 
     // 8 Einzelschrauben (4 Reihen x 2 Spalten): e1..e4 oben, a1..a4 unten.
-    // Im Schraubendreher-Modus direkt klickbar (Messflächen darüber erhalten
-    // dann pointer-events: none via CSS).
+    // Die beiden mittleren Reihen (e3/e4, a1/a2) sind Attrappen ohne Netz und
+    // ohne Klick; im Mess- und Popup-Modus liegt die Messfläche darüber und
+    // zeigt die Leitungen der Seite. Die wirksamen Schrauben sind im
+    // Schraubendreher-Modus direkt klickbar (Messflächen darüber erhalten dann
+    // pointer-events: none via CSS).
     const eingangSchrauben = [];
     let nr = 1;
-    for (const ry of HLAK_EINGANG_REIHEN) {
-      for (const sx of HLAK_SCHRAUBE_SPALTEN) {
+    HLAK_EINGANG_REIHEN.forEach((ry, reihe) => {
+      HLAK_SCHRAUBE_SPALTEN.forEach((sx, spalte) => {
         eingangSchrauben.push(zeichneHlakSchraube(kg, {
           x: kx + sx, y: y0 + ry,
-          ader: aderEingang,
+          ader: schraubenAder('eingang', spalte),
+          attrappe: reihe === 1,
           bauteilName,
           schraubeId: `e${nr++}`,
           onSchraubeKlick
         }));
-      }
-    }
+      });
+    });
     const abgangSchrauben = [];
     nr = 1;
-    for (const ry of HLAK_ABGANG_REIHEN) {
-      for (const sx of HLAK_SCHRAUBE_SPALTEN) {
+    HLAK_ABGANG_REIHEN.forEach((ry, reihe) => {
+      HLAK_SCHRAUBE_SPALTEN.forEach((sx, spalte) => {
         abgangSchrauben.push(zeichneHlakSchraube(kg, {
           x: kx + sx, y: y0 + ry,
-          ader: aderAbgang,
+          ader: schraubenAder('abgang', spalte),
+          attrappe: reihe === 0,
           bauteilName,
           schraubeId: `a${nr++}`,
           onSchraubeKlick
         }));
-      }
-    }
+      });
+    });
 
     // Gemeinsame Klick-/Messfläche je Eingangs- und Abgangsseite (gleiches
     // Potential der 4 Schrauben einer Seite, Entscheidung Mensch 2027-01-01).
-    // Übergibt direkt die belegte Schraube (e1 oben links bzw. a3 unten links)
-    // an onSchraubeKlick, damit die Messspitze exakt dort sitzt UND die
-    // gegenseitige Sperre mit dem Schraubendreher in controller/app.js greift.
+    // Misst an der ersten Leitung der Seite und übergibt deren Schraube (e1
+    // oben links bzw. a3 unten links) an onSchraubeKlick, damit die Messspitze
+    // exakt dort sitzt UND die gegenseitige Sperre mit dem Schraubendreher in
+    // controller/app.js greift.
     for (const [seite, sy, zielSchraube, ader] of [
       ['eingang', y0 + 6, eingangSchrauben[0], aderEingang],
       ['abgang', y0 + 68, abgangSchrauben[2], aderAbgang]

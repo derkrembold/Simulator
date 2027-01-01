@@ -680,4 +680,25 @@ pruefe('HV testcase_14: HLAK mit Eingangs- und Abgangsnetz, Graph über die Klem
   }
 });
 
+// Hauptverteilung mit Stromkreis im AAR (sim-q8h.14): testcase_15. RCD, LS und
+// Reihenklemmen entstehen wie in der UV (baueGeraeteHutschienen()), je
+// HLAK-Seite eine Ader je Leitung in Schraubenreihenfolge (a3 zur UV, a4 im AAR).
+pruefe('HV testcase_15: Hutschienen wie in der UV, HLAK-Abgang mit einer Ader je Leitung', () => {
+  const ordner = path.join(__dirname, 'testcase_15');
+  const anlage = generiereAnlage(ordner);
+  const abgaenge = anlage.hlak.klemmen.map((k) => `${k.funktion}:${k.abgang.leitung.adern.map((a) => a.netz).join('+')}`).join(' ');
+  if (abgaenge !== 'L1:N2+N14 L2:N4 L3:N6 N:N8+N15 PE:N10+N16') throw new Error(`HLAK-Abgänge: ${abgaenge}`);
+  const schiene = anlage.hutschienen.map((h) => `${h.name}:${h.gruppen.map((g) => [g.rcd?.name, ...g.stromkreise.map((sk) => sk.ls.name)].join('+')).join()}`).join(' ');
+  if (schiene !== 'H2:RCD1+LS1') throw new Error(`Hutschienen: ${schiene}`);
+  const rcdEingang = anlage.hutschienen[0].gruppen[0].rcd.eingang.leitung.adern.map((a) => `${a.funktion}:${a.netz}:${a.querschnitt_mm2}`).join();
+  if (rcdEingang !== 'L1:N14:10,N:N15:10') throw new Error(`RCD-Eingang: ${rcdEingang}`);
+  if (anlage.hutschiene_reihenklemmen?.name !== 'H1') throw new Error(`Reihenklemmen-Hutschiene: ${JSON.stringify(anlage.hutschiene_reihenklemmen)}`);
+  if (anlage.steckdosen_platzierung.length !== 1) throw new Error('eine Steckdose erwartet');
+  const graph = generiereGraph(ordner);
+  const dose = anlage.hutschienen[0].gruppen[0].stromkreise[0].leitung.adern;
+  for (const f of ['L1', 'N']) {
+    if (!istSpannungFuehrend(graph, f, dose.find((a) => a.funktion === f).netz)) throw new Error(`Steckdose ${f} ohne Verbindung zur Einspeisung`);
+  }
+});
+
 process.exit(alleBestanden ? 0 : 1);

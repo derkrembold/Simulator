@@ -12,7 +12,11 @@
 //       (Schutzart, sim-brg),
 //     - Hauptverteilung (art 'hv', sim-q8h.13): SLS mit einer anderen
 //       Charakteristik als E oder Cs. An die Stelle des Hauptschalters tritt
-//       dort der SLS.
+//       dort der SLS, verglichen wird nur der LS: Ein RCD mit größerem
+//       Bemessungsstrom als der SLS ist kein Mangel, weil der SLS selbst gegen
+//       Überstrom schützt (Entscheidung Mensch an sim-q8h.14). Ein RCD unter
+//       dem Bemessungsstrom seiner LS fällt unter die Summenregel bei den
+//       Schutzeinrichtungen.
 //   Schutz- und Überwachungseinrichtungen n.i.O.:
 //     - Summe der LS-Bemessungsströme hinter einem RCD je Außenleiter größer
 //       als dessen Bemessungsstrom (ein 3-poliger LS zählt auf jedem seiner
@@ -79,7 +83,7 @@ export function betriebsmittelBefunde(anlage) {
   const vor = vorschaltung(anlage);
   const zuGross = (a) => vor && a > vor.in;
   for (const g of gruppen(anlage)) {
-    if (g.rcd && zuGross(g.rcd.nennstrom_a)) {
+    if (g.rcd && anlage.art !== 'hv' && zuGross(g.rcd.nennstrom_a)) {
       befunde.push({ geraet: g.rcd.name, text: `${g.rcd.nennstrom_a} A größer als ${vor.bezeichnung} (${vor.in} A)` });
     }
     for (const sk of g.stromkreise) {

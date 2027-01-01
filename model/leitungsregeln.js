@@ -20,7 +20,10 @@
 //   hlak        - Hauptverteilung: Eingangs- oder Abgangsader einer HLAK
 //                 dünner als der Mindestquerschnitt für den SLS-Nennstrom
 //                 (sim-q8h.13); Befunde mit sk 'Hauptleitung'. Wie bei
-//                 `zuleitung` zählen alle Adern, auch PE.
+//                 `zuleitung` zählt PE mit, außer der PE-Ader zur
+//                 Reihenklemme eines Stromkreises im AAR: Die PE-Verdrahtung
+//                 zu den Reihenklemmen wird wie in der UV nicht bewertet
+//                 (sim-q8h.14).
 //   rcd         - Zuleitung zum RCD dünner als der Mindestquerschnitt für den
 //                 RCD-Bemessungsstrom (sim-18i); Befund mit sk = RCD-Name. Die
 //                 Adern vom RCD zu den LS messen sich am größten LS (sim-frs.2).
@@ -184,7 +187,10 @@ function hlakAbschnitte(anlage) {
   if (!nennstrom) return [];
   const klemmen = anlage.hlak?.klemmen ?? [];
   const mindest = mindestquerschnitt(nennstrom);
+  const peZurReihenklemme = new Set(alleStromkreise(anlage).map((sk) => sk.reihenklemmen_eingang?.pe?.netz).filter(Boolean));
+  const bewertet = (ader) => !(ader.funktion === 'PE' && peZurReihenklemme.has(ader.netz));
   return [['eingang', 'HLAK-Eingang'], ['abgang', 'HLAK-Abgang']].map(([seite, ort]) => ({
-    ort, mindest, art: 'hlak', bei: `beim SLS mit ${nennstrom} A `, adern: einmalJeNetz(klemmen.flatMap((k) => k[seite]?.leitung?.adern ?? []))
+    ort, mindest, art: 'hlak', bei: `beim SLS mit ${nennstrom} A `,
+    adern: einmalJeNetz(klemmen.flatMap((k) => k[seite]?.leitung?.adern ?? [])).filter(bewertet)
   }));
 }

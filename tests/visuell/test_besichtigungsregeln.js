@@ -115,13 +115,19 @@ pruefe('HV: SLS-Charakteristik E und Cs i.O., andere n.i.O.', () => {
   erwarteGleich(texte(betriebsmittelBefunde(lies(path.join(ROOT, 'tests', 'visuell', 'testcase_14', 'anlage.json')))), '', 'testcase_14');
 });
 
-pruefe('HV: RCD und LS größer als der SLS n.i.O., ohne SLS kein Vergleich', () => {
-  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 35, stromkreise: [sk(1, 16)] }))), 'RCD1 40 A größer als der SLS (35 A)', '35 A');
+pruefe('HV: LS größer als der SLS n.i.O., RCD größer als der SLS i.O., ohne SLS kein Vergleich', () => {
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 35, stromkreise: [sk(1, 16)] }))), '', 'RCD 40 A hinter SLS 35 A');
   erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 63, stromkreise: [sk(1, 16)] }))), '', '63 A');
   erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 40, stromkreise: [sk(1, 50, 'Lichtauslass')] }))), 'LS1 50 A größer als der SLS (40 A)', 'LS');
   const ohne = hvAnlage({ stromkreise: [sk(1, 50, 'Lichtauslass')] });
   delete ohne.sls;
   erwarteGleich(texte(betriebsmittelBefunde(ohne)), '', 'ohne SLS');
+});
+
+pruefe('HV: RCD kleiner als der Bemessungsstrom seines LS n.i.O. (Summenregel)', () => {
+  const anlage = hvAnlage({ nennstrom: 63, stromkreise: [sk(1, 50, 'Lichtauslass')] });
+  erwarteGleich(texte(schutzBefunde(anlage)), 'RCD1 Summe der LS L1 50 A größer als 40 A', 'LS 50 A hinter RCD 40 A');
+  erwarteGleich(texte(schutzBefunde(hvAnlage({ nennstrom: 63, stromkreise: [sk(1, 40, 'Lichtauslass')] }))), '', 'gleich');
 });
 
 process.exit(alleBestanden ? 0 : 1);

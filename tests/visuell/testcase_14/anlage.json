@@ -191,6 +191,11 @@
       }
     ]
   },
-  "hutschienen": [],
-  "steckdosen_platzierung": []
+  "steckdosen_platzierung": [],
+  "reihenklemmen": {
+    "vorhanden": true,
+    "breite_mm": 6,
+    "hoehe_mm": 49
+  },
+  "hutschienen": []
 }

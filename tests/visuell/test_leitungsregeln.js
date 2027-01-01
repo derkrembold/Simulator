@@ -183,6 +183,13 @@ pruefe('HV: HLAK-Eingang oder -Abgang dünner als der Mindestquerschnitt für de
   erwarteGleich(leitungsBefunde(klein).map((b) => b.text).join(), 'N 4 mm², beim SLS mit 35 A mindestens 6 mm²', '35 A');
 });
 
+pruefe('HV testcase_15: Abgang im AAR (10 mm² zum RCD) i.O., PE zur Reihenklemme (2,5 mm²) wird wie in der UV nicht bewertet', () => {
+  const anlage = lies(path.join(ROOT, 'tests', 'visuell', 'testcase_15', 'anlage.json'));
+  erwarteGleich(leitungsBefunde(anlage).length, 0, 'testcase_15');
+  anlage.hlak.klemmen.find((k) => k.funktion === 'L1').abgang.leitung.adern[1].querschnitt_mm2 = 6;
+  erwarteGleich(leitungsBefunde(anlage).map((b) => `${b.ort}:${b.text}`).join(), 'HLAK-Abgang:L1 6 mm², beim SLS mit 50 A mindestens 10 mm²', 'L1 zum RCD 6 mm²');
+});
+
 pruefe('HV: ohne SLS keine HLAK-Regel, Regel zuleitung gilt nicht', () => {
   const ohneSls = hv();
   delete ohneSls.sls;

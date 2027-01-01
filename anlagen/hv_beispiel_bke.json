@@ -5,6 +5,17 @@
     "befestigung": "BKE"
   },
   "vorimpedanz_ohm": 0.25,
+  "hlak": {
+    "name": "HLAK",
+    "querschnitt_mm2": 16,
+    "klemmen": [
+      { "funktion": "L1", "farbe": "braun", "eingang": { "netz": "N1" }, "abgang": { "netz": "N2" } },
+      { "funktion": "L2", "farbe": "schwarz", "eingang": { "netz": "N3" }, "abgang": { "netz": "N4" } },
+      { "funktion": "L3", "farbe": "grau", "eingang": { "netz": "N5" }, "abgang": { "netz": "N6" } },
+      { "funktion": "N", "farbe": "blau", "eingang": { "netz": "N7" }, "abgang": { "netz": "N8" } },
+      { "funktion": "PE", "farbe": "grün-gelb", "eingang": { "netz": "N9" }, "abgang": { "netz": "N10" } }
+    ]
+  },
   "hutschienen": [],
   "steckdosen_platzierung": []
 }

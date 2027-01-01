@@ -430,11 +430,17 @@
       -moz-user-select: none;
     }
     /* Aktiver Schraubendreher-Modus (sim-as0, VDE-Farbe sim-ezm): schlichter
-       Rahmen um den Schaltkasten (Touch & Desktop) plus Schraubendreher-Cursor. */
+       Rahmen um den Schaltkasten (Touch & Desktop) plus Schraubendreher-Cursor.
+       Bei der HLAK (sim-q8h.5) werden die gemeinsamen Messflächen im
+       Schraubendreher-Modus durchlässig, damit die 8 Einzelschrauben je Klemme
+       direkt klickbar sind. */
     #schaltkasten.schraubendreher-aktiv {
       outline: 2.5px solid #c84b28;
       outline-offset: 2px;
       border-radius: 6px;
+    }
+    #schaltkasten.schraubendreher-aktiv svg rect[data-hlak-seite] {
+      pointer-events: none;
     }
     @media (hover: hover) {
       #schaltkasten.schraubendreher-aktiv,
@@ -463,13 +469,26 @@
     #schaltkasten svg circle[data-bauteil^="Reihenklemme_"] {
       stroke-width: 3;
     }
+    #schaltkasten svg circle[data-bauteil^="HLAK_"] {
+      stroke-width: 5;
+    }
+    #schaltkasten svg rect[data-hlak-seite] {
+      pointer-events: all;
+      transition: fill 0.1s ease, stroke 0.1s ease;
+    }
     @media (hover: hover) {
       #schaltkasten svg circle[data-bauteil]:hover,
       #steckdosen svg circle[data-netz]:hover,
       #steckdosen svg rect[data-netz]:hover {
         stroke: rgba(37, 99, 235, 0.32);
       }
-      #schaltkasten svg circle[data-bauteil^="Reihenklemme_"]:hover {
+      #schaltkasten svg rect[data-hlak-seite]:hover {
+        fill: rgba(37, 99, 235, 0.16);
+        stroke: rgba(37, 99, 235, 0.55);
+        stroke-width: 1.5;
+      }
+      #schaltkasten svg circle[data-bauteil^="Reihenklemme_"]:hover,
+      #schaltkasten svg circle[data-bauteil^="HLAK_"]:hover {
         stroke: rgba(37, 99, 235, 0.65);
         fill: #444444;
       }

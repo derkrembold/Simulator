@@ -29,6 +29,32 @@ const HUTSCHIENE_LOCH_HOEHE = 8;
 const HUTSCHIENE_LOCH_ABSTAND = 36;
 const HUTSCHIENE_LOCH_START_X = 14;
 
+// HLAK (Hauptleitungsabzweigklemmen, sim-q8h.5): 5 Einzelklemmen à ~1,2 TE
+// (44 px, zusammen 220 px ≈ 6,1 TE) auf der unteren AAR-Hutschiene.
+// Kompakt ohne Beschriftungsfelder über/unter den Schrauben (wie UV-Klemmen).
+const HLAK_BREITE = 44;
+const HLAK_HOEHE = 124;
+const HLAK_STREIFEN_H = 5;
+const HLAK_SCHRAUBE_SPALTEN = [13, 31];
+const HLAK_EINGANG_REIHEN = [18, 42];
+const HLAK_ABGANG_REIHEN = [82, 106];
+
+const HLAK_STANDARD_FARBEN = {
+  L1: 'braun',
+  L2: 'schwarz',
+  L3: 'grau',
+  N: 'blau',
+  PE: 'grün-gelb'
+};
+
+const HLAK_STIL = {
+  L1: { gehaeuse: '#d8dde4', kappe: '#7c8594' },
+  L2: { gehaeuse: '#d8dde4', kappe: '#7c8594' },
+  L3: { gehaeuse: '#d8dde4', kappe: '#7c8594' },
+  N:  { gehaeuse: '#3b66c4', kappe: '#264796' },
+  PE: { gehaeuse: '#3a9b4e', kappe: '#236e33', gnge: true }
+};
+
 const FARBEN = {
   hutschiene: {
     kanal: '#b8bcc1',
@@ -53,6 +79,189 @@ function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;
+}
+
+function kreisPfad(cx, cy, r) {
+  return `M ${cx - r} ${cy} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0`;
+}
+
+// Schraube im Stil von view/schaltkasten.js (Klemmen-Schacht, Metallkopf,
+// Schlitz). Trägt data-bauteil, data-netz und data-schraube (e1..e4 / a1..a4)
+// für das gezielte Lösen einzelner HLAK-Schrauben im Schraubendreher-Modus.
+function zeichneHlakSchraube(parent, { x, y, ader, bauteilName, schraubeId, onSchraubeKlick }) {
+  parent.appendChild(svgEl('path', {
+    d: kreisPfad(x, y, 5.0), fill: '#2b3440', 'pointer-events': 'none'
+  }));
+  parent.appendChild(svgEl('path', {
+    d: `M ${x - 4.5} ${y} a 4.5 4.5 0 0 1 9 0`,
+    fill: 'none', stroke: 'rgba(0, 0, 0, 0.45)', 'stroke-width': 1.2, 'pointer-events': 'none'
+  }));
+  const attrs = {
+    cx: x, cy: y, r: 3.8,
+    fill: 'url(#zs-schraube-metall)',
+    'data-bauteil': bauteilName,
+    'data-schraube': schraubeId,
+    'data-querschnitt': ader.querschnitt_mm2,
+    'data-farbe': ader.farbe
+  };
+  if (ader.netz) attrs['data-netz'] = ader.netz;
+
+  const kreis = svgEl('circle', attrs);
+  if (onSchraubeKlick) {
+    kreis.style.cursor = 'pointer';
+    kreis.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onSchraubeKlick(ader, ev.clientX, ev.clientY, kreis);
+    });
+  }
+  parent.appendChild(kreis);
+  parent.appendChild(svgEl('path', {
+    d: `M ${x - 2} ${y - 1.3} L ${x + 2} ${y + 1.3}`,
+    stroke: '#334155', 'stroke-width': 1.1, 'stroke-linecap': 'round', 'pointer-events': 'none'
+  }));
+  return kreis;
+}
+
+// Zeichnet die 5 Hauptleitungsabzweigklemmen (HLAK: L1, L2, L3, N, PE, 16 mm²)
+// auf der unteren AAR-Hutschiene (sim-q8h.5). Ohne gezeichnete Leitungen und
+// ohne Textfelder (Kabeldaten erscheinen wie bei der UV über die Popups).
+function zeichneHlak(parent, { x0, mitteY, hlak, onSchraubeKlick }) {
+  const klemmen = hlak?.klemmen ?? [];
+  if (klemmen.length === 0) return;
+
+  const y0 = Math.round(mitteY - HLAK_HOEHE / 2);
+  const querschnitt = hlak.querschnitt_mm2 ?? 16;
+  const g = svgEl('g', { 'data-hlak': hlak.name ?? 'HLAK' });
+
+  // Einzelne Klemmenblöcke
+  klemmen.forEach((klemme, i) => {
+    const kx = x0 + i * HLAK_BREITE;
+    const funktion = klemme.funktion;
+    const farbe = klemme.farbe ?? HLAK_STANDARD_FARBEN[funktion] ?? 'grau';
+    const stil = HLAK_STIL[funktion] ?? HLAK_STIL.L3;
+    const bauteilName = `HLAK_${funktion}`;
+    const kg = svgEl('g', { 'data-hlak-klemme': bauteilName });
+
+    // Grundkörper + schmaler Farbabschluss oben und unten
+    kg.appendChild(svgEl('rect', {
+      x: kx, y: y0, width: HLAK_BREITE, height: HLAK_HOEHE,
+      fill: stil.gehaeuse, stroke: '#334155', 'stroke-width': 1
+    }));
+    kg.appendChild(svgEl('rect', {
+      x: kx, y: y0, width: HLAK_BREITE, height: HLAK_STREIFEN_H,
+      fill: stil.kappe
+    }));
+    kg.appendChild(svgEl('rect', {
+      x: kx, y: y0 + HLAK_HOEHE - HLAK_STREIFEN_H, width: HLAK_BREITE, height: HLAK_STREIFEN_H,
+      fill: stil.kappe
+    }));
+    if (stil.gnge) {
+      kg.appendChild(svgEl('rect', {
+        x: kx + 1, y: y0 + HLAK_STREIFEN_H - 2, width: HLAK_BREITE - 2, height: 2,
+        fill: '#facc15', 'pointer-events': 'none'
+      }));
+      kg.appendChild(svgEl('rect', {
+        x: kx + 1, y: y0 + HLAK_HOEHE - HLAK_STREIFEN_H, width: HLAK_BREITE - 2, height: 2,
+        fill: '#facc15', 'pointer-events': 'none'
+      }));
+    }
+
+    // Lichtkante links zur sauberen Trennung der 5 Blöcke
+    kg.appendChild(svgEl('line', {
+      x1: kx + 1, y1: y0 + 1, x2: kx + 1, y2: y0 + HLAK_HOEHE - 1,
+      stroke: 'rgba(255, 255, 255, 0.32)', 'stroke-width': 1, 'pointer-events': 'none'
+    }));
+
+    // Schmaler Trennsteg zwischen Eingangs- (oben) und Abgangsseite (unten)
+    const trennY = y0 + HLAK_HOEHE / 2;
+    kg.appendChild(svgEl('rect', {
+      x: kx + 2, y: trennY - 5, width: HLAK_BREITE - 4, height: 10,
+      fill: 'rgba(15, 23, 42, 0.10)', stroke: 'rgba(15, 23, 42, 0.22)', 'stroke-width': 0.8,
+      'pointer-events': 'none'
+    }));
+
+    // Außenrahmen erneut ziehen für saubere Kanten über den Farbstreifen
+    kg.appendChild(svgEl('rect', {
+      x: kx, y: y0, width: HLAK_BREITE, height: HLAK_HOEHE,
+      fill: 'none', stroke: '#334155', 'stroke-width': 1, 'pointer-events': 'none'
+    }));
+
+    const aderEingang = {
+      funktion,
+      farbe,
+      querschnitt_mm2: querschnitt,
+      netz: klemme.eingang?.netz ?? null
+    };
+    const aderAbgang = {
+      funktion,
+      farbe,
+      querschnitt_mm2: querschnitt,
+      netz: klemme.abgang?.netz ?? null
+    };
+
+    // 8 Einzelschrauben (4 Reihen x 2 Spalten): e1..e4 oben, a1..a4 unten.
+    // Im Schraubendreher-Modus direkt klickbar (Messflächen darüber erhalten
+    // dann pointer-events: none via CSS).
+    const eingangSchrauben = [];
+    let nr = 1;
+    for (const ry of HLAK_EINGANG_REIHEN) {
+      for (const sx of HLAK_SCHRAUBE_SPALTEN) {
+        eingangSchrauben.push(zeichneHlakSchraube(kg, {
+          x: kx + sx, y: y0 + ry,
+          ader: aderEingang,
+          bauteilName,
+          schraubeId: `e${nr++}`,
+          onSchraubeKlick
+        }));
+      }
+    }
+    const abgangSchrauben = [];
+    nr = 1;
+    for (const ry of HLAK_ABGANG_REIHEN) {
+      for (const sx of HLAK_SCHRAUBE_SPALTEN) {
+        abgangSchrauben.push(zeichneHlakSchraube(kg, {
+          x: kx + sx, y: y0 + ry,
+          ader: aderAbgang,
+          bauteilName,
+          schraubeId: `a${nr++}`,
+          onSchraubeKlick
+        }));
+      }
+    }
+
+    // Gemeinsame Klick-/Messfläche je Eingangs- und Abgangsseite (gleiches
+    // Potential der 4 Schrauben einer Seite, Entscheidung Mensch 2027-01-01).
+    // Übergibt direkt die belegte Schraube (e1 oben links bzw. a3 unten links)
+    // an onSchraubeKlick, damit die Messspitze exakt dort sitzt UND die
+    // gegenseitige Sperre mit dem Schraubendreher in controller/app.js greift.
+    for (const [seite, sy, zielSchraube, ader] of [
+      ['eingang', y0 + 6, eingangSchrauben[0], aderEingang],
+      ['abgang', y0 + 68, abgangSchrauben[2], aderAbgang]
+    ]) {
+      const flaecheAttrs = {
+        x: kx + 3, y: sy, width: HLAK_BREITE - 6, height: 50, rx: 3,
+        fill: 'transparent',
+        'data-hlak-seite': seite,
+        'data-bauteil': bauteilName,
+        'data-querschnitt': ader.querschnitt_mm2,
+        'data-farbe': ader.farbe
+      };
+      if (ader.netz) flaecheAttrs['data-netz'] = ader.netz;
+      const flaeche = svgEl('rect', flaecheAttrs);
+      if (onSchraubeKlick) {
+        flaeche.style.cursor = 'pointer';
+        flaeche.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onSchraubeKlick(ader, ev.clientX, ev.clientY, zielSchraube);
+        });
+      }
+      kg.appendChild(flaeche);
+    }
+
+    g.appendChild(kg);
+  });
+
+  parent.appendChild(g);
 }
 
 // DIN-Hutschiene (Profil TH 35), optisch passend zu view/schaltkasten.js.
@@ -188,7 +397,7 @@ function zeichneLeeresFeld(parent, { id, x, y, breite, hoehe, kurz, untertitel, 
 }
 
 export const ZaehlerschrankView = {
-  render(anlage, container) {
+  render(anlage, container, onSchraubeKlick) {
     container.innerHTML = '';
 
     const befestigung = anlage.zaehlerschrank?.befestigung === 'Dreipunkt' ? 'Dreipunkt' : 'BKE';
@@ -224,6 +433,12 @@ export const ZaehlerschrankView = {
     schattenLinks.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'rgba(15, 23, 42, 0.15)' }));
     schattenLinks.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'rgba(15, 23, 42, 0)' }));
     defs.appendChild(schattenLinks);
+
+    const schraubeMetall = svgEl('radialGradient', { id: 'zs-schraube-metall', cx: '38%', cy: '35%', r: '62%' });
+    schraubeMetall.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#e2e8f0' }));
+    schraubeMetall.appendChild(svgEl('stop', { offset: '65%', 'stop-color': '#b0b8c4' }));
+    schraubeMetall.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#7c8594' }));
+    defs.appendChild(schraubeMetall);
 
     svg.appendChild(defs);
 
@@ -288,6 +503,9 @@ export const ZaehlerschrankView = {
     const schiene2Y = Math.round(aarY + 435);
     zeichneHutschiene(aarG, schieneX, schiene1Y, HUTSCHIENE_LAENGE, 1);
     zeichneHutschiene(aarG, schieneX, schiene2Y, HUTSCHIENE_LAENGE, 2);
+    if (anlage.hlak) {
+      zeichneHlak(aarG, { x0: schieneX, mitteY: schiene2Y, hlak: anlage.hlak, onSchraubeKlick });
+    }
     svg.appendChild(aarG);
 
     // 2./3. RfZ und ZF (abhängig von zaehlerschrank.befestigung)

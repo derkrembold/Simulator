@@ -281,6 +281,12 @@ async function main() {
     });
   }
 
+  // sim-q8h.15: Hauptverteilung testcase_15 (SLS, HLAK, RCD und LS im AAR).
+  await fall('HV (testcase_15) richtig ausgefüllt: nichts rot', null, async (e) => {
+    erwarteGleich(e.rot, 0, 'rote Felder');
+    if (!e.texte.includes('Alles richtig')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
+  }, 'testcase_15');
+
   // sim-8as: testcase_11 mit RCBO. Zeile 3 = F4-1 (RCBO Typ A, RCD-Teil in
   // der Zeile), Zeile 4 = F4-2 (RCBO Typ B, RCD-Teil leer, dazu zwei eigene
   // Zeilen F4-2), Zeile 5 = F2-1 (LS hinter RCD1).

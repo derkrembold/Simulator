@@ -668,6 +668,33 @@ async function main() {
     });
   }
 
+  // Hauptverteilung (sim-q8h.15): eingecheckter Fahrplan von testcase_15.
+  // Freischalten über alle drei SLS-Pole, Einspeisung an den HLAK-Eingängen
+  // ohne Schalten, PE-Bezug an der HLAK für PE, Hauptleitung zur UV 5 x 16.
+  await pruefe('testcase_15 (HV): Fahrplan schaltet über den SLS, misst an den HLAK und trägt die Hauptleitung zur UV ein', async () => {
+    const fahrplan = JSON.parse(fs.readFileSync(path.join(PROJEKT_ROOT, 'tests', 'visuell', 'testcase_15', 'fahrplan.json'), 'utf8'));
+    const abschnitt = (titel) => fahrplan.abschnitte.find((a) => a.titel === titel);
+    const hebel = (a) => a.schritte.filter((x) => x.funktion === 'hebelSchalten').map((x) => x.argumente[0]);
+    erwarteGleich(JSON.stringify(hebel(abschnitt('Freischalten: SLS aus (alle drei Pole)'))), JSON.stringify(['SLS_L1', 'SLS_L2', 'SLS_L3']), 'Freischalten');
+    erwarteGleich(JSON.stringify(hebel(abschnitt('Wiedereinschalten: SLS ein (alle drei Pole)'))), JSON.stringify(['SLS_L1', 'SLS_L2', 'SLS_L3']), 'Wiedereinschalten');
+    const einspeisung = abschnitt('Einspeisung L1/N/PE: Spannung prüfen');
+    erwarteGleich(hebel(einspeisung).length, 0, 'Einspeisung ohne Schalten');
+    erwarteGleich(JSON.stringify(einspeisung.schritte.filter((x) => x.funktion === 'messspitzeSetzen').map((x) => x.argumente[0])),
+      JSON.stringify([{ bauteil: 'HLAK_L1', hlakSeite: 'eingang' }, { bauteil: 'HLAK_N', hlakSeite: 'eingang' }, { bauteil: 'HLAK_PE', hlakSeite: 'eingang' }]), 'Messspitzen Einspeisung');
+    const ziele = (titel) => abschnitt(titel).schritte.filter((x) => x.funktion === 'messspitzeSetzen').map((x) => x.argumente[0]);
+    const abgang = (f) => ({ bauteil: `HLAK_${f}`, hlakSeite: 'abgang' });
+    for (const l of ['L1', 'L2', 'L3']) {
+      erwarteGleich(JSON.stringify(ziele(`Hauptleitung ${l}: Schleifenimpedanz (Zs)`)), JSON.stringify([abgang(l), abgang('N'), abgang('PE')]), `Messspitzen Zs Hauptleitung ${l}`);
+    }
+    erwarteGleich(JSON.stringify(ziele('Zref am Verteiler')), JSON.stringify([abgang('L1'), abgang('N'), abgang('PE')]), 'Messspitzen Zref');
+    const alle = fahrplan.abschnitte.flatMap((a) => a.schritte);
+    if (JSON.stringify(fahrplan).includes('Unterverteilung')) throw new Error('Fahrplan nennt die Unterverteilung');
+    if (alle.some((x) => JSON.stringify(x.argumente).includes('PE-Klemme'))) throw new Error('Fahrplan nennt die PE-Klemme der UV');
+    if (fahrplan.abschnitte.some((a) => a.titel.includes('Hauptschalter'))) throw new Error('Fahrplan nennt den Hauptschalter');
+    const hauptleitung = alle.filter((x) => x.funktion === 'protokollEintragen' && x.argumente[0].zeile === 2).map((x) => `${x.argumente[0].spaltenName}=${x.argumente[1]}`);
+    erwarteGleich(hauptleitung.join(', '), 'Leitung Anzahl Adern=5, Leitung Querschnitt (mm²)=16, Zs (Ω)=0,25, Ik L-PE (A)=828,0', 'Zeile Hauptleitung');
+  });
+
   process.exit(alleBestanden ? 0 : 1);
 }
 

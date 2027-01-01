@@ -3030,14 +3030,30 @@ Check wiederverwendet werden können:
 
 ### Prüfablauf (erste Stufe)
 
-Wie bei der UV, angewendet auf den AAR. Der Check und die Besichtigungsregeln brauchen
-dafür eine Erweiterung: Sie lesen heute die Hauptsicherung der UV (z.B. "kein LS größer
-als der Hauptschalter", `model/besichtigungsregeln.js`), die es in der HV nicht gibt. In
-Schritt 4 (sim-q8h.4) werden sie für `art: "hv"` angepasst (SLS statt Hauptschalter),
-in Schritt 6 (sim-q8h.9) kommen die HV-Mängel dazu. Ablauf: Einspeisung an den HLAK prüfen, Zuordnung der
+Wie bei der UV, angewendet auf den AAR. Die Besichtigungsregeln sind für `art: "hv"`
+angepasst (sim-q8h.13, sim-q8h.14, SLS statt Hauptschalter), in Schritt 6 (sim-q8h.9)
+kommen die HV-Mängel dazu. Ablauf: Einspeisung an den HLAK prüfen, Zuordnung der
 Steckdosen, Riso, Zi/Zs und RCD je Stromkreis, Prüftaste der RCD, Zs der Hauptleitung am
 Abgang. Protokoll: dasselbe Formular; die Stromkreise des AAR stehen in der Messtabelle,
 die Hauptleitung in der Zeile "Hauptleitung" (Aderanzahl, 16 mm², Zs am Abgang der HLAK).
+
+**Fahrplan der HV (sim-q8h.15, `tools/pruefprotokoll_erstellung.js`):** derselbe Ablauf
+wie bei der UV, mit diesen Unterschieden:
+
+| Schritt | UV | HV |
+| --- | --- | --- |
+| Spannung an der Einspeisung | Einspeiseklemmen, Hauptschalter aus | Messflächen der HLAK-Eingänge, SLS bleibt ein (die Eingänge liegen hinter dem SLS, die Sammelschienen davor sind verplombt) |
+| Freischalten und Wiedereinschalten | Hebel des Hauptschalters | alle drei Pole des SLS |
+| Zref, Zs der Hauptleitung | nach dem Hauptschalter bzw. an der Einspeisung | Messflächen der HLAK-Abgänge (a3, Hauptleitung zur UV) |
+| PE-Bezug (Rpe, Riso, Zref) | PE-Klemme | Messfläche des HLAK-Abgangs für PE |
+| Zeile Hauptleitung | Zuleitung an der Einspeisung | Hauptleitung zur UV (erste Ader jedes HLAK-Abgangs) |
+| Rpe der Hutschienen | jede Hutschiene | entfällt, die Hutschienen im AAR werden nicht auf PE geprüft (Entscheidung Mensch 2027-01-01) |
+
+Die Messspitze an einer HLAK setzt der Fahrplan auf die Messfläche einer Seite
+(`{ bauteil: 'HLAK_L1', hlakSeite: 'abgang' }`), wie ein Mensch sie anklickt; Replay
+(`controller/fahrplan_ausfuehrung.js`) und Steuerung (`tools/messgeraet_steuerung.js`)
+kennen dieses Ziel. Der Check in der App braucht keine Änderung, weil er den Fahrplan
+und `besichtigungSoll()` nutzt. Beispiel: `tests/visuell/testcase_15/fahrplan.json`.
 
 ### Stufenplan (Entscheidung Mensch 2027-01-01)
 

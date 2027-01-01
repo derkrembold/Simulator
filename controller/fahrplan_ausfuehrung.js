@@ -32,8 +32,13 @@ function klicke(element) {
 }
 
 // `endstelle` ("Reihe-Spalte", siehe view/steckdosen.js) setzt die Spitze an
-// einen Kontakt dieser Endstelle statt im Schaltkasten.
-function messspitzeSetzen({ bauteil, netz, endstelle }) {
+// einen Kontakt dieser Endstelle statt im Schaltkasten, `hlakSeite`
+// ('eingang'/'abgang', sim-q8h.15) an die Messfläche dieser Seite der HLAK.
+function messspitzeSetzen({ bauteil, netz, endstelle, hlakSeite }) {
+  if (hlakSeite) {
+    klicke(document.querySelector(`#schaltkasten [data-hlak-seite="${hlakSeite}"][data-bauteil="${bauteil}"]`));
+    return;
+  }
   if (endstelle) {
     const dose = document.querySelector(`#steckdosen [data-endstelle="${endstelle}"]`);
     // Wie ein Mensch: einen geschlossenen Klappdeckel (sim-brg) erst aufklappen.

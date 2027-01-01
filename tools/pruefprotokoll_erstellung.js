@@ -63,6 +63,39 @@ function aderNetz(sk, funktion) {
   return sk.leitung.adern.find((a) => a.funktion === funktion).netz;
 }
 
+// Hauptverteilung (art 'hv', sim-q8h.15, docs/KONZEPT.md "Hauptverteilung"):
+// Freigeschaltet wird mit den drei Polen des SLS, gemessen an den
+// Messflächen der HLAK (Eingang vom Zähler, Abgang zur UV). PE-Bezugspunkt
+// ist die HLAK für PE statt der PE-Klemme der UV.
+const istHv = (anlage) => anlage.art === 'hv';
+const SLS_POLE = ['L1', 'L2', 'L3'];
+
+// Hebel, die die Anlage freischalten: der Hauptschalter der UV, in der HV
+// jeder Pol des SLS (die Hebel heißen SLS_L1 bis SLS_L3).
+function hauptschalterHebel(anlage) {
+  return istHv(anlage) ? SLS_POLE.map((l) => `${anlage.sls.name}_${l}`) : [anlage.hauptsicherung.name];
+}
+
+const hlakZiel = (funktion, seite) => ({ bauteil: `HLAK_${funktion}`, hlakSeite: seite });
+
+function peZiel(anlage) {
+  return istHv(anlage) ? hlakZiel('PE', 'abgang') : { bauteil: 'PE-Klemme' };
+}
+
+// Außenleiter der Hauptleitung mit Messspitzen-Ziel (für Zs), dazu das
+// Ziel für N: UV an der Einspeisung, HV am HLAK-Abgang zur UV.
+function hauptleitungZiele(anlage) {
+  if (istHv(anlage)) {
+    const funktionen = anlage.hlak.klemmen.map((k) => k.funktion);
+    return {
+      aussenleiter: funktionen.filter((f) => f.startsWith('L')).map((f) => ({ funktion: f, ziel: hlakZiel(f, 'abgang') })),
+      n: hlakZiel('N', 'abgang')
+    };
+  }
+  const { aussenleiter, n } = einspeisungAdern(anlage);
+  return { aussenleiter: aussenleiter.map((a) => ({ funktion: a.funktion, ziel: { netz: a.netz } })), n: { netz: n.netz } };
+}
+
 // Nächstgelegene Trennstelle zwischen Endstelle und Einspeisung (der LS
 // selbst, falls AFDD-Kombigerät oder die Gruppe keinen RCD hat, sonst das
 // Gruppen-RCD) - deren Schraube
@@ -172,7 +205,7 @@ async function trennstelleUmschalten(ctx, trennstelle) {
 // dieser Stelle schon freigeschaltet.
 async function starteAbschnitt(testcase, anlage, { freigeschaltet = false } = {}) {
   const ctx = await basis.starteTestUmgebung(testcase);
-  if (freigeschaltet) await basis.hebelSchalten(ctx, anlage.hauptsicherung.name);
+  if (freigeschaltet) for (const hebel of hauptschalterHebel(anlage)) await basis.hebelSchalten(ctx, hebel);
   return ctx;
 }
 
@@ -202,17 +235,29 @@ function einspeisungAdern(anlage) {
 // Außenleiter L/N/PE (zeigt L-N, L-PE, N-PE), bei Drehstrom zusätzlich
 // L1/L2/L3 (zeigt die drei Außenleiterspannungen). Ein Sondensatz je
 // Abschnitt, weil die App die Sondenfarben in Klickreihenfolge vergibt.
+// In der HV an den Messflächen der HLAK-Eingänge (die Sammelschienen vor dem
+// SLS sind verplombt).
 function einspeisungSondensaetze(anlage) {
-  const { aussenleiter, n, pe } = einspeisungAdern(anlage);
+  const { aussenleiter, n, pe } = istHv(anlage)
+    ? {
+      aussenleiter: anlage.hlak.klemmen.filter((k) => k.funktion.startsWith('L')).map((k) => ({ funktion: k.funktion, ziel: hlakZiel(k.funktion, 'eingang') })),
+      n: { ziel: hlakZiel('N', 'eingang') },
+      pe: { ziel: hlakZiel('PE', 'eingang') }
+    }
+    : (({ aussenleiter: l, n: nAder, pe: peAder }) => ({
+      aussenleiter: l.map((a) => ({ funktion: a.funktion, ziel: { netz: a.netz } })),
+      n: { ziel: { netz: nAder.netz } },
+      pe: { ziel: { netz: peAder.netz } }
+    }))(einspeisungAdern(anlage));
   const saetze = aussenleiter.map((l) => ({
     name: `${l.funktion}/N/PE`,
-    netze: [l.netz, n.netz, pe.netz],
+    ziele: [l.ziel, n.ziel, pe.ziel],
     paare: [`${l.funktion}-N`, `${l.funktion}-PE`, 'N-PE']
   }));
   if (aussenleiter.length === 3) {
     saetze.push({
       name: 'L1/L2/L3',
-      netze: aussenleiter.map((l) => l.netz),
+      ziele: aussenleiter.map((l) => l.ziel),
       paare: ['L1-L2', 'L1-L3', 'L2-L3']
     });
   }
@@ -225,17 +270,24 @@ async function leseSpannungen(ctx, paare) {
   return paare.map((paar, i) => ({ paar, wert: werte[i] }));
 }
 
+// In der HV liegen die HLAK-Eingänge hinter dem SLS: gemessen wird dort mit
+// eingeschaltetem SLS, ohne Schalten.
 async function messeEinspeisung(testcase, anlage, satz, { erster }) {
-  const ctx = await starteAbschnitt(testcase, anlage, { freigeschaltet: !erster });
+  const hv = istHv(anlage);
+  const ctx = await starteAbschnitt(testcase, anlage, { freigeschaltet: !hv && !erster });
   messgeraet.abschnittBeginnen(
     `Einspeisung ${satz.name}: Spannung prüfen`,
-    erster
-      ? 'Orientierung vor der Prüfung: Hauptschalter aus, dann an den Einspeiseklemmen messen, ob die Versorgung vorhanden und plausibel ist (230 V gegen N und PE, 400 V zwischen den Außenleitern, keine Spannung zwischen N und PE). Die eigene Anlage bleibt dabei ausgeschaltet.'
-      : 'Weiter an den Einspeiseklemmen, Hauptschalter bleibt aus.'
+    hv
+      ? (erster
+        ? 'Orientierung vor der Prüfung: Der Zählerschrank ist verplombt, die Sammelschienen vor dem SLS sind nicht zugänglich. An den Eingängen der HLAK (vom Zähler) bei eingeschaltetem SLS messen, ob die Versorgung vorhanden und plausibel ist (230 V gegen N und PE, 400 V zwischen den Außenleitern, keine Spannung zwischen N und PE).'
+        : 'Weiter an den Eingängen der HLAK, der SLS bleibt ein.')
+      : (erster
+        ? 'Orientierung vor der Prüfung: Hauptschalter aus, dann an den Einspeiseklemmen messen, ob die Versorgung vorhanden und plausibel ist (230 V gegen N und PE, 400 V zwischen den Außenleitern, keine Spannung zwischen N und PE). Die eigene Anlage bleibt dabei ausgeschaltet.'
+        : 'Weiter an den Einspeiseklemmen, Hauptschalter bleibt aus.')
   );
-  if (erster) await messgeraet.hebelSchalten(ctx, anlage.hauptsicherung.name);
+  if (erster && !hv) await messgeraet.hebelSchalten(ctx, anlage.hauptsicherung.name);
   await messgeraet.drehknopfAufModus(ctx, 'V~');
-  for (const netz of satz.netze) await messgeraet.messspitzeSetzen(ctx, { netz });
+  for (const ziel of satz.ziele) await messgeraet.messspitzeSetzen(ctx, ziel);
   const spannungen = await leseSpannungen(ctx, satz.paare);
   messgeraet.abschnittEnde();
   await ctx.schliessen();
@@ -245,12 +297,12 @@ async function messeEinspeisung(testcase, anlage, satz, { erster }) {
 // Referenzstelle für Zref: Ausgang des Hauptschalters (L1 bzw. erster
 // Außenleiter, N). Ein 3-poliger Hauptschalter hat keinen N-Pol, N dann
 // wie an der Einspeisung (N-Klemme).
-function zrefAdern(anlage) {
+// In der HV am HLAK-Abgang (L1, N).
+function zrefZiele(anlage) {
+  if (istHv(anlage)) return { l: hlakZiel('L1', 'abgang'), n: hlakZiel('N', 'abgang') };
   const ausgang = anlage.hauptsicherung.ausgang.leitung.adern;
-  return {
-    l: ausgang.find((a) => a.funktion.startsWith('L')),
-    n: ausgang.find((a) => a.funktion === 'N') ?? einspeisungAdern(anlage).n
-  };
+  const n = ausgang.find((a) => a.funktion === 'N') ?? einspeisungAdern(anlage).n;
+  return { l: { netz: ausgang.find((a) => a.funktion.startsWith('L')).netz }, n: { netz: n.netz } };
 }
 
 // Zref für die Spannungsfallmessung (sim-liq, Ablauf aus der Anleitung des
@@ -258,17 +310,17 @@ function zrefAdern(anlage) {
 // L, N und PE, CAL. Danach zurück zur normalen ZI-Ansicht, damit die
 // folgenden Zi-Abschnitte (auch im Replay) in derselben Ansicht beginnen.
 async function messeZref(testcase, anlage) {
-  const { l, n } = zrefAdern(anlage);
+  const { l, n } = zrefZiele(anlage);
   const ctx = await starteAbschnitt(testcase, anlage);
   messgeraet.abschnittBeginnen(
     'Zref am Verteiler',
-    'Für die Spannungsfallmessung die Referenzimpedanz Zref direkt nach dem Hauptschalter messen: Drehknopf auf ZI, Unterfunktion ΔU, Messspitzen auf L, N und PE, Taste CAL. Zref bleibt im Messgerät gespeichert. Danach zurück zur normalen ZI-Ansicht.'
+    `Für die Spannungsfallmessung die Referenzimpedanz Zref ${istHv(anlage) ? 'an den Abgängen der HLAK' : 'direkt nach dem Hauptschalter'} messen: Drehknopf auf ZI, Unterfunktion ΔU, Messspitzen auf L, N und PE, Taste CAL. Zref bleibt im Messgerät gespeichert. Danach zurück zur normalen ZI-Ansicht.`
   );
   await messgeraet.drehknopfAufModus(ctx, 'ZI');
   await messgeraet.wechsleAnsicht(ctx);
-  await messgeraet.messspitzeSetzen(ctx, { netz: l.netz }); // schwarz
-  await messgeraet.messspitzeSetzen(ctx, { netz: n.netz }); // blau
-  await messgeraet.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' }); // grün
+  await messgeraet.messspitzeSetzen(ctx, l); // schwarz
+  await messgeraet.messspitzeSetzen(ctx, n); // blau
+  await messgeraet.messspitzeSetzen(ctx, peZiel(anlage)); // grün
   await messgeraet.calDruecken(ctx);
   const zref = nurZahl(await messgeraet.leseWert(ctx, 'zref'));
   await messgeraet.wechsleAnsicht(ctx);
@@ -280,7 +332,7 @@ async function messeZref(testcase, anlage) {
 async function schalteHauptschalter(testcase, anlage, { titel, begruendung, freigeschaltet }) {
   const ctx = await starteAbschnitt(testcase, anlage, { freigeschaltet });
   messgeraet.abschnittBeginnen(titel, begruendung);
-  await messgeraet.hebelSchalten(ctx, anlage.hauptsicherung.name);
+  for (const hebel of hauptschalterHebel(anlage)) await messgeraet.hebelSchalten(ctx, hebel);
   messgeraet.abschnittEnde();
   await ctx.schliessen();
 }
@@ -357,11 +409,11 @@ async function messeRpe(testcase, anlage, sk, endstelle) {
   const ctx = await starteAbschnitt(testcase, anlage, { freigeschaltet: true });
   messgeraet.abschnittBeginnen(
     endstelle ? `${sk.bezeichnung} Endstelle ${endstelle}: Rpe (PE-Durchgang)` : `${sk.bezeichnung}: Rpe (PE-Durchgang)`,
-    'Anlage ist freigeschaltet. Durchgang des Schutzleiters vom PE-Kontakt der Endstelle bis zur PE-Klemme im Verteiler messen.'
+    `Anlage ist freigeschaltet. Durchgang des Schutzleiters vom PE-Kontakt der Endstelle bis ${istHv(anlage) ? 'zur HLAK für PE im Zählerschrank' : 'zur PE-Klemme im Verteiler'} messen.`
   );
   await messgeraet.drehknopfAufModus(ctx, 'RLOW');
   await messgeraet.messspitzeSetzen(ctx, endstelle ? { endstelle, netz: aderNetz(sk, 'PE') } : { netz: aderNetz(sk, 'PE') });
-  await messgeraet.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' });
+  await messgeraet.messspitzeSetzen(ctx, peZiel(anlage));
   const wert = await messgeraet.leseWert(ctx, 'hauptmesswert');
   messgeraet.abschnittEnde();
   await ctx.schliessen();
@@ -390,7 +442,10 @@ async function messeRpeHutschiene(testcase, anlage, name) {
 // Haupt-PE-Klemme (H1), die Reihenklemmen-Hutschiene (PE-Reihenklemmen) und
 // Gruppen-Hutschienen mit eigener PE-Klemme. Hutschienen nur mit RCD/LS haben
 // keinen PE und werden nicht gemessen.
+// Die Hutschienen im AAR der Hauptverteilung werden nicht auf PE geprüft
+// (Entscheidung Mensch an sim-q8h.15).
 function hutschienenMitPe(anlage) {
+  if (istHv(anlage)) return [];
   return [
     anlage.hutschiene_hauptschalter?.name,
     ...(anlage.hutschienen ?? []).filter((h) => h.pe_klemme).map((h) => h.name),
@@ -435,7 +490,7 @@ async function messeRisoOhne(testcase, anlage, sk, gruppe, paar) {
   await messgeraet.drehknopfAufModus(ctx, 'RISO');
   await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, paar.schwarz) }); // schwarz
   await messgeraet.messspitzeSetzen(ctx, { netz: aderNetz(sk, paar.blau) }); // blau
-  await messgeraet.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' }); // grün
+  await messgeraet.messspitzeSetzen(ctx, peZiel(anlage)); // grün
   // Direkt über `basis`, nicht über den Rekorder: das Auslesen ist kein
   // Bedienschritt und gehört nicht in den Fahrplan.
   const { schwarz: schwarzNetz, blau: blauNetz } = await basis.platzierteMessspitzen(ctx);
@@ -458,9 +513,9 @@ function messstelle(sk, phase) {
 // Messort einer Messung unter Spannung (sim-tie): an einer Endstelle alle
 // Messspitzen an die Kontakte der Dose, ohne Endstelle (Anlage ohne
 // Steckdosen-Platzierung) an die Abgangsklemmen, Grün dann an die PE-Klemme.
-function sonde(sk, funktion, endstelle) {
+function sonde(anlage, sk, funktion, endstelle) {
   if (endstelle) return { endstelle, netz: aderNetz(sk, funktion) };
-  return funktion === 'PE' ? { bauteil: 'PE-Klemme' } : { netz: aderNetz(sk, funktion) };
+  return funktion === 'PE' ? peZiel(anlage) : { netz: aderNetz(sk, funktion) };
 }
 
 // Hinweis zum Messort von Zi/ΔU und Zs (sim-tie): gemessen wird an allen
@@ -500,9 +555,9 @@ async function messeUeberstromschutz(testcase, anlage, sk, phase, endstelle, ger
   await geraet.drehknopfAufModus(ctx, 'ZS');
   await geraet.stelleEin(ctx, 'lsTyp', sk.ls.char);
   await geraet.stelleEin(ctx, 'bemessungsstrom', `${sk.ls.in}A`);
-  await geraet.messspitzeSetzen(ctx, sonde(sk, phase, endstelle)); // schwarz
-  await geraet.messspitzeSetzen(ctx, sonde(sk, 'N', endstelle)); // blau
-  await geraet.messspitzeSetzen(ctx, sonde(sk, 'PE', endstelle)); // grün
+  await geraet.messspitzeSetzen(ctx, sonde(anlage, sk, phase, endstelle)); // schwarz
+  await geraet.messspitzeSetzen(ctx, sonde(anlage, sk, 'N', endstelle)); // blau
+  await geraet.messspitzeSetzen(ctx, sonde(anlage, sk, 'PE', endstelle)); // grün
   await geraet.testDruecken(ctx);
   const zs = await geraet.leseWert(ctx, 'hauptmesswert');
   const ik = await geraet.leseWert(ctx, 'isc');
@@ -514,30 +569,44 @@ async function messeUeberstromschutz(testcase, anlage, sk, phase, endstelle, ger
 // Zs der Hauptleitung (sim-aon): dort messen, wo die Stromzufuhr von außen
 // kommt (Einspeiseklemme bzw. Eingang des Hauptschalters, siehe
 // einspeisungAdern()), L-PE je Außenleiter. Die Einspeisung führt immer
-// Spannung, der Zustand des Hauptschalters spielt keine Rolle.
-async function messeHauptleitungZs(testcase, anlage, ader) {
-  const { n } = einspeisungAdern(anlage);
+// Spannung, der Zustand des Hauptschalters spielt keine Rolle. In der HV am
+// HLAK-Abgang, wo die Hauptleitung zur UV beginnt (hauptleitungZiele()).
+// `leiter` = { funktion, ziel }.
+async function messeHauptleitungZs(testcase, anlage, leiter) {
+  const { n } = hauptleitungZiele(anlage);
   const ctx = await starteAbschnitt(testcase, anlage);
   messgeraet.abschnittBeginnen(
-    `Hauptleitung ${ader.funktion}: Schleifenimpedanz (Zs)`,
-    'An der Einspeisung, wo die Zuleitung von außen ankommt, die Schleifenimpedanz L-PE messen: Drehknopf auf ZS, Messspitzen auf den Außenleiter, N und PE, TEST.'
+    `Hauptleitung ${leiter.funktion}: Schleifenimpedanz (Zs)`,
+    istHv(anlage)
+      ? 'An den Abgängen der HLAK, wo die Hauptleitung zur UV beginnt, die Schleifenimpedanz L-PE messen: Drehknopf auf ZS, Messspitzen auf den Außenleiter, N und PE, TEST.'
+      : 'An der Einspeisung, wo die Zuleitung von außen ankommt, die Schleifenimpedanz L-PE messen: Drehknopf auf ZS, Messspitzen auf den Außenleiter, N und PE, TEST.'
   );
   await messgeraet.drehknopfAufModus(ctx, 'ZS');
-  await messgeraet.messspitzeSetzen(ctx, { netz: ader.netz }); // schwarz
-  await messgeraet.messspitzeSetzen(ctx, { netz: n.netz }); // blau
-  await messgeraet.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' }); // grün
+  await messgeraet.messspitzeSetzen(ctx, leiter.ziel); // schwarz
+  await messgeraet.messspitzeSetzen(ctx, n); // blau
+  await messgeraet.messspitzeSetzen(ctx, peZiel(anlage)); // grün
   await messgeraet.testDruecken(ctx);
   const zs = await messgeraet.leseWert(ctx, 'hauptmesswert');
   const ik = await messgeraet.leseWert(ctx, 'isc');
   messgeraet.abschnittEnde();
   await ctx.schliessen();
-  return { phase: ader.funktion, zs: nurZahl(zs), ik: nurZahl(ik) };
+  return { phase: leiter.funktion, zs: nurZahl(zs), ik: nurZahl(ik) };
 }
 
 // Kabelangaben der Hauptleitung (Zuleitung von außen): Aderanzahl aus
 // Außenleitern, N und PE an der Einspeisung, Querschnitt des kleinsten
-// Außenleiters.
+// Außenleiters. In der HV die Hauptleitung zur UV an den HLAK-Abgängen (je
+// Klemme die erste Ader, Schraube a3).
 function hauptleitungKabel(anlage) {
+  if (istHv(anlage)) {
+    const adern = anlage.hlak.klemmen.map((k) => k.abgang.leitung.adern[0]).filter(Boolean);
+    const querschnitt = Math.min(...adern.filter((a) => a.funktion.startsWith('L')).map((a) => a.querschnitt_mm2));
+    return {
+      kabelTyp: adern[0]?.kabeltyp ?? 'NYM-J',
+      kabelAnzahl: String(adern.length),
+      kabelQuerschnitt: String(querschnitt).replace('.', ',')
+    };
+  }
   const { aussenleiter, n, pe } = einspeisungAdern(anlage);
   const adern = [...aussenleiter, n, pe].filter(Boolean);
   const querschnitt = Math.min(...aussenleiter.map((a) => a.querschnitt_mm2));
@@ -568,12 +637,12 @@ const SPANNUNGSFALL_GRENZWERT_PROZENT = 3.5;
 // setzeBearbeitungenZurueck()). `ctx` wird auf diesen Stand nachgeführt.
 async function bereiteZrefVor(ctx, anlage) {
   const grundwerte = { ...ctx.werte };
-  const { l, n } = zrefAdern(anlage);
+  const { l, n } = zrefZiele(anlage);
   await basis.drehknopfAufModus(ctx, 'ZI');
   await basis.wechsleAnsicht(ctx);
-  await basis.messspitzeSetzen(ctx, { netz: l.netz });
-  await basis.messspitzeSetzen(ctx, { netz: n.netz });
-  await basis.messspitzeSetzen(ctx, { bauteil: 'PE-Klemme' });
+  await basis.messspitzeSetzen(ctx, l);
+  await basis.messspitzeSetzen(ctx, n);
+  await basis.messspitzeSetzen(ctx, peZiel(anlage));
   await basis.calDruecken(ctx);
   await ctx.page.getByText('ON/OFF', { exact: true }).click();
   await ctx.page.getByText('ON/OFF', { exact: true }).click();
@@ -590,8 +659,8 @@ async function messeZi(testcase, anlage, sk, phase, endstelle, geraet = messgera
   await geraet.drehknopfAufModus(ctx, 'ZI');
   await geraet.stelleEin(ctx, 'lsTyp', sk.ls.char);
   await geraet.stelleEin(ctx, 'bemessungsstrom', `${sk.ls.in}A`);
-  await geraet.messspitzeSetzen(ctx, sonde(sk, phase, endstelle)); // schwarz
-  await geraet.messspitzeSetzen(ctx, sonde(sk, 'N', endstelle)); // blau
+  await geraet.messspitzeSetzen(ctx, sonde(anlage, sk, phase, endstelle)); // schwarz
+  await geraet.messspitzeSetzen(ctx, sonde(anlage, sk, 'N', endstelle)); // blau
   await geraet.testDruecken(ctx);
   const zi = await geraet.leseWert(ctx, 'hauptmesswert');
   const ik = await geraet.leseWert(ctx, 'isc');
@@ -624,9 +693,9 @@ async function messeRcd(testcase, anlage, sk, rcd, art = null) {
   await messgeraet.drehknopfAufModus(ctx, 'FI/RCD');
   await messgeraet.stelleEin(ctx, 'fehlerstrom', `${rcd.in_ma}mA`);
   await messgeraet.stelleEin(ctx, 'typ', typEinstellung);
-  await messgeraet.messspitzeSetzen(ctx, sonde(sk, sk.phasen[0], endstelle)); // schwarz
-  await messgeraet.messspitzeSetzen(ctx, sonde(sk, 'N', endstelle)); // blau
-  await messgeraet.messspitzeSetzen(ctx, sonde(sk, 'PE', endstelle)); // grün
+  await messgeraet.messspitzeSetzen(ctx, sonde(anlage, sk, sk.phasen[0], endstelle)); // schwarz
+  await messgeraet.messspitzeSetzen(ctx, sonde(anlage, sk, 'N', endstelle)); // blau
+  await messgeraet.messspitzeSetzen(ctx, sonde(anlage, sk, 'PE', endstelle)); // grün
   await messgeraet.testDruecken(ctx);
   const imess = await messgeraet.leseWert(ctx, 'hauptmesswert');
   const auslZeit = await messgeraet.leseWert(ctx, 't');
@@ -995,11 +1064,15 @@ async function berechneProtokoll(testcase) {
     console.log(`Einspeisung ${satz.name}:`, spannungen.map((m) => `${m.paar} ${m.wert}V`).join(', '));
     einspeisung.push(...spannungen);
   }
-  await schalteHauptschalter(testcase, anlage, {
-    titel: 'Einspeisung: Hauptschalter wieder ein',
-    begruendung: 'Versorgung geprüft, Anlage für die Zuordnung der Endstellen wieder einschalten.',
-    freigeschaltet: true
-  });
+  // In der HV bleibt der SLS bei der Einspeisung ein (messeEinspeisung()).
+  const hv = istHv(anlage);
+  if (!hv) {
+    await schalteHauptschalter(testcase, anlage, {
+      titel: 'Einspeisung: Hauptschalter wieder ein',
+      begruendung: 'Versorgung geprüft, Anlage für die Zuordnung der Endstellen wieder einschalten.',
+      freigeschaltet: true
+    });
+  }
 
   console.log('--- Zuordnung ---');
   const zuordnung = [];
@@ -1030,12 +1103,16 @@ async function berechneProtokoll(testcase) {
   // Kabeltyp (NYM) wird nicht eingetragen: in der Anlage nicht ablesbar
   // (Entscheidung zu sim-0bn/sim-nt2), steht aber in der PDF.
   protokollEintraege.push(...await trageEin(testcase, 'Protokoll: Stromkreise eintragen',
-    `Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des ${mitKennzeichnung && mitRcbo ? 'LS oder RCBO' : 'LS'} (${mitKennzeichnung ? 'wie am Gerät oder in der Legende; fehlt es dort, ein eigenes Kennzeichen, das noch nicht vergeben ist: F2-n für einen LS' + (mitRcbo ? ', F4-n für einen RCBO' : '') : 'F2-1, F2-2, … von links oben nach rechts unten gezählt' + (mitRcbo ? '; ein RCBO hat ein eigenes Kennzeichen F4-1, F4-2, …, ebenso gezählt' : '')}), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt der Zuleitung an der Einspeisung.`,
+    `Nach der Zuordnung je Stromkreis eine Zeile anlegen: in Nr. das Kennzeichen des ${mitKennzeichnung && mitRcbo ? 'LS oder RCBO' : 'LS'} (${mitKennzeichnung ? 'wie am Gerät oder in der Legende; fehlt es dort, ein eigenes Kennzeichen, das noch nicht vergeben ist: F2-n für einen LS' + (mitRcbo ? ', F4-n für einen RCBO' : '') : 'F2-1, F2-2, … von links oben nach rechts unten gezählt' + (mitRcbo ? '; ein RCBO hat ein eigenes Kennzeichen F4-1, F4-2, …, ebenso gezählt' : '')}), Bezeichnung (Position des LS und zugeordnete Endstellen), Aderanzahl und Querschnitt der abgehenden Leitung. In der Zeile Hauptleitung Aderanzahl und Querschnitt ${hv ? 'der Hauptleitung zur UV an den Abgängen der HLAK' : 'der Zuleitung an der Einspeisung'}.`,
     [...['kabelAnzahl', 'kabelQuerschnitt'].map((spalte) => ({ zeile: HAUPTLEITUNG_ZEILE, spalte, wert: hauptleitung.werte[spalte] })),
       ...eintraegeFuer(['nr', 'ziel', 'kabelAnzahl', 'kabelQuerschnitt'])]));
 
   console.log('--- Freischalten ---');
-  await schalteHauptschalter(testcase, anlage, {
+  await schalteHauptschalter(testcase, anlage, hv ? {
+    titel: 'Freischalten: SLS aus (alle drei Pole)',
+    begruendung: 'Für Rpe und Riso die Anlage freischalten: alle drei Pole des SLS ausschalten. Der SLS bleibt bis nach den Riso-Messungen aus.',
+    freigeschaltet: false
+  } : {
     titel: 'Freischalten: Hauptschalter aus',
     begruendung: 'Für Rpe und Riso die Anlage freischalten. Der Hauptschalter bleibt bis nach den Riso-Messungen aus.',
     freigeschaltet: false
@@ -1089,7 +1166,7 @@ async function berechneProtokoll(testcase) {
     'Je Stromkreis den kleinsten Riso-Wert aller Leiterpaare eintragen.', eintraegeFuer(['risoOhne'])));
 
   await schalteHauptschalter(testcase, anlage, {
-    titel: 'Wiedereinschalten: Hauptschalter ein',
+    titel: hv ? 'Wiedereinschalten: SLS ein (alle drei Pole)' : 'Wiedereinschalten: Hauptschalter ein',
     begruendung: 'Rpe und Riso sind abgeschlossen, alle Trennstellen sind geschlossen. Anlage für die Messungen unter Spannung wieder einschalten.',
     freigeschaltet: true
   });
@@ -1109,8 +1186,8 @@ async function berechneProtokoll(testcase) {
   // kommt der schlechteste Wert (siehe schlechtesteMessung()).
   console.log('--- Zs Hauptleitung ---');
   const hauptleitungZs = [];
-  for (const ader of einspeisungAdern(anlage).aussenleiter) {
-    const messung = await messeHauptleitungZs(testcase, anlage, ader);
+  for (const leiter of hauptleitungZiele(anlage).aussenleiter) {
+    const messung = await messeHauptleitungZs(testcase, anlage, leiter);
     console.log(`Hauptleitung Zs ${messung.phase}:`, messung.zs, 'Ik:', messung.ik);
     hauptleitungZs.push(messung);
   }
@@ -1346,10 +1423,14 @@ async function berechneProtokoll(testcase) {
     || PROTOKOLL_REGELN.some((r) => r.art === 'nio');
   const ohnePunkte = (punkte) => punkte.map((p) => p.punkt);
   await kreuzeAn(testcase, 'Protokoll: Besichtigen ankreuzen',
-    `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt${deckelRegel} und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat, sonst n.i.O.${hier(geraetTexte(auswahl))} `
-    + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, bis 40 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose, Kabelabzweigkasten und Drehstromsteckdose mindestens 2,5 mm² hat, die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²; sonst n.i.O.${hier(befundTexte)} `
+    `Unter Besichtigen ankreuzen. Auswahl der Betriebsmittel: i.O., wenn jede Steckdose hinter einem RCD liegt${deckelRegel}${hv
+      ? ', der SLS die Charakteristik E oder Cs hat und kein LS einen größeren Bemessungsstrom als der SLS hat'
+      : ' und kein LS oder RCD einen größeren Bemessungsstrom als der Hauptschalter hat'}, sonst n.i.O.${hier(geraetTexte(auswahl))} `
+    + `Kabel, Leitungen, Stromschienen: i.O., wenn jede Ader den Mindestquerschnitt für den Nennstrom des LS hat (bis 16 A 1,5 mm², 20 A 2,5, 25 A 4, bis 40 A 6, bis 50 A 10, 63 A 16), N und PE so dick sind wie der Außenleiter (bis 16 mm²), jede Ader die Farbe ihres Leiters hat (Außenleiter schwarz, braun oder grau, N blau, PE grün-gelb), die Leitung zu Herdanschlussdose, Kabelabzweigkasten und Drehstromsteckdose mindestens 2,5 mm² hat, ${hv
+      ? 'die Leitungen an Eingang und Abgang der HLAK mindestens den Querschnitt für den Nennstrom des SLS haben (die PE-Ader zur Reihenklemme eines Stromkreises ausgenommen)'
+      : 'die Zuleitung mindestens 16 mm² und die Ader zum Hauptschalter mindestens 10 mm²'}; sonst n.i.O.${hier(befundTexte)} `
     + `Schutz- und Überwachungseinrichtungen: i.O., wenn die Summe der LS hinter einem RCD je Außenleiter nicht größer ist als der RCD, der LS an einer Herdanschlussdose mindestens 20 A und an einer Drehstromsteckdose mindestens 16 A hat, sonst n.i.O.${hier(geraetTexte(schutz))} `
-    + 'Zusätzl. örtl. Potentialausgleich bleibt leer (an der Unterverteilung nicht vorhanden), ebenso Gebäudesystemtechnik (keine eingebaut).',
+    + `Zusätzl. örtl. Potentialausgleich bleibt leer (${hv ? 'am Zählerschrank' : 'an der Unterverteilung'} nicht vorhanden), ebenso Gebäudesystemtechnik (keine eingebaut).`,
     besichtigenPunkte, felderFuer(ABSCHNITTE_BESICHTIGEN, anlage, mangel, ohnePunkte(besichtigenPunkte)));
 
   await kreuzeAn(testcase, 'Protokoll: Erproben ankreuzen',

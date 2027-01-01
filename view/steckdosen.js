@@ -1073,8 +1073,39 @@ export const SteckdosenView = {
 
     // Kein Raster hinterlegt (z.B. die handgepflegte beispiel_eg.json ohne
     // bauteile.md) -> View-Objekt bleibt unsichtbar, kein Fehlerfall.
+    // Ausnahme HV (sim-q8h.2): leeres Steckdosenfeld im gewohnten Rahmen zeigen.
     if (platzierung.length === 0) {
-      container.style.display = 'none';
+      if (anlage.art !== 'hv') {
+        container.style.display = 'none';
+        return;
+      }
+      container.style.display = '';
+      const gesamtBreite = Number(breitePx);
+      const gesamtHoehe = 140;
+      const svg = svgEl('svg', {
+        width: gesamtBreite,
+        height: gesamtHoehe,
+        viewBox: `0 0 ${gesamtBreite} ${gesamtHoehe}`,
+        'data-steckdosenfeld': 'leer'
+      });
+      container.appendChild(svg);
+      svg.appendChild(svgEl('rect', {
+        x: 0, y: 0, width: gesamtBreite, height: gesamtHoehe,
+        rx: 6, fill: '#d6dbe3', stroke: '#888888', 'stroke-width': 2
+      }));
+      svg.appendChild(svgEl('rect', {
+        x: RAHMEN_INSET, y: RAHMEN_INSET, width: gesamtBreite - 2 * RAHMEN_INSET, height: gesamtHoehe - 2 * RAHMEN_INSET,
+        rx: 4, fill: '#e8ecf2', stroke: '#b4bcc8', 'stroke-width': 1.5
+      }));
+      if (anlage.standort) {
+        zeichneStandortSchild(svg, RAHMEN_INSET + 10, RAHMEN_INSET + 6, anlage.standort);
+      }
+      const hinweis = svgEl('text', {
+        x: gesamtBreite / 2, y: gesamtHoehe / 2 + 5,
+        'text-anchor': 'middle', 'font-size': 15, 'font-weight': '500', fill: '#64748b'
+      });
+      hinweis.textContent = 'Steckdosenfeld (noch leer)';
+      svg.appendChild(hinweis);
       return;
     }
     container.style.display = '';

@@ -1,5 +1,6 @@
 import { Anlage } from '../model/anlage.js';
 import { SchaltkastenView } from '../view/schaltkasten.js';
+import { ZaehlerschrankView } from '../view/zaehlerschrank.js';
 import { MessgeraetView } from '../view/messgeraet.js';
 import { ProtokollView } from '../view/protokoll.js';
 import { SteckdosenView } from '../view/steckdosen.js';
@@ -393,7 +394,20 @@ async function start() {
     renderMessgeraet();
   }
 
-  const { svg: schaltkastenSvg, schalterHandles } = SchaltkastenView.render(anlage, container, onSchraubeKlick, schalterUmschalten, pruefTasteDruecken);
+  const schrankView = anlage.art === 'hv' ? ZaehlerschrankView : SchaltkastenView;
+  const { svg: schaltkastenSvg, schalterHandles } = schrankView.render(anlage, container, onSchraubeKlick, schalterUmschalten, pruefTasteDruecken);
+
+  // Platz für die Haupterdungsschiene (HES) unter dem Zählerschrank reservieren
+  // (nur HV, sim-q8h.2); bei UV bleibt der Container ausgeblendet.
+  const hesContainer = document.getElementById('hes');
+  if (hesContainer) {
+    if (anlage.art === 'hv') {
+      ZaehlerschrankView.renderHesPlatzhalter(hesContainer, schaltkastenSvg.getAttribute('width'));
+    } else {
+      hesContainer.hidden = true;
+      hesContainer.innerHTML = '';
+    }
+  }
 
   // Prüftaste T eines RCD (sim-q3h): Der RCD löst nur aus, wenn an seinem
   // Eingang Spannung anliegt (ein Außenleiter und N mit der Einspeisung

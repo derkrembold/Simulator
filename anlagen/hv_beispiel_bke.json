@@ -1,0 +1,10 @@
+{
+  "art": "hv",
+  "bezeichnung": "HV Beispiel (BKE)",
+  "zaehlerschrank": {
+    "befestigung": "BKE"
+  },
+  "vorimpedanz_ohm": 0.25,
+  "hutschienen": [],
+  "steckdosen_platzierung": []
+}

@@ -219,6 +219,8 @@
   ],
   "ausgenommen": [
     "anlagen/beispiel_eg.json",
+    "anlagen/hv_beispiel_bke.json",
+    "anlagen/hv_beispiel_dreipunkt.json",
     "demos/demo_09/anlage.json",
     "tests/visuell/testcase_01/anlage.json",
     "tests/visuell/testcase_02/anlage.json",

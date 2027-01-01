@@ -1,0 +1,10 @@
+{
+  "art": "hv",
+  "bezeichnung": "HV Beispiel (Dreipunkt)",
+  "zaehlerschrank": {
+    "befestigung": "Dreipunkt"
+  },
+  "vorimpedanz_ohm": 0.25,
+  "hutschienen": [],
+  "steckdosen_platzierung": []
+}

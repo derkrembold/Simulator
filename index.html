@@ -335,12 +335,13 @@
       #einstieg, #zurueck-leiste { display: none !important; }
       #spalte { max-width: 780px; padding-bottom: 0; }
     }
-    #steckdosen svg, #schaltkasten svg { display: block; width: 100%; height: auto; }
-    #steckdosen, #schaltkasten {
+    #steckdosen svg, #schaltkasten svg, #hes svg { display: block; width: 100%; height: auto; }
+    #steckdosen, #schaltkasten, #hes {
       border-radius: 6px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08);
     }
     #steckdosen { margin-bottom: 20px; }
+    #hes { margin-top: 20px; }
     #messgeraet-zeile { margin-top: 20px; }
     /* Messgerät nie größer als seine gerenderte Breite (460 px), auf
        schmalen Bildschirmen volle Spaltenbreite. */
@@ -517,6 +518,7 @@
     <nav id="zurueck-leiste"><a href="index.html" id="zurueck-link">← Zurück zur Straßenansicht</a></nav>
     <div id="steckdosen"></div>
     <div id="schaltkasten"></div>
+    <div id="hes" hidden></div>
     <div id="messgeraet-zeile">
       <div id="messgeraet"></div>
       <div id="werkzeugzeile">

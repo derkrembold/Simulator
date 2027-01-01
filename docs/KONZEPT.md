@@ -2765,8 +2765,14 @@ Angaben stammen vom Menschen (Kommentare an sim-q8h und sim-q8h.1 vom 2027-01-01
 ### Seitenaufbau
 
 Wie bei der UV: oben das Steckdosenfeld (`view/steckdosen.js`), darunter der
-Zählerschrank an der Stelle des Schaltkastens, darunter Messgerät, Handy und
-Schraubendreher. Prüfprotokoll und Check-App bleiben gleich.
+Zählerschrank an der Stelle des Schaltkastens, darunter die Haupterdungsschiene (HES,
+außerhalb des Schranks), darunter Messgerät, Handy und Schraubendreher. Prüfprotokoll
+und Check-App bleiben gleich.
+
+**HES** (Angabe des Menschen 2027-01-01): sitzt unter dem Zählerschrank. Die
+Erdungsleitung ist mit dem Schraubendreher abschraubbar wie im Schaltkasten, damit der
+Erdungswiderstand nach dem C2-Verfahren gemessen werden kann (siehe "Prüfungsablauf im
+Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt 6.
 
 ### Zählerschrank (Rahmen)
 

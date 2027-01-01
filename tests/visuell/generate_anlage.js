@@ -586,8 +586,8 @@ function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
     return [{
       funktion,
       farbe: eingang?.farbe ?? KABELFARBEN[funktion],
-      eingang: { netz: eingang?.netId ?? null },
-      abgang: { netz: abgang?.netId ?? null }
+      eingang: { netz: eingang?.netId ?? null, ...baueEinzelAder(netze, `HLAK_${funktion}.${eingangPin}`, funktion) },
+      abgang: { netz: abgang?.netId ?? null, ...baueEinzelAder(netze, `HLAK_${funktion}.${abgangPin}`, funktion) }
     }];
   });
   // SLS im NAR (sim-q8h.7): je Pol ein Bauteil SLS_L1 .. SLS_L3, weil jeder

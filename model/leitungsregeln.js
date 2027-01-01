@@ -14,7 +14,13 @@
 //                 2,5 mm² (sim-18i).
 //   zuleitung   - Zuleitung von der Einspeisung unter 16 mm², Ader von der
 //                 Einspeiseklemme zum Hauptschalter unter 10 mm² (sim-18i);
-//                 Befunde mit sk 'Hauptleitung'.
+//                 Befunde mit sk 'Hauptleitung'. Gilt nicht für die
+//                 Hauptverteilung (art 'hv'): Die Hauptleitung vom HAK ist
+//                 plombiert und wird nicht bewertet (sim-q8h.13).
+//   hlak        - Hauptverteilung: Eingangs- oder Abgangsader einer HLAK
+//                 dünner als der Mindestquerschnitt für den SLS-Nennstrom
+//                 (sim-q8h.13); Befunde mit sk 'Hauptleitung'. Wie bei
+//                 `zuleitung` zählen alle Adern, auch PE.
 //   rcd         - Zuleitung zum RCD dünner als der Mindestquerschnitt für den
 //                 RCD-Bemessungsstrom (sim-18i); Befund mit sk = RCD-Name. Die
 //                 Adern vom RCD zu den LS messen sich am größten LS (sim-frs.2).
@@ -146,9 +152,9 @@ export function leitungsBefunde(anlage) {
       befunde.get(schluessel).adern.push(ader.funktion);
     }
   }
-  for (const { ort, adern, mindest } of hauptleitungsAbschnitte(anlage)) {
+  for (const { ort, adern, mindest, art = 'zuleitung', bei = '' } of [...hauptleitungsAbschnitte(anlage), ...hlakAbschnitte(anlage)]) {
     for (const ader of adern) {
-      if (ader.querschnitt_mm2 < mindest) melde(ort, 'zuleitung', ader, `${mm2(ader.querschnitt_mm2)}, mindestens ${mm2(mindest)}`);
+      if (ader.querschnitt_mm2 < mindest) melde(ort, art, ader, `${mm2(ader.querschnitt_mm2)}, ${bei}mindestens ${mm2(mindest)}`);
     }
   }
   return [...befunde.values()].map(({ adern, beschreibung, ...rest }) => ({ ...rest, text: `${adern.join(', ')} ${beschreibung}` }));
@@ -157,6 +163,7 @@ export function leitungsBefunde(anlage) {
 // Zuleitung von der Einspeisung (an den Einspeiseklemmen, sonst direkt am
 // Hauptschalter) und die Adern von den Einspeiseklemmen zum Hauptschalter.
 function hauptleitungsAbschnitte(anlage) {
+  if (anlage.art === 'hv') return [];
   const klemmen = ['l_klemme', 'l1_klemme', 'l2_klemme', 'l3_klemme', 'n_klemme', 'pe_klemme'].map((k) => anlage[k]).filter(Boolean);
   const anKlemmen = klemmen.flatMap((k) => k.eingang?.leitung?.adern ?? []);
   const hauptschalter = anlage.hauptsicherung?.eingang?.leitung?.adern ?? [];
@@ -167,4 +174,17 @@ function hauptleitungsAbschnitte(anlage) {
     { ort: 'Zuleitung von der Einspeisung', adern: einmalJeNetz([...anKlemmen, ...direkt]), mindest: ZULEITUNG_MINDEST_MM2 },
     { ort: 'Einspeiseklemme zum Hauptschalter', adern: einmalJeNetz(vonKlemme), mindest: ZUM_HAUPTSCHALTER_MINDEST_MM2 }
   ];
+}
+
+// Hauptverteilung: Eingangsadern (vom Zähler) und Abgangsadern (Hauptleitung
+// zur UV) der HLAK, jeweils mit dem Mindestquerschnitt für den SLS-Nennstrom.
+// Ohne SLS gibt es keinen Maßstab und damit keinen Befund.
+function hlakAbschnitte(anlage) {
+  const nennstrom = anlage.art === 'hv' ? anlage.sls?.nennstrom_a : null;
+  if (!nennstrom) return [];
+  const klemmen = anlage.hlak?.klemmen ?? [];
+  const mindest = mindestquerschnitt(nennstrom);
+  return [['eingang', 'HLAK-Eingang'], ['abgang', 'HLAK-Abgang']].map(([seite, ort]) => ({
+    ort, mindest, art: 'hlak', bei: `beim SLS mit ${nennstrom} A `, adern: einmalJeNetz(klemmen.flatMap((k) => k[seite]?.leitung?.adern ?? []))
+  }));
 }

@@ -9,7 +9,10 @@
 //     - ein LS oder RCD mit größerem Bemessungsstrom als der Hauptschalter
 //       (Gleichheit i.O.),
 //     - Steckdose oder Drehstromsteckdose ohne den nötigen Klappdeckel
-//       (Schutzart, sim-brg).
+//       (Schutzart, sim-brg),
+//     - Hauptverteilung (art 'hv', sim-q8h.13): SLS mit einer anderen
+//       Charakteristik als E oder Cs. An die Stelle des Hauptschalters tritt
+//       dort der SLS.
 //   Schutz- und Überwachungseinrichtungen n.i.O.:
 //     - Summe der LS-Bemessungsströme hinter einem RCD je Außenleiter größer
 //       als dessen Bemessungsstrom (ein 3-poliger LS zählt auf jedem seiner
@@ -21,6 +24,9 @@ import { leitungsBefunde } from './leitungsregeln.js';
 
 export const HERD_MINDEST_LS = 20;
 export const DREHSTROMSTECKDOSE_MINDEST_LS = 16;
+
+// Zulässige Charakteristiken des SLS in der Hauptverteilung.
+export const SLS_CHARAKTERISTIKEN = ['E', 'Cs'];
 
 // Endstellen, die es mit Klappdeckel (IP44) gibt.
 export const DOSEN_MIT_KLAPPDECKEL = ['Steckdose', 'Drehstromsteckdose'];
@@ -57,15 +63,27 @@ function gruppen(anlage) {
 }
 
 // Befunde zu "Auswahl der Betriebsmittel": [{ geraet, text }], leer = i.O.
+// Vorgeschaltetes Gerät, über dessen Bemessungsstrom kein RCD oder LS liegen
+// darf: der Hauptschalter der UV, in der Hauptverteilung der SLS.
+function vorschaltung(anlage) {
+  if (anlage.art === 'hv') return anlage.sls ? { bezeichnung: 'der SLS', in: anlage.sls.nennstrom_a } : null;
+  return anlage.hauptsicherung ? { bezeichnung: 'der Hauptschalter', in: anlage.hauptsicherung.in } : null;
+}
+
 export function betriebsmittelBefunde(anlage) {
   const befunde = [];
-  const hs = anlage.hauptsicherung;
+  const sls = anlage.art === 'hv' ? anlage.sls : null;
+  if (sls && !SLS_CHARAKTERISTIKEN.includes(sls.charakteristik)) {
+    befunde.push({ geraet: sls.name, text: `Charakteristik ${sls.charakteristik}, zulässig sind ${SLS_CHARAKTERISTIKEN.join(' und ')}` });
+  }
+  const vor = vorschaltung(anlage);
+  const zuGross = (a) => vor && a > vor.in;
   for (const g of gruppen(anlage)) {
-    if (g.rcd && g.rcd.nennstrom_a > hs.in) {
-      befunde.push({ geraet: g.rcd.name, text: `${g.rcd.nennstrom_a} A größer als der Hauptschalter (${hs.in} A)` });
+    if (g.rcd && zuGross(g.rcd.nennstrom_a)) {
+      befunde.push({ geraet: g.rcd.name, text: `${g.rcd.nennstrom_a} A größer als ${vor.bezeichnung} (${vor.in} A)` });
     }
     for (const sk of g.stromkreise) {
-      if (sk.ls.in > hs.in) befunde.push({ geraet: sk.ls.name, text: `${sk.ls.in} A größer als der Hauptschalter (${hs.in} A)` });
+      if (zuGross(sk.ls.in)) befunde.push({ geraet: sk.ls.name, text: `${sk.ls.in} A größer als ${vor.bezeichnung} (${vor.in} A)` });
       const typen = endstellenTypen(anlage, sk);
       if (!g.rcd && !sk.ls.rcbo && (typen.has('Steckdose') || typen.has('Drehstromsteckdose'))) {
         befunde.push({ geraet: sk.ls.name, text: `${sk.bezeichnung} versorgt eine Steckdose ohne RCD` });

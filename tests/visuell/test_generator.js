@@ -666,6 +666,8 @@ pruefe('HV testcase_14: HLAK mit Eingangs- und Abgangsnetz, Graph über die Klem
   if (anlage.hauptsicherung) throw new Error('HV darf keine Hauptsicherung der UV haben');
   const netze = anlage.hlak.klemmen.map((k) => `${k.funktion}:${k.eingang.netz}>${k.abgang.netz}`).join(' ');
   if (netze !== 'L1:N1>N2 L2:N3>N4 L3:N5>N6 N:N7>N8 PE:N9>N10') throw new Error(`HLAK-Netze: ${netze}`);
+  const adern = anlage.hlak.klemmen.flatMap((k) => [k.eingang, k.abgang].map((s) => s.leitung.adern.map((a) => `${a.netz}:${a.querschnitt_mm2}:${a.kabeltyp}`).join())).join(' ');
+  if (adern !== 'N1:16:H07V-U N2:16:NYM-J N3:16:H07V-U N4:16:NYM-J N5:16:H07V-U N6:16:NYM-J N7:16:H07V-U N8:16:NYM-J N9:16:H07V-U N10:16:NYM-J') throw new Error(`HLAK-Adern: ${adern}`);
   const graph = generiereGraph(ordner);
   const einspeisung = JSON.stringify(graph.einspeisung);
   if (einspeisung !== '{"L1":"N11","L2":"N12","L3":"N13","N":"N7"}') throw new Error(`Einspeisung: ${einspeisung}`);

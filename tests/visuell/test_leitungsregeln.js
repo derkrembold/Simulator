@@ -159,6 +159,42 @@ pruefe('demo_24: Durchlauferhitzer am Kabelabzweigkasten, NYM-J 5x4 an B35 zu d�
   erwarteGleich(befunde.map((b) => `${b.sk}:${b.art}:${b.text}`).join(' / '), 'SK6:querschnitt:L1, L2, L3, N 4 mm², bei 35 A mindestens 6 mm²', 'Befunde');
 });
 
+// Hauptverteilung (sim-q8h.13): testcase_14 hat SLS E 35 A und HLAK-Adern mit 16 mm².
+const hv = () => lies(path.join(ROOT, 'tests', 'visuell', 'testcase_14', 'anlage.json'));
+const hlakAder = (anlage, funktion, seite) => anlage.hlak.klemmen.find((k) => k.funktion === funktion)[seite].leitung.adern[0];
+
+pruefe('HV: HLAK-Adern 16 mm² beim SLS mit 35 A und 63 A i.O.', () => {
+  erwarteGleich(leitungsBefunde(hv()).length, 0, '35 A');
+  const anlage = hv();
+  anlage.sls.nennstrom_a = 63;
+  erwarteGleich(leitungsBefunde(anlage).length, 0, '63 A');
+});
+
+pruefe('HV: HLAK-Eingang oder -Abgang dünner als der Mindestquerschnitt für den SLS n.i.O., auch PE', () => {
+  const anlage = hv();
+  anlage.sls.nennstrom_a = 63;
+  hlakAder(anlage, 'L2', 'abgang').querschnitt_mm2 = 10;
+  hlakAder(anlage, 'PE', 'abgang').querschnitt_mm2 = 10;
+  hlakAder(anlage, 'L1', 'eingang').querschnitt_mm2 = 10;
+  erwarteGleich(leitungsBefunde(anlage).map((b) => `${b.sk}:${b.ort}:${b.art}:${b.text}`).join(' / '),
+    'Hauptleitung:HLAK-Eingang:hlak:L1 10 mm², beim SLS mit 63 A mindestens 16 mm² / Hauptleitung:HLAK-Abgang:hlak:L2, PE 10 mm², beim SLS mit 63 A mindestens 16 mm²', 'Befunde');
+  const klein = hv();
+  hlakAder(klein, 'N', 'eingang').querschnitt_mm2 = 4;
+  erwarteGleich(leitungsBefunde(klein).map((b) => b.text).join(), 'N 4 mm², beim SLS mit 35 A mindestens 6 mm²', '35 A');
+});
+
+pruefe('HV: ohne SLS keine HLAK-Regel, Regel zuleitung gilt nicht', () => {
+  const ohneSls = hv();
+  delete ohneSls.sls;
+  hlakAder(ohneSls, 'L1', 'abgang').querschnitt_mm2 = 1.5;
+  erwarteGleich(leitungsBefunde(ohneSls).length, 0, 'ohne SLS');
+  const mitKlemme = hv();
+  mitKlemme.l_klemme = { eingang: leitung(ader('L1', 'braun', 4, 'X1')), ausgang: leitung() };
+  erwarteGleich(leitungsBefunde(mitKlemme).length, 0, 'HV');
+  delete mitKlemme.art;
+  erwarteGleich(leitungsBefunde(mitKlemme).map((b) => b.art).join(), 'zuleitung', 'UV');
+});
+
 pruefe('Fahrpläne kreuzen Kabel, Leitungen an: n.i.O. genau bei Befunden, sonst i.O.', () => {
   for (const pfad of anlagen.filter((p) => fs.existsSync(path.join(p, 'fahrplan.json')))) {
     const soll = leitungsBefunde(lies(path.join(pfad, 'anlage.json'))).length > 0 ? 'n.i.O.' : 'i.O.';

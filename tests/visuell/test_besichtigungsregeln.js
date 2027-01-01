@@ -103,4 +103,25 @@ pruefe('Fahrpläne kreuzen Auswahl, Kabel und Schutz an: n.i.O. genau bei Befund
   }
 });
 
+// Hauptverteilung (sim-q8h.13): SLS statt Hauptschalter.
+function hvAnlage({ charakteristik = 'E', nennstrom = 35, stromkreise = [] } = {}) {
+  return { art: 'hv', sls: { name: 'SLS', charakteristik, nennstrom_a: nennstrom }, hutschienen: [{ gruppen: [{ rcd: { name: 'RCD1', nennstrom_a: 40 }, stromkreise }] }] };
+}
+
+pruefe('HV: SLS-Charakteristik E und Cs i.O., andere n.i.O.', () => {
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ charakteristik: 'E', nennstrom: 40 }))), '', 'E');
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ charakteristik: 'Cs', nennstrom: 40 }))), '', 'Cs');
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ charakteristik: 'B', nennstrom: 40 }))), 'SLS Charakteristik B, zulässig sind E und Cs', 'B');
+  erwarteGleich(texte(betriebsmittelBefunde(lies(path.join(ROOT, 'tests', 'visuell', 'testcase_14', 'anlage.json')))), '', 'testcase_14');
+});
+
+pruefe('HV: RCD und LS größer als der SLS n.i.O., ohne SLS kein Vergleich', () => {
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 35, stromkreise: [sk(1, 16)] }))), 'RCD1 40 A größer als der SLS (35 A)', '35 A');
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 63, stromkreise: [sk(1, 16)] }))), '', '63 A');
+  erwarteGleich(texte(betriebsmittelBefunde(hvAnlage({ nennstrom: 40, stromkreise: [sk(1, 50, 'Lichtauslass')] }))), 'LS1 50 A größer als der SLS (40 A)', 'LS');
+  const ohne = hvAnlage({ stromkreise: [sk(1, 50, 'Lichtauslass')] });
+  delete ohne.sls;
+  erwarteGleich(texte(betriebsmittelBefunde(ohne)), '', 'ohne SLS');
+});
+
 process.exit(alleBestanden ? 0 : 1);

@@ -2992,6 +2992,15 @@ Check wiederverwendet werden können:
   allen drei Polen aus. Der Generator
   schreibt `sls` (Charakteristik und Nennstrom aus der Bauteilliste, Werte nicht
   eingeschränkt).
+- **Besichtigungsregeln der HV (sim-q8h.13):** Eingang und Abgang jeder HLAK tragen
+  in `anlage.json` wie die Klemmen der UV eine `leitung` mit Adern (Querschnitt,
+  Farbe, Kabeltyp, Netz). `model/leitungsregeln.js` prüft sie als Regel `hlak` gegen
+  den Mindestquerschnitt für `sls.nennstrom_a`, alle Adern einschließlich PE wie bei
+  der Regel `zuleitung` der UV; Befunde mit `sk` 'Hauptleitung', Ort HLAK-Eingang
+  oder HLAK-Abgang. Die Regel `zuleitung` entfällt für `art: 'hv'`.
+  `model/besichtigungsregeln.js` meldet eine Charakteristik außer E und Cs unter
+  "Auswahl der Betriebsmittel" und vergleicht RCD und LS mit dem SLS statt mit dem
+  Hauptschalter. Ohne `sls` entfallen beide Vergleiche.
 - **Schrauben der HLAK:** Vorerst trennt jede Schraube einer Seite die ganze Klemme
   (alle tragen dasselbe Netz). Welche Schraube welche Leitung hält (ein Eingang vom
   Zähler, Abgang zur UV, Abgang zum RCD), wird festgelegt, sobald die Abgänge

@@ -2796,7 +2796,7 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 | AAR | offen (Kundenbereich, hier wird geprüft) |
 | RfZ | Abdeckung mit Plombe |
 | ZF | Abdeckung mit Plombe und Sichtfenster: Zähler sichtbar, Befestigung nicht; die Zählernummer muss lesbar sein |
-| NAR | Abdeckung mit Plombe; Griff des SLS und Front des SPD ragen durch Ausschnitte (SLS bedienbar) |
+| NAR | Abdeckung mit Plombe; Fronten von SLS und SPD in der Reihe der Abdeckstreifen (SLS bedienbar) |
 
   **SPD im NAR** (Angabe des Menschen 2027-01-01): In der HV gehört ein
   Überspannungsschutz in den NAR, ein Kombi-Ableiter Typ 1+2 (Beispiel des Menschen:
@@ -2819,6 +2819,11 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
   `sls: { "charakteristik": "E" | "Cs", "nennstrom_a": 35 | 50 | 63 }`, Aufdruck auf
   der Front (z.B. "E 35"). Im Modell schaltet jeder Hebel seinen Außenleiter; für das
   Freischalten müssen alle drei aus sein.
+  **Abdeckung des NAR** (Angabe des Menschen 2027-01-01): Die Abdeckung hat eine
+  Reihe herausnehmbarer Abdeckstreifen, 45 mm hoch, über die ganze Breite des
+  Schranks (500 mm). Wo SLS und SPD sitzen, sind Streifen entfernt, und die 45 mm
+  hohen Fronten ragen durch. Die übrige Breite der Reihe bleibt mit Streifen
+  abgedeckt.
   Die Zählernummer steht auf dem Zähler und ist durch das Sichtfenster zu lesen. Der
   Prüfer trägt sie ins Feld "Zähler-Nr." im Prüfprotokoll ein (`view/protokoll.js:413`).
   Bei der UV ist das Feld heute leer (`docs/BEDIENERPROZESS.md:59`, kein Zähler); für die

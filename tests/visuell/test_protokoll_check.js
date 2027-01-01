@@ -598,6 +598,17 @@ async function main() {
     z[1].querySelectorAll('.pf-cb')[1].click(); // Erproben n.i.O.
   }, async (e) => erwarteGleich(e.rot, 4, 'rote Kästchen (je Zeile beide)'));
 
+  // sim-dor: An der UV gibt es keinen zusätzlichen örtlichen Potentialausgleich.
+  // Leer ist richtig (siehe 'Richtig ausgefüllt'), jedes Kreuz ein Fehler.
+  for (const [name, spalte] of [['i.O.', 0], ['n.i.O.', 1]]) {
+    await fall(`Zusätzl. örtl. Potentialausgleich ${name} angekreuzt: rot, ein Fehler (sim-dor)`, new Function(`
+      const z = [...document.querySelectorAll('#protokoll .pf-tabelle tr')].find((x) => x.cells[0]?.textContent === 'Zusätzl. örtl. Potentialausgleich');
+      z.querySelectorAll('.pf-cb')[${spalte}].click();`), async (e) => {
+      erwarteGleich(e.rot, 2, 'rote Kästchen (beide der Zeile)');
+      if (!e.texte.includes('1 Fehler')) throw new Error(`Handy-Text: ${JSON.stringify(e.texte)}`);
+    });
+  }
+
   // Seite 2 (sim-s4j): ohne Punkte darf die Tabelle leer bleiben oder Text
   // haben; mit Punkten (testcase_10) ist sie leer rot.
   const seite2 = (titel, text) => new Function(`

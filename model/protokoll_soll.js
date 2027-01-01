@@ -18,7 +18,8 @@
 //   messgeraet - erste Zeile der Messgeräte-Tabelle, `werte` = [Fabrikat, Typ]
 //   zahl     - irgendeine Zahl, Wert egal (Kunden-Nr., Auftrag-Nr.)
 //   keinKreuz - Prüfpunkt-Tabelle: weder i.O. noch n.i.O. angekreuzt
-//              (Gebäudesystemtechnik: keine eingebaut)
+//              (Gebäudesystemtechnik: keine eingebaut; Zusätzl. örtl.
+//              Potentialausgleich: an der UV nicht vorhanden)
 //   option   - eine einzelne Ankreuz-Option der Zeile ist angekreuzt
 //   text     - Linien-Tabelle (Seite 2): mindestens eine Zeile ausgefüllt.
 //              `punkte` = Schlüssel der erwarteten Punkte ('maengel' oder
@@ -93,7 +94,9 @@ export const PROTOKOLL_REGELN = [
   { abschnitt: B, label: 'Basisschutz (Schutz gegen direktes Berühren)', art: 'kreuz' },
   { abschnitt: B, label: 'Zugänglichkeit', art: 'kreuz' },
   { abschnitt: B, label: 'Schutzpotentialausgleich', art: 'kreuz' },
-  { abschnitt: B, label: 'Zusätzl. örtl. Potentialausgleich', art: 'kreuz' },
+  // An der UV gibt es keinen zusätzlichen örtlichen Potentialausgleich
+  // (Entscheidung Mensch, sim-dor): leer lassen.
+  { abschnitt: B, label: 'Zusätzl. örtl. Potentialausgleich', art: 'keinKreuz' },
   { abschnitt: B, label: 'Dokumentation / siehe Ergänzungsblätter', art: 'nio', quelle: 'Dokumentation' },
   { abschnitt: B, label: 'Gebäudesystemtechnik', art: 'keinKreuz' },
 

@@ -2753,6 +2753,189 @@ bleiben gültig und erzeugen dieselbe Anlage.
 - Bestandsgleichheit nach Schritt 1 und 2 auch bei gelösten Schrauben und offenen Schaltern,
   nicht nur im Grundzustand.
 
+## Hauptverteilung (Zählerschrank nach VDE-AR-N 4100, sim-q8h)
+
+Entwurf zu sim-q8h.1 (Epic sim-q8h). Die Hauptverteilung (HV) ist eine eigene
+Anlagenart neben dem Unterverteiler (UV). Sie wird schrittweise aufgebaut: zuerst
+nur der obere Anschlussraum (AAR), danach RfZ, Zählerfeld (ZF), unterer
+Anschlussraum (NAR), Haupterdungsschiene (HES) mit C2-Messung und die Einbindung
+auf der Einstiegsseite, je als eigenes Kinder-Ticket von sim-q8h. Die fachlichen
+Angaben stammen vom Menschen (Kommentare an sim-q8h und sim-q8h.1 vom 2027-01-01).
+
+### Seitenaufbau
+
+Wie bei der UV: oben das Steckdosenfeld (`view/steckdosen.js`), darunter der
+Zählerschrank an der Stelle des Schaltkastens, darunter Messgerät, Handy und
+Schraubendreher. Prüfprotokoll und Check-App bleiben gleich.
+
+### Zählerschrank (Rahmen)
+
+- Außenmaß 50 cm breit, 105 cm hoch. Maßstab wie beim UV: 1 mm = 2 px, also
+  1000 × 2100 px. Maßstäblich, auch leere Felder in voller Höhe (Entscheidung Mensch
+  nach dem Review von Gemini): realistisch, zum Lesen wird auf dem Handy gezoomt.
+- Felder von oben nach unten, jeweils über die ganze Breite:
+
+| Feld | Zähler mit BKE | Zähler mit Dreipunktbefestigung |
+| ---- | -------------- | ------------------------------- |
+| AAR (oberer Anschlussraum) | 30 cm | 30 cm |
+| RfZ (Raum für Zusatzanwendungen) | 15 cm | mit dem ZF ein Feld von 45 cm |
+| ZF (Zählerfeld) | 30 cm | (siehe RfZ) |
+| NAR (unterer Anschlussraum) | 30 cm | 30 cm |
+
+- Die Zählerbefestigung ist je Anlage wählbar (`zaehlerschrank.befestigung`).
+- **Dreipunktzähler:** ausgangsseitig (nach dem Zähler) ist zusätzlich ein Hauptschalter
+  nötig, vor dem Zähler wirkt der SLS im NAR. Beim BKE-Zähler entfällt der zusätzliche
+  Hauptschalter. Fehlt er beim Dreipunktzähler, ist das ein Mangel. Kommt mit dem ZF.
+  Quelle (Angabe des Menschen): Netze BW, "Technische Mindestanforderungen zur Steuerung
+  elektrischer Anlagen", Bild in Kapitel 7.1. Dort auch der Fall mit zwei Zählern
+  (weitere Hauptschalter vor und nach dem zweiten Zähler), der für den Simulator vorerst
+  nicht gebraucht wird.
+- RfZ und ZF bleiben in den ersten Schritten leere Felder mit Beschriftung (später
+  SMGW und Steuerbox im RfZ, Zähler im ZF; der LS für das SMGW sitzt im NAR oder RfZ,
+  nicht im AAR). Der NAR bekommt in Schritt 3 den SLS, später den SPD.
+- **NAR:** keine Hutschienen, sondern fünf Sammelschienen aus Kupfer (L1, L2, L3, N,
+  PE). Daran hängt der SLS (selektiver Leitungsschutzschalter). Er ist die Trennstelle
+  der HV und verhält sich im Modell wie der Hauptschalter der UV (aus = alles dahinter
+  spannungsfrei, Freischalten für Riso). Die Grafik des Hauptschalters der UV dient als
+  Vorlage, angepasst an die Montage auf den Sammelschienen. Der SLS sitzt über drei der
+  Sammelschienen (L1, L2, L3) und ist etwa 81 mm breit (4,5 TE) und 130 bis 158 mm hoch
+  (Schätzung des Menschen nach dem Bild in der Quelle unten).
+- Optik: der ruhige CAD-/DIN-Look des Schaltkastens (Gehäuserahmen, Hutschiene,
+  Geräte, Schrauben). Felder durch Trennlinien bzw. Abdeckungen erkennbar.
+
+### AAR (erste Stufe)
+
+Zwei durchgehende Hutschienen (kein Mittelsteg), nutzbar je etwa 24 TE:
+
+```
+Hutschiene oben:  [RCD] [LS] [LS] [LS]          Stromkreise zu den Steckdosen
+Hutschiene unten: [HLAK L1 L2 L3 N PE] [Anschlussklemmen je Stromkreis L N PE]
+```
+
+- **HLAK** (Hauptleitungsabzweigklemmen): fünf Einzelklemmen nebeneinander (L1, L2, L3,
+  N, PE, TN-S), 16 mm², je Klemme etwa 1,2 TE, zusammen etwa 6 TE. Sie bekommen die
+  Spannung vom Zähler und geben sie an RCD/LS im AAR und über die Hauptleitung nach
+  außen zur UV weiter.
+- **Schrauben einer HLAK-Klemme:** 8 Schrauben in 4 Reihen (von vorn gesehen, zwei je
+  Reihe). Die oberen zwei Reihen sind Eingänge (Drähte vom Zähler, genutzt wird nur
+  einer), die unteren zwei Reihen Abgänge (zur UV und zum RCD). Alle Eingänge einer
+  Klemme haben dasselbe Potential, ebenso alle Abgänge. Im Graphen ist das wie eine
+  geteilte Schraube: ein Netz für die Eingänge, ein Netz für die Abgänge, verbunden
+  über die Klemme (Fehlerwiderstand möglich wie an anderen Klemmen).
+- **Bedienung der HLAK** (Entscheidung Mensch nach dem Review von Gemini): Die Klemmen
+  bleiben real groß (etwa 1,2 TE). Zum Messen trifft die Messspitze die Eingangs- bzw.
+  die Abgangsseite einer Klemme als gemeinsame Fläche (gleiches Potential). Einzelne
+  Schrauben sind nur zum Lösen mit dem Schraubendreher einzeln klickbar.
+- **Einspeisung:** in Schritt 2 vorübergehend am Eingang der HLAK, mit Vorimpedanz wie
+  bei der UV (`vorimpedanz_ohm`). Ab Schritt 3 an den Sammelschienen des NAR; der
+  Ausgang des SLS geht dann vorerst direkt zu den HLAK-Eingängen. Mit dem ZF kommt
+  später der Zähler dazwischen.
+- **Abgang zur UV (Hauptleitung):** an den HLAK, messbar (Spannung, Zs der
+  Hauptleitung). Die UV bleibt eine eigene Anlage, es gibt keine Verbindung zwischen
+  zwei Anlagen.
+- **RCD und LS:** bekommen die Spannung von den HLAK (Leitung 1,5 bzw. 2,5 mm² je nach
+  LS 10 A oder 16 A). Kein Hauptschalter im AAR. RCD-Typ und Fehlerstrom frei wie in der
+  UV; gefordert sind 10 kA für LS und RCD.
+- **Anschlussklemmen** je Stromkreis (L, N, PE) auf der unteren Hutschiene, von dort zu
+  den Steckdosen im Steckdosenfeld, wie die Reihenklemmen der UV.
+- **Norm (Angabe des Menschen):** höchstens drei Stromkreise über RCD/LS im AAR, nur
+  einphasig. Ein dreiphasiger Stromkreis ist ein Mangel.
+- **SteuVE-Klemmen** (§14a EnWG) kommen später mit RfZ und Steuerbox.
+
+### Mängel im AAR (erste Stufe)
+
+| Mangel | Wo sichtbar | Bewertung im Protokoll |
+| ------ | ----------- | ---------------------- |
+| LS oder RCD mit 6 kA statt 10 kA | Aufdruck des Schaltvermögens am Gerät | Auswahl der Betriebsmittel n.i.O. |
+| Steckdose ohne RCD | kein RCD vor dem LS | Auswahl der Betriebsmittel n.i.O. (wie UV) |
+| dreiphasiger Stromkreis im AAR | 3-poliger LS, Drehstromsteckdose | Auswahl der Betriebsmittel n.i.O. |
+| mehr als drei Stromkreise im AAR | Anzahl LS | Auswahl der Betriebsmittel n.i.O. |
+| Fehlwerte wie in der UV | Messwerte | wie UV (Fehlerwiderstände, Riso, RCD, Fehlverdrahtung) |
+
+### Datenmodell
+
+Die HV nutzt dieselben Bausteine wie die UV, damit Graph, Messwerte, Fahrplan und
+Check wiederverwendet werden können:
+
+```json
+{
+  "art": "hv",
+  "zaehlerschrank": { "befestigung": "BKE" },
+  "vorimpedanz_ohm": 0.25,
+  "hlak": { "name": "HLAK", "querschnitt_mm2": 16, "eingang": { "leitung": { "adern": [] } }, "abgang": { "leitung": { "adern": [] } } },
+  "hutschienen": [ { "name": "H1", "gruppen": [ { "rcd": { "schaltvermoegen_ka": 10 }, "stromkreise": [ { "ls": { "schaltvermoegen_ka": 10 } } ] } ] } ],
+  "reihenklemmen": { "vorhanden": true },
+  "steckdosen_platzierung": []
+}
+```
+
+- `art` fehlt bei allen bestehenden Anlagen und bedeutet dann UV. Nur bei `"hv"` wird
+  der Zählerschrank statt des Schaltkastens gezeichnet.
+- `hlak` tritt an die Stelle von L-, N- und PE-Klemme der UV, der SLS (Schritt 3) an die
+  Stelle der Hauptsicherung.
+- Der Ausschnitt oben zeigt nur die Struktur. Eine minimale ladbare Anlage für den Rahmen
+  entsteht in Schritt 1 (sim-q8h.2, Gemini), die erste verdrahtete Beispielanlage mit
+  Netzen in Schritt 2b (sim-q8h.3, Claude).
+- Gruppen, Stromkreise, RCD, LS, RCBO und Reihenklemmen (hier: Anschlussklemmen) haben
+  dieselben Felder wie in der UV (Abschnitt "JSON-Konfiguration der Anlage").
+- Neu und optional an RCD und LS: `schaltvermoegen_ka` (6 oder 10). Aufdruck wie auf
+  echten Geräten: Zahl in Ampere in einem kleinen Rechteck ("6000" bzw. "10000",
+  Entscheidung Mensch), so platziert, dass er nicht mit dem Hebel kollidiert. Ohne Angabe
+  wird kein Aufdruck gezeichnet, die UV-Zeichnung und ihre Referenzbilder bleiben
+  unverändert.
+- Erzeugt wird die HV wie die UV über eine Anforderung (`tools/demo_erstellung.js`) mit
+  einer zusätzlichen Angabe zur Anlagenart und zur Zählerbefestigung (sim-q8h.3).
+
+### Prüfablauf (erste Stufe)
+
+Wie bei der UV, angewendet auf den AAR. Der Check und die Besichtigungsregeln brauchen
+dafür eine Erweiterung: Sie lesen heute die Hauptsicherung der UV (z.B. "kein LS größer
+als der Hauptschalter", `model/besichtigungsregeln.js`), die es in der HV nicht gibt. In
+Schritt 4 (sim-q8h.4) werden sie für `art: "hv"` angepasst (SLS statt Hauptschalter),
+in Schritt 6 (sim-q8h.9) kommen die HV-Mängel dazu. Ablauf: Einspeisung an den HLAK prüfen, Zuordnung der
+Steckdosen, Riso, Zi/Zs und RCD je Stromkreis, Prüftaste der RCD, Zs der Hauptleitung am
+Abgang. Protokoll: dasselbe Formular; die Stromkreise des AAR stehen in der Messtabelle,
+die Hauptleitung in der Zeile "Hauptleitung" (Aderanzahl, 16 mm², Zs am Abgang der HLAK).
+
+### Stufenplan (Entscheidung Mensch 2027-01-01)
+
+Jeder Schritt ist ein Kinder-Ticket von sim-q8h, sichtbar und testbar für sich:
+
+| Schritt | Inhalt | Ticket | Owner |
+| ------- | ------ | ------ | ----- |
+| 1 | Zählerschrank mit Feldern und leeren Hutschienen im AAR, leeres Steckdosenfeld, Werkzeuge; App lädt `art: "hv"` | sim-q8h.2 | Gemini |
+| 2a | HLAK: Zeichnung der fünf Klemmen mit je 8 Schrauben | sim-q8h.5 | Gemini |
+| 2b | HLAK: Netz und Messung, Einspeisung vorübergehend am HLAK-Eingang, Abgang zur UV messbar | sim-q8h.3 | Claude |
+| 3a | NAR: Zeichnung der fünf Kupfer-Sammelschienen und des SLS | sim-q8h.6 | Gemini |
+| 3b | SLS als Trennstelle: Netz und Schalten, Einspeisung an den Sammelschienen | sim-q8h.7 | Claude |
+| 4 | Ein RCD, ein LS, eine Steckdose; erster Fahrplan und Check (erste prüfbare HV-Demo) | sim-q8h.4 | Claude |
+| 5 | Drei LS, zwei Steckdosen, ein Licht | sim-q8h.8 | Claude |
+| 6 | Mängel: 6 kA statt 10 kA, dreiphasiger Stromkreis, mehr als drei Stromkreise | sim-q8h.9 | Claude |
+
+Danach folgen RfZ (SMGW, Steuerbox, SteuVE-Klemmen), ZF (Zähler, BKE/Dreipunkt, beim
+Dreipunktzähler der zusätzliche Hauptschalter nach dem Zähler), der
+Rest des NAR (SPD), HES mit C2-Messung und die Einbindung auf der Einstiegsseite.
+
+### Wiederverwendung
+
+- **Unverändert wiederverwenden:** Verbindungsgraph, Pfadsuche, Fehlertabelle, Berechnung
+  der Messwerte, Messgerät, Handy, Schraubendreher, Steckdosenfeld, Prüfprotokoll, Check,
+  Ausführung der Fahrpläne. Gruppen, RCD, LS und Klemmen haben dieselben Datenfelder wie
+  in der UV, damit diese Teile ohne Änderung mitlaufen.
+- **Kopieren und anpassen:** die Zeichnung des Zählerschranks als eigene View-Datei
+  (Rahmen, Felder, Sammelschienen sind anders als beim UV-Kasten). Einzelne Bauteile
+  (Gerät, Schraube, Klemme) mit denselben Zeichenfunktionen wie der Schaltkasten; diese
+  werden erst dann gemeinsam nutzbar gemacht, wenn die HV sie braucht.
+- **Gezielt erweitern:** Generator und Fahrplan-Erzeugung mit Abfragen für die HV (z.B.
+  HLAK und SLS statt Hauptschalter). Werden es zu viele, kommt der HV-Teil in eine eigene
+  Datei (dann als eigenes Ticket).
+- Nichts auf Vorrat verallgemeinern.
+
+### Offene Fragen an den Menschen
+
+Keine mehr für die erste Stufe (beantwortet am 2027-01-01, siehe sim-q8h.1). Fragen zu
+RfZ, ZF, NAR und HES kommen mit den jeweiligen Kinder-Tickets.
+
 ## Nächste Schritte
 
 Verbindungsgraph, Schalter und Fehlertabelle sind für RLOW umgesetzt (siehe

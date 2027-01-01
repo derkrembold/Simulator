@@ -234,18 +234,44 @@ async function ermittleDomKanten(page, graph) {
       farbe: c.getAttribute('data-farbe'),
       cx: Number(c.getAttribute('cx')),
       cy: Number(c.getAttribute('cy')),
+      schraube: c.getAttribute('data-schraube'),
       netze: [c.getAttribute('data-netz'), ...(c.getAttribute('data-netz-weitere')?.split(',') ?? [])]
     }))
   );
 
+  const kanten = [];
+  // HLAK der Hauptverteilung (sim-q8h.16): die Schrauben e1..e4 (Eingang)
+  // liegen nicht paarweise über a1..a4 (Abgang), jede Eingangsschraube mit
+  // Netz ist mit jeder Abgangsschraube mit Netz verbunden.
+  const hlak = new Map();
+  for (const kreis of kreise.filter((k) => /^[ea]\d$/.test(k.schraube ?? ''))) {
+    if (!hlak.has(kreis.bauteil)) hlak.set(kreis.bauteil, []);
+    hlak.get(kreis.bauteil).push(kreis);
+  }
+  for (const [bauteil, schrauben] of hlak) {
+    const eingaenge = schrauben.filter((k) => k.schraube.startsWith('e'));
+    const abgaenge = schrauben.filter((k) => k.schraube.startsWith('a'));
+    const funktion = (graph && eingaenge[0] && findeFunktion(graph, eingaenge[0].netze[0])) ?? FARBE_ZU_FUNKTION[eingaenge[0]?.farbe];
+    if (!funktion) continue;
+    for (const ein of eingaenge) for (const ab of abgaenge) for (const von of ein.netze) for (const nach of ab.netze) kanten.push({ von, nach, bauteil, funktion });
+  }
+  // Der SLS sitzt im verplombten NAR und hat keine Schrauben im Bild; seine
+  // Kanten (Sammelschiene -> Zählerleitung) kommen aus dem Graphen.
+  if (graph) {
+    for (const funktion of ['L1', 'L2', 'L3', 'N']) {
+      for (const k of graph[funktion]?.kanten ?? []) {
+        if (/^SLS_/.test(k.bauteil)) kanten.push({ von: k.von, nach: k.nach, bauteil: k.bauteil, funktion });
+      }
+    }
+  }
+
   const gruppen = new Map();
-  for (const kreis of kreise) {
+  for (const kreis of kreise.filter((k) => !hlak.has(k.bauteil))) {
     const schluessel = `${kreis.bauteil}|${kreis.cx}`;
     if (!gruppen.has(schluessel)) gruppen.set(schluessel, []);
     gruppen.get(schluessel).push(kreis);
   }
 
-  const kanten = [];
   for (const [schluessel, gruppenKreise] of gruppen) {
     if (gruppenKreise.length !== 2) continue; // unerwartet (siehe Kommentar oben) - Bauteil ohne sauberes Eingangs-/Ausgangspaar, wird ignoriert statt zu crashen
     const [bauteil] = schluessel.split('|');

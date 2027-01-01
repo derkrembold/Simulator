@@ -23,6 +23,7 @@ const { DOSEN_MIT_KLAPPDECKEL, fehlendeKlappdeckel, schutzartMangelPunkt } = req
 const PROJEKT_ROOT = path.resolve(__dirname, '..');
 const DEMOS_ORDNER = path.join(PROJEKT_ROOT, 'demos');
 const VORLAGE = path.join(DEMOS_ORDNER, 'anforderung_vorlage.md');
+const VORLAGE_HV = path.join(DEMOS_ORDNER, 'anforderung_vorlage_hv.md');
 const TESTCASES_ORDNER = path.join(PROJEKT_ROOT, 'tests', 'visuell');
 
 const MAX_TE_PRO_HUTSCHIENE = 16;
@@ -253,7 +254,14 @@ function parseAnforderung(text) {
     // Optionales Feld (sim-3jr): Raum des Verteilers, Kopfdaten "Standort".
     standort: (kopfdaten['Standort (Raum)'] ?? '').trim(),
     netzform: kopfdaten.Netzform,
+    // Hauptverteilung (sim-q8h.16): Art hv, Zählerbefestigung und SLS. Leer = uv.
+    art: (kopfdaten.Art ?? '').trim() || 'uv',
+    zaehlerbefestigung: (kopfdaten['Zählerbefestigung'] ?? '').trim(),
+    slsCharakteristik: (kopfdaten['SLS Charakteristik'] ?? '').trim(),
+    slsA: zahl(kopfdaten['SLS (A)']),
+    hsPoleRoh: (kopfdaten['Hauptschalter Pole'] ?? '').trim(),
     hsPole: zahl(kopfdaten['Hauptschalter Pole']),
+    hsARoh: (kopfdaten['Hauptschalter (A)'] ?? '').trim(),
     hsA: zahl(kopfdaten['Hauptschalter (A)']),
     vorimpedanzRoh: (kopfdaten['Vorimpedanz (Ω)'] ?? '').trim(),
     vorimpedanz: zahl(kopfdaten['Vorimpedanz (Ω)']),
@@ -449,7 +457,14 @@ function pruefeAnforderung(anf) {
   pruefeKennzeichnung(anf, muss);
   pruefeKlappdeckel(anf, muss);
   pruefeEndstellenFehler(anf, muss);
+  pruefePunkte(anf, muss);
 
+  return fehler;
+}
+
+// Mängel und Beurteilung (sim-03t): jeder Punkt hat einen Namen, jedes
+// Schlüsselwort Buchstaben oder Ziffern, höchstens LINIEN_SEITE_2 Punkte.
+function pruefePunkte(anf, muss) {
   for (const [tabelle, punkte] of [['Mängel', anf.maengel], ['Beurteilung', anf.beurteilung]]) {
     for (const p of punkte) {
       muss(p.punkt, `${tabelle}: Zeile mit Schlüsselwörtern "${p.schluesselwoerter.join('; ')}" hat keinen Punkt`);
@@ -466,8 +481,6 @@ function pruefeAnforderung(anf) {
     // sind 11 Linien (view/protokoll.js).
     muss(punkte.length <= LINIEN_SEITE_2, `${tabelle}: ${punkte.length} Punkte mit Schlüsselwörtern, auf Seite 2 sind nur ${LINIEN_SEITE_2} Linien`);
   }
-
-  return fehler;
 }
 
 // Kennzeichnung (sim-mb5) an, wenn eine Kennzeichen-Spalte oder der Abschnitt
@@ -701,7 +714,10 @@ function lsGeraetePole(s) {
 
 // --- Modell aufbauen (Netze, Pins, Bauteile) ---
 
-function baueModell(anf) {
+// Netze, Pins je Tabelle und Fehlerwiderstände beim Aufbau eines Modells.
+// `kabelSchaltkasten` ist die Kabelart der Adern im Verteiler, `farben` die
+// Aderfarbe je Leiter.
+function netzBaukasten({ farben = FARBE, kabelSchaltkasten = KABEL_SCHALTKASTEN } = {}) {
   const netze = [];
   const tabellePins = {};
   const bauteilTabelle = {};
@@ -711,9 +727,9 @@ function baueModell(anf) {
       id: `N${netze.length + 1}`,
       quelle,
       funktion,
-      farbe: optionen.farbe ?? FARBE[funktion],
+      farbe: optionen.farbe ?? farben[funktion],
       querschnitt,
-      kabeltyp: optionen.kabeltyp === undefined ? KABEL_SCHALTKASTEN : optionen.kabeltyp,
+      kabeltyp: optionen.kabeltyp === undefined ? kabelSchaltkasten : optionen.kabeltyp,
       pins: []
     };
     netze.push(netz);
@@ -740,6 +756,51 @@ function baueModell(anf) {
   const fehlerAmKontakt = (netz, pin, widerstand, ort) => {
     if (widerstand > 0) fehlerNetze.push({ netz: netz.id, widerstand, ort, pin });
   };
+  return { netze, tabellePins, bauteilTabelle, neuesNetz, anPin, bond, fehlerNetze, fehlerAuf, fehlerAmKontakt };
+}
+
+// Reihenklemmen und Endstellen der Stromkreise in Tabelle `tab` (UV und HV
+// gleich): Ader vom LS-Ausgang bzw. vom N der Gruppe auf die Reihenklemme,
+// Leitung weiter zur Endstelle. `zubringer` (PE) klemmt an der ersten
+// PE-Reihenklemme, alle PE-Reihenklemmen kontaktieren ihre Hutschiene.
+function verdrahteReihenklemmen(bk, sks, tab, zubringer) {
+  const { neuesNetz, anPin, bond, fehlerAuf, fehlerAmKontakt } = bk;
+  const bondR = bond(tab);
+  sks.forEach((s, index) => {
+    const mehrphasig = s.phasen.length > 1;
+    s.reihenklemmen = [];
+    // Linksdrehfeld (sim-wme): L2 und L3 an der Endstelle vertauscht angeklemmt.
+    const kontaktNr = (p, j) => (s.linksdrehfeld && p === 'L2' ? 3 : s.linksdrehfeld && p === 'L3' ? 2 : j + 1);
+    s.phasen.forEach((p, j) => {
+      const rk = mehrphasig ? `Reihenklemme_L${p.replace('L', '')}_SK${s.nr}` : `Reihenklemme_L_SK${s.nr}`;
+      s.reihenklemmen.push(rk);
+      anPin(s.lsAus[j], tab, `${rk}.i1`);
+      const ende = neuesNetz(tab, p, s.q, { kabeltyp: KABEL_LEITUNG });
+      anPin(ende, tab, `${rk}.o1`);
+      anPin(ende, tab, `Endstelle_SK${s.nr}.i${kontaktNr(p, j)}`);
+      fehlerAuf(ende, s.fehlerL.werte[j], `SK${s.nr} Zuleitung ${p}`);
+    });
+    s.reihenklemmen.push(`Reihenklemme_N_SK${s.nr}`, `Reihenklemme_PE_SK${s.nr}`);
+
+    anPin(s.gruppeN, tab, `Reihenklemme_N_SK${s.nr}.i1`);
+    const nEnde = neuesNetz(tab, 'N', s.q, { kabeltyp: KABEL_LEITUNG });
+    anPin(nEnde, tab, `Reihenklemme_N_SK${s.nr}.o1`);
+    anPin(nEnde, tab, `Endstelle_SK${s.nr}.i${s.phasen.length + 1}`);
+    fehlerAuf(nEnde, s.fehlerN.werte[0], `SK${s.nr} Zuleitung N`);
+
+    if (index === 0) anPin(zubringer, tab, `Reihenklemme_PE_SK${s.nr}.io1`);
+    const peEnde = neuesNetz(tab, 'PE', s.q, { kabeltyp: KABEL_LEITUNG });
+    anPin(peEnde, tab, `Reihenklemme_PE_SK${s.nr}.io2`);
+    fehlerAmKontakt(peEnde, `Reihenklemme_PE_SK${s.nr}.io2`, s.fehlerPE.werte[0], `SK${s.nr} Zuleitung PE`);
+    anPin(peEnde, tab, `Endstelle_SK${s.nr}.i${s.phasen.length + 2}`);
+    anPin(bondR, tab, `Reihenklemme_PE_SK${s.nr}.io3`);
+  });
+  anPin(bondR, tab, tab);
+}
+
+function baueModell(anf) {
+  const bk = netzBaukasten();
+  const { netze, tabellePins, neuesNetz, anPin, bond, fehlerNetze, fehlerAuf, fehlerAmKontakt } = bk;
 
   // Hutschienen: H1 = Hauptschalter + Klemmen, dann Gruppen (je bis 16 TE), zuletzt Reihenklemmen.
   const schienen = verteileAufHutschienen(anf);
@@ -892,38 +953,7 @@ function baueModell(anf) {
   }
 
   // Reihenklemmen und Endstellen
-  const bondR = bond(tabelleReihenklemmen);
-  sks.forEach((s, index) => {
-    const tab = tabelleReihenklemmen;
-    const mehrphasig = s.phasen.length > 1;
-    s.reihenklemmen = [];
-    // Linksdrehfeld (sim-wme): L2 und L3 an der Endstelle vertauscht angeklemmt.
-    const kontaktNr = (p, j) => (s.linksdrehfeld && p === 'L2' ? 3 : s.linksdrehfeld && p === 'L3' ? 2 : j + 1);
-    s.phasen.forEach((p, j) => {
-      const rk = mehrphasig ? `Reihenklemme_L${p.replace('L', '')}_SK${s.nr}` : `Reihenklemme_L_SK${s.nr}`;
-      s.reihenklemmen.push(rk);
-      anPin(s.lsAus[j], tab, `${rk}.i1`);
-      const ende = neuesNetz(tab, p, s.q, { kabeltyp: KABEL_LEITUNG });
-      anPin(ende, tab, `${rk}.o1`);
-      anPin(ende, tab, `Endstelle_SK${s.nr}.i${kontaktNr(p, j)}`);
-      fehlerAuf(ende, s.fehlerL.werte[j], `SK${s.nr} Zuleitung ${p}`);
-    });
-    s.reihenklemmen.push(`Reihenklemme_N_SK${s.nr}`, `Reihenklemme_PE_SK${s.nr}`);
-
-    anPin(s.gruppeN, tab, `Reihenklemme_N_SK${s.nr}.i1`);
-    const nEnde = neuesNetz(tab, 'N', s.q, { kabeltyp: KABEL_LEITUNG });
-    anPin(nEnde, tab, `Reihenklemme_N_SK${s.nr}.o1`);
-    anPin(nEnde, tab, `Endstelle_SK${s.nr}.i${s.phasen.length + 1}`);
-    fehlerAuf(nEnde, s.fehlerN.werte[0], `SK${s.nr} Zuleitung N`);
-
-    if (index === 0) anPin(zubringer, tab, `Reihenklemme_PE_SK${s.nr}.io1`);
-    const peEnde = neuesNetz(tab, 'PE', s.q, { kabeltyp: KABEL_LEITUNG });
-    anPin(peEnde, tab, `Reihenklemme_PE_SK${s.nr}.io2`);
-    fehlerAmKontakt(peEnde, `Reihenklemme_PE_SK${s.nr}.io2`, s.fehlerPE.werte[0], `SK${s.nr} Zuleitung PE`);
-    anPin(peEnde, tab, `Endstelle_SK${s.nr}.i${s.phasen.length + 2}`);
-    anPin(bondR, tab, `Reihenklemme_PE_SK${s.nr}.io3`);
-  });
-  anPin(bondR, tabelleReihenklemmen, tabelleReihenklemmen);
+  verdrahteReihenklemmen(bk, sks, tabelleReihenklemmen, zubringer);
   for (const t of tabellenIds) {
     if (!tabellePins[t]) tabellePins[t] = [];
     if (!tabellePins[t].includes(t)) tabellePins[t].push(t);
@@ -1045,23 +1075,12 @@ function wendeFehlverdrahtungAn(zeilen, netze, fehlerNetze, neuesNetz, endstelle
 // --- netzplan.md schreiben ---
 
 function schreibeNetzplan(anf, modell, demoName) {
-  const { netze, tabellePins, tabellenIds, schienen, gruppenInfo, hs3, fehlerNetze } = modell;
-  const letzte = tabellenIds[tabellenIds.length - 1];
+  const { netze, tabellePins, tabellenIds, fehlerNetze } = modell;
 
   const zeilen = [];
   zeilen.push(`# Netzplan – ${demoName}`, '');
   zeilen.push('Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand ändern.', '');
-  zeilen.push(`Physische Zeilen (Hutschienen), je eine eigene Tabelle:`);
-  zeilen.push(`- **H1** = Hauptschalter (${anf.hsPole}-polig) + ${hs3 ? 'L1-/L2-/L3-/N-/PE-Klemme' : 'PE-Klemme'} (unterste Zeile)`);
-  for (const s of schienen) {
-    const beschr = s.gruppen.map((g) => {
-      const info = gruppenInfo.find((i) => i.gruppe === g);
-      if (g.rcbo) return `Gruppe ${g.id} (RCBO LS${info.sks[0].nr}, ${lsGeraetePole(info.sks[0])}-polig)`;
-      return `Gruppe ${g.id} (${info.rcdName ? `${info.rcdName}, ${g.rcdPole}-polig, + ` : 'ohne RCD, '}${info.sks.map((k) => `LS${k.nr}${k.afdd ? ' mit AFDD' : ''}`).join('/')})`;
-    }).join(' und ');
-    zeilen.push(`- **${s.id}** = ${beschr}`);
-  }
-  zeilen.push(`- **${letzte}** = Reihenklemmen (oberste Zeile)`, '');
+  zeilen.push(...(modell.hv ? hvTabellenBeschreibung(modell) : uvTabellenBeschreibung(anf, modell)));
   zeilen.push('Jede Tabelle zeigt nur ihre eigenen (Home-)Pins. Ein Netz, das über eine Tabellengrenze hinweg');
   zeilen.push('weiterläuft, taucht als Spalte in beiden Tabellen auf; die Zeile **Quelle** zeigt, aus welcher');
   zeilen.push('Hutschiene dieses Netz stammt.', '');
@@ -1102,6 +1121,25 @@ function schreibeNetzplan(anf, modell, demoName) {
   return zeilen.join('\n') + '\n';
 }
 
+// Einleitung des Netzplans einer UV: was auf welcher Hutschiene sitzt.
+function uvTabellenBeschreibung(anf, modell) {
+  const { tabellenIds, schienen, gruppenInfo, hs3 } = modell;
+  const letzte = tabellenIds[tabellenIds.length - 1];
+  const zeilen = [];
+  zeilen.push(`Physische Zeilen (Hutschienen), je eine eigene Tabelle:`);
+  zeilen.push(`- **H1** = Hauptschalter (${anf.hsPole}-polig) + ${hs3 ? 'L1-/L2-/L3-/N-/PE-Klemme' : 'PE-Klemme'} (unterste Zeile)`);
+  for (const s of schienen) {
+    const beschr = s.gruppen.map((g) => {
+      const info = gruppenInfo.find((i) => i.gruppe === g);
+      if (g.rcbo) return `Gruppe ${g.id} (RCBO LS${info.sks[0].nr}, ${lsGeraetePole(info.sks[0])}-polig)`;
+      return `Gruppe ${g.id} (${info.rcdName ? `${info.rcdName}, ${g.rcdPole}-polig, + ` : 'ohne RCD, '}${info.sks.map((k) => `LS${k.nr}${k.afdd ? ' mit AFDD' : ''}`).join('/')})`;
+    }).join(' und ');
+    zeilen.push(`- **${s.id}** = ${beschr}`);
+  }
+  zeilen.push(`- **${letzte}** = Reihenklemmen (oberste Zeile)`, '');
+  return zeilen;
+}
+
 // --- bauteile.md schreiben ---
 
 // Der Schaltkasten ist 640 px breit, eine Dosen-Zelle 190 px: mehr als 3 Spalten ragen über den Rand.
@@ -1110,6 +1148,21 @@ const MAX_DOSEN_SPALTEN = 3;
 // Angegebener Zahlenwert (Komma oder Punkt), sonst der Standard.
 function wertOderStandard(roh, standard) {
   return roh === '' ? standard : zahl(roh);
+}
+
+// Fehlerstrom, RCD-Testwerte, Riso Elektronik und Prüftaste einer Gruppe:
+// beim RCD in seiner Zeile, beim RCBO in der Zeile des LS (sim-8as).
+function rcdSpaltenWerte(g, mitPruefTasteDefekt) {
+  return {
+    Fehlerstrom: g.fehlerstrom, UB: 1,
+    tA: wertOderStandard(g.tAcRoh, 22), IA: wertOderStandard(g.imessAcRoh, Math.round(g.fehlerstrom * 0.6)),
+    ...(generator.RCD_GLEICHSTROM_TYPEN.includes(g.typ) ? {
+      'tA DC': wertOderStandard(g.tDcRoh, generator.rcdGleichstromStandard(g.fehlerstrom).tA),
+      'IA DC': wertOderStandard(g.imessDcRoh, generator.rcdGleichstromStandard(g.fehlerstrom).iA)
+    } : {}),
+    ...(g.risoElektronikRoh ? { 'Riso Elektronik (MΩ)': g.risoElektronikRoh } : {}),
+    ...(mitPruefTasteDefekt ? { 'Prüftaste defekt': g.pruefTasteDefektRoh === 'ja' ? 'ja' : 'nein' } : {})
+  };
 }
 
 function schreibeBauteile(anf, modell, demoName) {
@@ -1141,18 +1194,7 @@ function schreibeBauteile(anf, modell, demoName) {
     zeilen.push(zeile({ Bauteil: schiene.peKlemme, Nennstrom: 63, 'Max. Querschnitt': 16 }));
   }
 
-  // Fehlerstrom, RCD-Testwerte, Riso Elektronik und Prüftaste einer Gruppe:
-  // beim RCD in seiner Zeile, beim RCBO in der Zeile des LS (sim-8as).
-  const rcdSpalten = (g) => ({
-    Fehlerstrom: g.fehlerstrom, UB: 1,
-    tA: wertOderStandard(g.tAcRoh, 22), IA: wertOderStandard(g.imessAcRoh, Math.round(g.fehlerstrom * 0.6)),
-    ...(generator.RCD_GLEICHSTROM_TYPEN.includes(g.typ) ? {
-      'tA DC': wertOderStandard(g.tDcRoh, generator.rcdGleichstromStandard(g.fehlerstrom).tA),
-      'IA DC': wertOderStandard(g.imessDcRoh, generator.rcdGleichstromStandard(g.fehlerstrom).iA)
-    } : {}),
-    ...(g.risoElektronikRoh ? { 'Riso Elektronik (MΩ)': g.risoElektronikRoh } : {}),
-    ...(mitPruefTasteDefekt ? { 'Prüftaste defekt': g.pruefTasteDefektRoh === 'ja' ? 'ja' : 'nein' } : {})
-  });
+  const rcdSpalten = (g) => rcdSpaltenWerte(g, mitPruefTasteDefekt);
   for (const info of gruppenInfo) {
     const g = info.gruppe;
     if (info.rcdName) {
@@ -1180,30 +1222,7 @@ function schreibeBauteile(anf, modell, demoName) {
   zeilen.push('| Stromkreis | Ziel | Endstelle |', '|---|---|---|');
   for (const s of sks) zeilen.push(`| ${s.name} | ${s.ziel} | ${s.endstelle} |`);
 
-  zeilen.push('', '## Steckdosen (Platzierung)', '');
-  zeilen.push('Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkastens.', '');
-  const spalten = Math.min(sks.length, MAX_DOSEN_SPALTEN);
-  zeilen.push(`|         | ${Array.from({ length: spalten }, (_, i) => `Spalte ${i + 1}`).join(' | ')} |`);
-  zeilen.push(`|---------|${Array.from({ length: spalten }, () => '----------').join('|')}|`);
-  let reihenNr = 0;
-  for (let b = 0; b < sks.length; b += MAX_DOSEN_SPALTEN) {
-    const block = sks.slice(b, b + MAX_DOSEN_SPALTEN);
-    const reihen = Math.max(...block.map((s) => s.dosen));
-    for (let r = 0; r < reihen; r++) {
-      // Weicht der Typ der Dose vom Haupttyp des Stromkreises ab, steht er
-      // in der Zelle ("SK1:Lichtauslass", sim-lfi).
-      // Ein Schild abweichend vom Standard steht dahinter ("SK1#SK3", sim-2ax),
-      // zuletzt der Klappdeckel ("SK1+Deckel", "SK1+Deckel fehlt", sim-brg).
-      const zelle = (s) => {
-        const schild = mitKennzeichnung(anf) ? dosenSchilder(s)[r] : '';
-        return (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`) + (schild ? `#${schild}` : '')
-          + ({ ja: '+Deckel', fehlt: '+Deckel fehlt' }[klappdeckel(s)[r]] ?? '')
-          + doseFehlerZelle(anf, s, r + 1);
-      };
-      const zellen = Array.from({ length: spalten }, (_, i) => (block[i] && r < block[i].dosen ? zelle(block[i]) : '–'));
-      zeilen.push(`| Reihe ${++reihenNr} | ${zellen.join(' | ')} |`);
-    }
-  }
+  schreibePlatzierung(zeilen, anf, sks);
 
   // Legende (sim-mb5): Gerät als Bauteilname, Text leer = Ziel des
   // Stromkreises bzw. "RCD" und die Ziele der Gruppe.
@@ -1232,13 +1251,302 @@ function schreibeBauteile(anf, modell, demoName) {
   zeilen.push(`| Spannung Stromkreise | ${sks.some((s) => s.lsPole === 3) ? 400 : 230} | V |`);
   if (anf.vorimpedanz !== null) zeilen.push(`| Vorimpedanz | ${String(anf.vorimpedanz).replace('.', ',')} | Ω |`);
 
-  // Erwartete Punkte für Mängel und Beurteilung (sim-03t), nur die aktiven.
+  schreibePunkte(zeilen, anf);
+  return zeilen.join('\n') + '\n';
+}
+
+// Raster der Steckdosen in bauteile.md (höchstens MAX_DOSEN_SPALTEN Spalten).
+function schreibePlatzierung(zeilen, anf, sks) {
+  zeilen.push('', '## Steckdosen (Platzierung)', '');
+  zeilen.push('Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkastens.', '');
+  const spalten = Math.min(sks.length, MAX_DOSEN_SPALTEN);
+  zeilen.push(`|         | ${Array.from({ length: spalten }, (_, i) => `Spalte ${i + 1}`).join(' | ')} |`);
+  zeilen.push(`|---------|${Array.from({ length: spalten }, () => '----------').join('|')}|`);
+  let reihenNr = 0;
+  for (let b = 0; b < sks.length; b += MAX_DOSEN_SPALTEN) {
+    const block = sks.slice(b, b + MAX_DOSEN_SPALTEN);
+    const reihen = Math.max(...block.map((s) => s.dosen));
+    for (let r = 0; r < reihen; r++) {
+      // Weicht der Typ der Dose vom Haupttyp des Stromkreises ab, steht er
+      // in der Zelle ("SK1:Lichtauslass", sim-lfi).
+      // Ein Schild abweichend vom Standard steht dahinter ("SK1#SK3", sim-2ax),
+      // zuletzt der Klappdeckel ("SK1+Deckel", "SK1+Deckel fehlt", sim-brg).
+      const zelle = (s) => {
+        const schild = mitKennzeichnung(anf) ? dosenSchilder(s)[r] : '';
+        return (s.dosenTypen[r] === s.endstelle ? s.name : `${s.name}:${s.dosenTypen[r]}`) + (schild ? `#${schild}` : '')
+          + ({ ja: '+Deckel', fehlt: '+Deckel fehlt' }[klappdeckel(s)[r]] ?? '')
+          + doseFehlerZelle(anf, s, r + 1);
+      };
+      const zellen = Array.from({ length: spalten }, (_, i) => (block[i] && r < block[i].dosen ? zelle(block[i]) : '–'));
+      zeilen.push(`| Reihe ${++reihenNr} | ${zellen.join(' | ')} |`);
+    }
+  }
+}
+
+// Erwartete Punkte für Mängel und Beurteilung (sim-03t), nur die aktiven.
+function schreibePunkte(zeilen, anf) {
   for (const [titel, punkte] of [['Mängel', anf.maengel], ['Beurteilung', anf.beurteilung]]) {
     if (punkte.length === 0) continue;
     zeilen.push('', `## ${titel}`, '');
     zeilen.push('| Punkt | Schlüsselwörter |', '|---|---|');
     for (const p of punkte) zeilen.push(`| ${p.punkt} | ${p.schluesselwoerter.join('; ')} |`);
   }
+}
+
+// --- Hauptverteilung (sim-q8h.16) ---
+//
+// Zählerschrank nach docs/KONZEPT.md, Abschnitt "Hauptverteilung": SLS im NAR
+// (drei Pole) an den Sammelschienen, Zählerleitungen zu den Eingängen der
+// fünf HLAK, an den Abgängen die Hauptleitung zur UV (Schraube a3) und der
+// Abgang im AAR (a4) zu einem RCD mit bis zu drei LS. Reihenklemmen unten
+// neben der HLAK (H1), RCD und LS oben (H2).
+
+const HV_FARBE = { L1: 'braun', L2: 'schwarz', L3: 'grau', N: 'blau', PE: 'gn-ge' };
+const HV_KABEL_SCHALTKASTEN = 'H07V-U';
+const HV_ERLAUBT = {
+  zaehlerbefestigung: ['BKE', 'Dreipunkt'],
+  slsCharakteristik: ['E', 'Cs'],
+  slsNennstrom: [35, 40, 50, 63],
+  netzform: ['TN-S'],
+  rcdPole: [2, 4],
+  endstelle: ['Steckdose'],
+  // Norm (Angabe des Menschen): höchstens drei Stromkreise im AAR.
+  maxStromkreise: 3
+};
+// Querschnitt der Zählerleitung und der Hauptleitung zur UV (HLAK 16 mm²).
+const HV_QUERSCHNITT_HAUPTLEITUNG = 16;
+
+function pruefeHvAnforderung(anf) {
+  const fehler = [];
+  const muss = (bedingung, meldung) => { if (!bedingung) fehler.push(meldung); };
+  const aus = (wert, liste) => liste.includes(wert);
+  const liste = (l) => l.join(', ');
+  const nochNicht = (bedingung, was) => muss(!bedingung, `${was} gibt es in der Hauptverteilung noch nicht`);
+
+  muss(anf.name, 'Anlage: Name fehlt');
+  muss(aus(anf.netzform, HV_ERLAUBT.netzform), `Anlage: Netzform "${anf.netzform}" ungültig (erlaubt: ${liste(HV_ERLAUBT.netzform)})`);
+  muss(aus(anf.zaehlerbefestigung, HV_ERLAUBT.zaehlerbefestigung), `Anlage: Zählerbefestigung "${anf.zaehlerbefestigung}" ungültig (erlaubt: ${liste(HV_ERLAUBT.zaehlerbefestigung)})`);
+  muss(aus(anf.slsCharakteristik, HV_ERLAUBT.slsCharakteristik), `Anlage: SLS Charakteristik "${anf.slsCharakteristik}" ungültig (erlaubt: ${liste(HV_ERLAUBT.slsCharakteristik)})`);
+  muss(aus(anf.slsA, HV_ERLAUBT.slsNennstrom), `Anlage: SLS (A) "${anf.slsA}" ungültig (erlaubt: ${liste(HV_ERLAUBT.slsNennstrom)})`);
+  muss(anf.vorimpedanzRoh === '' || anf.vorimpedanz > 0, `Anlage: Vorimpedanz (Ω) "${anf.vorimpedanzRoh}" ungültig (leer = 0,14 oder eine Zahl größer 0)`);
+  muss(anf.hsPoleRoh === '' && anf.hsARoh === '', 'Anlage: eine Hauptverteilung hat keinen Hauptschalter, "Hauptschalter Pole" und "Hauptschalter (A)" leer lassen (es gilt der SLS)');
+  nochNicht([anf.einspeisungFehlerL, anf.einspeisungFehlerN, anf.peEinspeisungFehler, anf.peZubringerFehler].some((f) => f.roh !== '') || anf.peKlemmeHutschieneRoh !== '', 'Anlage: Fehler an der Einspeisung und PE-Klemme');
+  nochNicht(anf.fehlverdrahtung.length > 0, 'Fehlverdrahtung');
+  nochNicht(anf.legende !== null || mitKennzeichnung(anf), 'Kennzeichnung und Legende');
+  nochNicht(anf.endstellenFehler.length > 0, 'Fehler an Endstellen');
+
+  muss(anf.gruppen.length === 1, `Gruppen: die Hauptverteilung hat genau eine Gruppe (ein RCD im AAR), angegeben sind ${anf.gruppen.length}`);
+  const g = anf.gruppen[0];
+  if (g) {
+    muss(aus(g.rcdPole, HV_ERLAUBT.rcdPole), `Gruppe ${g.id}: RCD Pole "${g.rcdPoleRoh}" ungültig (erlaubt: ${liste(HV_ERLAUBT.rcdPole)}, in der Hauptverteilung kein "ohne" und kein RCBO)`);
+    muss(aus(g.typ, ERLAUBT.rcdTyp), `Gruppe ${g.id}: RCD Typ "${g.typ}" ungültig (erlaubt: ${liste(ERLAUBT.rcdTyp)})`);
+    muss(aus(g.fehlerstrom, ERLAUBT.fehlerstrom), `Gruppe ${g.id}: Fehlerstrom "${g.fehlerstrom}" ungültig (erlaubt: ${liste(ERLAUBT.fehlerstrom)})`);
+    muss(aus(g.nennstrom, ERLAUBT.rcdNennstrom), `Gruppe ${g.id}: RCD Nennstrom "${g.nennstrom}" ungültig (erlaubt: ${liste(ERLAUBT.rcdNennstrom)})`);
+    muss(aus(g.selektiv, ERLAUBT.janein), `Gruppe ${g.id}: Selektiv "${g.selektiv}" ungültig (ja/nein)`);
+    muss(aus(g.abklemmen, ERLAUBT.janein), `Gruppe ${g.id}: Abklemmen "${g.abklemmen}" ungültig (ja/nein)`);
+    pruefeFehler(g.fehlerL, g.rcdPole === 4 ? 3 : 1, `Gruppe ${g.id}: Fehler L (Ω)`, muss);
+    pruefeFehler(g.fehlerN, 1, `Gruppe ${g.id}: Fehler N (Ω)`, muss);
+    for (const [roh, name] of [[g.imessAcRoh, 'Imess AC (mA)'], [g.tAcRoh, 'tA AC (ms)'], [g.imessDcRoh, 'Imess DC (mA)'], [g.tDcRoh, 'tA DC (ms)']]) {
+      if (roh === '') continue;
+      muss(zahl(roh) > 0, `Gruppe ${g.id}: ${name} "${roh}" ungültig (eine Zahl größer 0, leer = Standard)`);
+      muss(!name.includes('DC') || ['B', 'B+'].includes(g.typ), `Gruppe ${g.id}: ${name} gibt es nur bei einem RCD Typ B oder B+`);
+    }
+    if (g.risoElektronikRoh !== '') {
+      muss(zahl(g.risoElektronikRoh) > 0, `Gruppe ${g.id}: Riso Elektronik (MΩ) "${g.risoElektronikRoh}" ungültig (eine Zahl größer 0, leer = Standard)`);
+      muss(['B', 'B+'].includes(g.typ), `Gruppe ${g.id}: Riso Elektronik gibt es nur bei einem RCD Typ B oder B+`);
+    }
+    muss(['', 'ja', 'nein'].includes(g.pruefTasteDefektRoh), `Gruppe ${g.id}: Prüftaste defekt "${g.pruefTasteDefektRoh}" ungültig (ja/nein, leer = nein)`);
+    nochNicht(g.peKlemmeRoh !== '' || g.hutschieneRoh !== '', `Gruppe ${g.id}: PE-Klemme und Hutschiene`);
+  }
+
+  const anzahl = anf.stromkreise.length;
+  muss(anzahl >= 1 && anzahl <= HV_ERLAUBT.maxStromkreise, `Stromkreise: die Hauptverteilung hat 1 bis ${HV_ERLAUBT.maxStromkreise} Stromkreise im AAR, angegeben sind ${anzahl}`);
+  const skNamen = new Set();
+  for (const s of anf.stromkreise) {
+    const n = s.name;
+    muss(/^SK[1-9]\d*$/.test(n), `Stromkreis "${n}": Name muss SK<Nummer> ohne führende Null lauten (z.B. SK1)`);
+    muss(!skNamen.has(n), `Stromkreis ${n}: doppelt vergeben`);
+    skNamen.add(n);
+    muss(g && s.gruppe === g.id, `Stromkreis ${n}: Gruppe "${s.gruppe}" existiert nicht`);
+    muss(s.lsPole === 1, `Stromkreis ${n}: LS Pole "${s.lsPole}" ungültig (in der Hauptverteilung nur 1-polig)`);
+    muss(aus(s.lsChar, ERLAUBT.lsCharakteristik), `Stromkreis ${n}: LS Charakteristik "${s.lsChar}" ungültig (erlaubt: ${liste(ERLAUBT.lsCharakteristik)})`);
+    muss(aus(s.lsA, ERLAUBT.lsNennstrom), `Stromkreis ${n}: LS (A) "${s.lsA}" ungültig (erlaubt: ${liste(ERLAUBT.lsNennstrom)})`);
+    muss(!(s.lsA > anf.slsA), `Stromkreis ${n}: LS (${s.lsA} A) darf nicht größer sein als der SLS (${anf.slsA} A)`);
+    muss(aus(s.phase, ERLAUBT.phase), `Stromkreis ${n}: Phase "${s.phase}" ungültig (erlaubt: ${liste(ERLAUBT.phase)})`);
+    muss(!s.dosenFehler, `Stromkreis ${n}: ${s.dosenFehler}`);
+    muss(Number.isInteger(s.dosen) && s.dosen >= 1, `Stromkreis ${n}: Anzahl Dosen muss eine Zahl ab 1 sein`);
+    for (const typ of new Set(s.dosenTypen)) {
+      muss(aus(typ, HV_ERLAUBT.endstelle), `Stromkreis ${n}: Endstelle "${typ}" ungültig (erlaubt: ${liste(HV_ERLAUBT.endstelle)})`);
+    }
+    pruefeFehler(s.fehlerL, 1, `Stromkreis ${n}: Fehler L (Ω)`, muss);
+    pruefeFehler(s.fehlerN, 1, `Stromkreis ${n}: Fehler N (Ω)`, muss);
+    pruefeFehler(s.fehlerPE, 1, `Stromkreis ${n}: Fehler PE (Ω)`, muss);
+    nochNicht(s.afddRoh !== '' || s.drehfeldRoh !== '' || s.risoElektronikRoh !== '' || s.klappdeckelRoh !== '', `Stromkreis ${n}: AFDD, Drehfeld, Riso Elektronik und Klappdeckel`);
+    muss(!s.alteMessSpalten && !s.altesFehlerFeld, `Stromkreis ${n}: die Spalten "Zi", "Zs" und "Fehler Zuleitung (Ω)" entfallen (siehe demos/anforderung_vorlage_hv.md)`);
+  }
+  if (g) {
+    muss(anf.stromkreise.every((s) => g.nennstrom > s.lsA), `Gruppe ${g.id}: RCD-Nennstrom (${g.nennstrom} A) muss größer sein als jeder LS`);
+    if (g.rcdPole === 2) {
+      muss(anzahl <= 2, `Gruppe ${g.id}: ein 2-poliger RCD darf höchstens 2 LS haben (hat ${anzahl})`);
+      muss(new Set(anf.stromkreise.map((s) => s.phase)).size <= 1, `Gruppe ${g.id}: hinter einem 2-poligen RCD müssen alle LS auf derselben Phase liegen`);
+    }
+    if (g.rcdPole === 4) {
+      const phasen = new Set(anf.stromkreise.map((s) => s.phase));
+      muss(['L1', 'L2', 'L3'].every((p) => phasen.has(p)), `Gruppe ${g.id}: ein 4-poliger RCD braucht Stromkreise auf L1, L2 und L3`);
+    }
+  }
+  pruefePunkte(anf, muss);
+  return fehler;
+}
+
+function baueHvModell(anf) {
+  const bk = netzBaukasten({ farben: HV_FARBE, kabelSchaltkasten: HV_KABEL_SCHALTKASTEN });
+  const { netze, tabellePins, neuesNetz, anPin, fehlerNetze, fehlerAuf } = bk;
+  const q = HV_QUERSCHNITT_HAUPTLEITUNG;
+  const phasen = ['L1', 'L2', 'L3'];
+
+  // NAR und HLAK (H1): je Außenleiter Sammelschiene -> SLS-Pol ->
+  // Zählerleitung -> HLAK-Eingang, N und PE direkt auf den HLAK-Eingang. Am
+  // Abgang zuerst die Hauptleitung zur UV (Schraube a3), dann der Abgang im
+  // AAR (a4, weiter unten).
+  const hauptleitung = {};
+  for (const p of phasen) {
+    const zaehlerleitung = neuesNetz('H1', p, q);
+    anPin(zaehlerleitung, 'H1', `SLS_${p}.o1`);
+    anPin(zaehlerleitung, 'H1', `HLAK_${p}.i1`);
+    hauptleitung[p] = neuesNetz('H1', p, q, { kabeltyp: KABEL_LEITUNG });
+    anPin(hauptleitung[p], 'H1', `HLAK_${p}.o1`);
+  }
+  const nEin = neuesNetz('H1', 'N', q);
+  anPin(nEin, 'H1', 'Einspeisung.N');
+  anPin(nEin, 'H1', 'HLAK_N.i1');
+  anPin(neuesNetz('H1', 'N', q, { kabeltyp: KABEL_LEITUNG }), 'H1', 'HLAK_N.o1');
+  const peEin = neuesNetz('H1', 'PE', q);
+  anPin(peEin, 'H1', 'Einspeisung.PE');
+  anPin(peEin, 'H1', 'HLAK_PE.io1');
+  anPin(neuesNetz('H1', 'PE', q, { kabeltyp: KABEL_LEITUNG }), 'H1', 'HLAK_PE.io2');
+  for (const p of phasen) {
+    const schiene = neuesNetz('H1', p, '–', { farbe: 'blank', kabeltyp: null });
+    anPin(schiene, 'H1', `Einspeisung.${p}`);
+    anPin(schiene, 'H1', `SLS_${p}.i1`);
+  }
+
+  const sks = anf.stromkreise.map((s) => ({
+    ...s,
+    nr: parseInt(s.name.replace('SK', ''), 10),
+    phasen: [s.phase],
+    q: Math.min(querschnittFuerStrom(s.lsA), klemmbereich(s.dosenTypen))
+  }));
+
+  // Abgang im AAR (a4): die Adern von der HLAK zum RCD sind nur durch den SLS
+  // geschützt und darum für dessen Nennstrom bemessen (Querschnitt nach
+  // querschnittFuerStrom()). RCD und LS auf H2.
+  const g = anf.gruppen[0];
+  const rcdName = 'RCD1';
+  const qSls = querschnittFuerStrom(anf.slsA);
+  const rcdPhasen = g.rcdPole === 4 ? phasen : [sks[0].phase];
+  rcdPhasen.forEach((p, k) => {
+    const abgang = neuesNetz('H1', p, qSls);
+    anPin(abgang, 'H1', `HLAK_${p}.o1`);
+    anPin(abgang, 'H2', `${rcdName}.i${k + 1}`);
+  });
+  const nAbgang = neuesNetz('H1', 'N', qSls);
+  anPin(nAbgang, 'H1', 'HLAK_N.o1');
+  anPin(nAbgang, 'H2', `${rcdName}.i${rcdPhasen.length + 1}`);
+  const zubringer = neuesNetz('H1', 'PE', Math.max(...sks.map((s) => s.q)));
+  anPin(zubringer, 'H1', 'HLAK_PE.io2');
+
+  const gruppeN = neuesNetz('H2', 'N', Math.max(...sks.map((s) => s.q)));
+  anPin(gruppeN, 'H2', `${rcdName}.o${rcdPhasen.length + 1}`);
+  fehlerAuf(gruppeN, g.fehlerN.werte[0], `${rcdName} Ausgang N`);
+  for (const s of sks) {
+    const k = rcdPhasen.indexOf(s.phase);
+    const zweig = neuesNetz('H2', s.phase, s.q);
+    anPin(zweig, 'H2', `${rcdName}.o${k + 1}`);
+    anPin(zweig, 'H2', `LS${s.nr}.i1`);
+    fehlerAuf(zweig, g.fehlerL.werte[k], `${rcdName} Ausgang ${s.phase} (zu LS${s.nr})`);
+  }
+  for (const s of sks) {
+    const aus = neuesNetz('H2', s.phase, s.q);
+    anPin(aus, 'H2', `LS${s.nr}.o1`);
+    s.lsAus = [aus];
+    s.gruppeN = gruppeN;
+  }
+
+  verdrahteReihenklemmen(bk, sks, 'H1', zubringer);
+  const gruppenInfo = [{ gruppe: g, rcdName, sks, tabelle: 'H2' }];
+  return { hv: true, netze, tabellePins, tabellenIds: ['H1', 'H2'], gruppenInfo, sks, fehlerNetze, fehlverdrahtungFehler: [] };
+}
+
+// Einleitung des Netzplans einer Hauptverteilung.
+function hvTabellenBeschreibung(modell) {
+  const { gruppenInfo } = modell;
+  const info = gruppenInfo[0];
+  return [
+    'Hauptverteilung (Zählerschrank, docs/KONZEPT.md Abschnitt "Hauptverteilung"), je Hutschiene des AAR eine Tabelle:',
+    '- **H1** = SLS im NAR, die fünf HLAK und die Reihenklemmen der Stromkreise (untere Hutschiene des AAR)',
+    `- **H2** = ${info.rcdName} (${info.gruppe.rcdPole}-polig) + ${info.sks.map((k) => `LS${k.nr}`).join('/')} (obere Hutschiene des AAR)`,
+    '',
+    'An jeder HLAK-Seite hat jede Leitung ein eigenes Netz, in der Reihenfolge der Schrauben: oben e1 die',
+    'Zählerleitung, unten a3 die Hauptleitung zur UV, a4 der Abgang im AAR (L und N zum RCD, PE zur',
+    'ersten PE-Reihenklemme).',
+    ''
+  ];
+}
+
+function schreibeHvBauteile(anf, modell, demoName) {
+  const { gruppenInfo, sks } = modell;
+  const g = gruppenInfo[0].gruppe;
+  const mitPruefTasteDefekt = g.pruefTasteDefektRoh === 'ja';
+  const SPALTEN = ['Bauteil', 'Gruppe', 'Typ/Charakteristik', 'Fehlerstrom', 'Nennstrom', 'Max. Querschnitt', 'Pole', 'Selektiv', 'Abklemmen', 'Anzahl LS', 'tA', 'IA', 'UB',
+    ...(generator.RCD_GLEICHSTROM_TYPEN.includes(g.typ) ? ['tA DC', 'IA DC'] : []), ...(mitPruefTasteDefekt ? ['Prüftaste defekt'] : []),
+    ...(g.risoElektronikRoh ? ['Riso Elektronik (MΩ)'] : [])];
+  const zeile = (werte) => `| ${SPALTEN.map((s) => werte[s] ?? '–').join(' | ')} |`;
+
+  const zeilen = [];
+  zeilen.push(`# Bauteile – ${anf.name}`, '');
+  zeilen.push('Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand ändern.', '');
+  zeilen.push('## Bauteile', '');
+  zeilen.push(`| ${SPALTEN.join(' | ')} |`);
+  zeilen.push(`|${SPALTEN.map(() => '---').join('|')}|`);
+  zeilen.push(zeile({ Bauteil: '**Einheit**', Gruppe: '', 'Typ/Charakteristik': '', Fehlerstrom: 'mA', Nennstrom: 'A', 'Max. Querschnitt': 'mm²', Pole: '', Selektiv: '', Abklemmen: '', 'Anzahl LS': '', tA: 'ms', IA: 'mA', UB: 'V', 'tA DC': 'ms', 'IA DC': 'mA' }));
+  for (const p of ['L1', 'L2', 'L3']) zeilen.push(zeile({ Bauteil: `SLS_${p}`, 'Typ/Charakteristik': anf.slsCharakteristik, Nennstrom: anf.slsA, Pole: 1 }));
+  for (const f of ['L1', 'L2', 'L3', 'N', 'PE']) {
+    zeilen.push(zeile({ Bauteil: `HLAK_${f}`, Nennstrom: 63, 'Max. Querschnitt': HV_QUERSCHNITT_HAUPTLEITUNG, ...(f === 'PE' ? {} : { Pole: 1 }) }));
+  }
+  const info = gruppenInfo[0];
+  zeilen.push(zeile({
+    Bauteil: info.rcdName, Gruppe: g.id, 'Typ/Charakteristik': g.typ,
+    Nennstrom: g.nennstrom, 'Max. Querschnitt': 16, Pole: g.rcdPole, Selektiv: g.selektiv, Abklemmen: g.abklemmen,
+    'Anzahl LS': sks.length, ...rcdSpaltenWerte(g, mitPruefTasteDefekt)
+  }));
+  for (const s of sks) {
+    zeilen.push(zeile({ Bauteil: `LS${s.nr}`, Gruppe: g.id, 'Typ/Charakteristik': s.lsChar, Nennstrom: s.lsA, 'Max. Querschnitt': 16, Pole: 1 }));
+  }
+  for (const s of sks) {
+    for (const rk of s.reihenklemmen) {
+      zeilen.push(zeile({ Bauteil: rk, Nennstrom: 16, 'Max. Querschnitt': naechsterKlemmenQuerschnitt(s.q), Pole: 1 }));
+    }
+  }
+
+  zeilen.push('', '## Stromkreise', '');
+  zeilen.push('| Stromkreis | Ziel | Endstelle |', '|---|---|---|');
+  for (const s of sks) zeilen.push(`| ${s.name} | ${s.ziel} | ${s.endstelle} |`);
+  schreibePlatzierung(zeilen, anf, sks);
+
+  zeilen.push('', '## Anlage (Kopfdaten)', '');
+  zeilen.push('| Feld | Wert | Einheit |', '|---|---|---|');
+  zeilen.push(`| Name | ${anf.name} | – |`);
+  zeilen.push(`| Beschreibung | ${anf.beschreibung} | – |`);
+  if (generator.anlagenBezeichnung(demoName)) zeilen.push(`| Anlagenbezeichnung | ${generator.anlagenBezeichnung(demoName).replace(/^UV /, 'HV ')} | – |`);
+  if (anf.standort) zeilen.push(`| Standort | ${anf.standort} | – |`);
+  zeilen.push('| Art | hv | – |');
+  zeilen.push(`| Zählerbefestigung | ${anf.zaehlerbefestigung} | – |`);
+  zeilen.push(`| Netzform | ${anf.netzform} | – |`);
+  zeilen.push('| Spannung Einspeisung | 400 | V |');
+  zeilen.push('| Spannung Stromkreise | 230 | V |');
+  if (anf.vorimpedanz !== null) zeilen.push(`| Vorimpedanz | ${String(anf.vorimpedanz).replace('.', ',')} | Ω |`);
+  schreibePunkte(zeilen, anf);
   return zeilen.join('\n') + '\n';
 }
 
@@ -1247,14 +1555,16 @@ function schreibeBauteile(anf, modell, demoName) {
 // Erzeugt netzplan.md, bauteile.md, anlage.json und graph.json in `ordner` (ohne Browser).
 function erzeugeModell(anforderungText, ordner, demoName) {
   const anf = parseAnforderung(anforderungText);
-  const fehler = pruefeAnforderung(anf);
+  if (!['uv', 'hv'].includes(anf.art)) return { fehler: [`Anlage: Art "${anf.art}" ungültig (erlaubt: uv, hv, leer = uv)`] };
+  const hv = anf.art === 'hv';
+  const fehler = hv ? pruefeHvAnforderung(anf) : pruefeAnforderung(anf);
   if (fehler.length > 0) return { fehler };
 
-  const modell = baueModell(anf);
+  const modell = hv ? baueHvModell(anf) : baueModell(anf);
   if (modell.fehlverdrahtungFehler.length > 0) return { fehler: modell.fehlverdrahtungFehler };
   fs.mkdirSync(ordner, { recursive: true });
   fs.writeFileSync(path.join(ordner, 'netzplan.md'), schreibeNetzplan(anf, modell, demoName));
-  fs.writeFileSync(path.join(ordner, 'bauteile.md'), schreibeBauteile(anf, modell, demoName));
+  fs.writeFileSync(path.join(ordner, 'bauteile.md'), (hv ? schreibeHvBauteile : schreibeBauteile)(anf, modell, demoName));
 
   const anlage = generator.generiereAnlage(ordner);
   const kennzeichenFehler = pruefeKennzeichnungDerAnlage(anlage);
@@ -1286,7 +1596,7 @@ function main() {
   const demo = process.argv[2];
   const flags = process.argv.slice(3);
   if (!demo) {
-    console.error('Aufruf: node tools/demo_erstellung.js <demo> [--neu | --nur-modell]');
+    console.error('Aufruf: node tools/demo_erstellung.js <demo> [--neu | --neu-hv | --nur-modell]');
     console.error('Beispiel: node tools/demo_erstellung.js demo_02 --neu');
     process.exit(1);
   }
@@ -1294,13 +1604,13 @@ function main() {
   const ordner = /^testcase_\d+$/.test(demo) ? path.join(TESTCASES_ORDNER, demo) : path.join(DEMOS_ORDNER, demo);
   const anforderungPfad = path.join(ordner, 'anforderung.md');
 
-  if (flags.includes('--neu')) {
+  if (flags.includes('--neu') || flags.includes('--neu-hv')) {
     if (fs.existsSync(anforderungPfad)) {
       console.error(`${anforderungPfad} existiert schon, nichts überschrieben.`);
       process.exit(1);
     }
     fs.mkdirSync(ordner, { recursive: true });
-    const vorlage = fs.readFileSync(VORLAGE, 'utf8').replace('demo_NN', demo);
+    const vorlage = fs.readFileSync(flags.includes('--neu-hv') ? VORLAGE_HV : VORLAGE, 'utf8').replace('demo_NN', demo);
     fs.writeFileSync(anforderungPfad, vorlage);
     console.log(`Angelegt: ${anforderungPfad}\nWerte anpassen, dann: node tools/demo_erstellung.js ${demo}`);
     return;
@@ -1338,6 +1648,6 @@ function main() {
   console.log(`\nFertig. Ansehen: http://localhost:3000/?anlage=${anlageUrl} (npx serve)`);
 }
 
-module.exports = { parseAnforderung, pruefeAnforderung, erzeugeModell, ERLAUBT };
+module.exports = { parseAnforderung, pruefeAnforderung, pruefeHvAnforderung, erzeugeModell, ERLAUBT, HV_ERLAUBT };
 
 if (require.main === module) main();

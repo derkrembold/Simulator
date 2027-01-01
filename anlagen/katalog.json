@@ -234,6 +234,7 @@
     "tests/visuell/testcase_13/anlage.json",
     "tests/visuell/testcase_14/anlage.json",
     "tests/visuell/testcase_15/anlage.json",
-    "demos/demo_21/anlage.json"
+    "demos/demo_21/anlage.json",
+    "demos/demo_25/anlage.json"
   ]
 }

@@ -1133,6 +1133,80 @@ pruefe('Fehlverdrahtung: nicht direkt verbunden, Meldung nennt den Partner (sim-
   bedingung(ergebnis.fehler.some((f) => f.includes('nicht direkt verbunden, LS1.o1 führt zu Reihenklemme_L_SK1.i1')), JSON.stringify(ergebnis.fehler));
 });
 
+// --- Hauptverteilung (sim-q8h.16) ---
+
+const VORLAGE_HV = path.join(PROJEKT_ROOT, 'demos', 'anforderung_vorlage_hv.md');
+const vorlageHv = () => fs.readFileSync(VORLAGE_HV, 'utf8');
+// Ersetzt die Zeile eines Felds der Anlage-Tabelle (nicht die gleichnamige
+// Zeile unter "Erlaubte Werte").
+const hvFeld = (text, feld, wert) => {
+  const ab = text.indexOf('## Anlage');
+  const zeile = new RegExp(`^\\| ${feld.replace(/[()]/g, '\\$&')}\\s*\\|[^|\\n]*\\|`, 'm');
+  return text.slice(0, ab) + text.slice(ab).replace(zeile, `| ${feld} | ${wert} |`);
+};
+const HV_GRUPPE = '| G1     | 2        | A       | 30               | 40                | nein     | nein      |              |              |';
+const HV_SK1 = '| SK1        | G1     | Steckdose Zählerraum | Steckdose | 1            | 1       | B        | 16     | L1    |              |              |';
+
+pruefe('HV-Vorlage erzeugt dieselbe Anlage wie testcase_15 (ohne Netz-IDs, Name und Bezeichnung)', () => {
+  let text = hvFeld(vorlageHv(), 'Vorimpedanz (Ω)', '0,25');
+  text = text.replace('| Fehler L (Ω) | Fehler N (Ω) |\n| ------ |', '| Fehler L (Ω) | Fehler N (Ω) | Imess AC (mA) | tA AC (ms) |\n| ------ |')
+    .replace('| ------------ | ------------ |\n| G1', '| ------------ | ------------ | --- | --- |\n| G1')
+    .replace(HV_GRUPPE, `${HV_GRUPPE} 19 | 24 |`);
+  const ergebnis = erzeuge(text);
+  const tc15 = JSON.parse(fs.readFileSync(path.join(__dirname, 'testcase_15', 'anlage.json'), 'utf8'));
+  const ohneKopf = (a) => ohneNetzIds({ ...a, name: undefined, beschreibung: undefined, bezeichnung: undefined })
+    .replace(/,"weitere":\[[^\]]*\]/g, '');
+  bedingung(ergebnis.anlage.art === 'hv', 'art ist nicht hv');
+  bedingung(ohneKopf(ergebnis.anlage) === ohneKopf(tc15), 'anlage.json weicht von tests/visuell/testcase_15/anlage.json ab');
+  pruefeErreichbarkeit(ergebnis);
+});
+
+pruefe('HV: Bezeichnung HV Dnn, Adern von der HLAK zum RCD für den SLS bemessen (63 A -> 16 mm²)', () => {
+  const ergebnis = erzeugeModell(hvFeld(vorlageHv(), 'SLS (A)', '63'), tempOrdner(), 'demo_77');
+  bedingung(ergebnis.fehler.length === 0, ergebnis.fehler.join('; '));
+  bedingung(ergebnis.anlage.bezeichnung === 'HV D77', `Bezeichnung ${ergebnis.anlage.bezeichnung}`);
+  bedingung(ergebnis.anlage.sls.nennstrom_a === 63, 'SLS-Nennstrom');
+  const l1 = ergebnis.anlage.hlak.klemmen.find((k) => k.funktion === 'L1');
+  const querschnitte = l1.abgang.leitung.adern.map((a) => `${a.querschnitt_mm2}/${a.kabeltyp}`);
+  bedingung(JSON.stringify(querschnitte) === JSON.stringify(['16/NYM-J', '16/H07V-U']), `Abgang L1: ${querschnitte.join(', ')}`);
+});
+
+pruefe('HV: 4-poliger RCD mit drei Stromkreisen auf L1/L2/L3, alle Adern erreichbar, drei Steckdosen', () => {
+  const text = vorlageHv().replace(HV_GRUPPE, HV_GRUPPE.replace('| 2        |', '| 4        |'))
+    .replace(HV_SK1, [HV_SK1, HV_SK1.replace('SK1 ', 'SK2 ').replace('| 16     | L1 ', '| 10     | L2 '), HV_SK1.replace('SK1 ', 'SK3 ').replace('| L1 ', '| L3 ')].join('\n'));
+  const ergebnis = erzeuge(text);
+  pruefeErreichbarkeit(ergebnis);
+  const gruppe = ergebnis.anlage.hutschienen[0].gruppen[0];
+  bedingung(gruppe.rcd.polig === 4 && gruppe.stromkreise.length === 3, 'RCD 4-polig mit drei LS');
+  bedingung(JSON.stringify(ergebnis.anlage.steckdosen_platzierung.flat().map((d) => d.sk)) === JSON.stringify(['SK1', 'SK2', 'SK3']), 'drei Steckdosen platziert');
+});
+
+pruefe('HV: Anforderung mit UV-Angaben oder zu vielen Stromkreisen wird abgelehnt', () => {
+  const faelle = [
+    [hvFeld(vorlageHv(), 'SLS Charakteristik', 'B'), 'SLS Charakteristik'],
+    [hvFeld(vorlageHv(), 'Zählerbefestigung', 'Stecker'), 'Zählerbefestigung'],
+    [hvFeld(vorlageHv(), 'Netzform', 'TT'), 'Netzform'],
+    [vorlageHv().replace('| Vorimpedanz (Ω)', '| Hauptschalter Pole | 3 |\n| Vorimpedanz (Ω)'), 'Hauptschalter'],
+    [vorlageHv().replace('| Vorimpedanz (Ω)', '| Hauptschalter (A) | 63 |\n| Vorimpedanz (Ω)'), 'Hauptschalter (A)'],
+    [vorlageHv().replace(HV_SK1, HV_SK1.replace('| 16     |', '| 63     |')), 'größer sein als der SLS'],
+    [vorlageHv().replace(HV_SK1, HV_SK1.replace('| 1       | B ', '| 3       | B ')), 'LS Pole'],
+    [vorlageHv().replace(HV_SK1, HV_SK1.replace('| Steckdose |', '| Lichtauslass |')), 'Endstelle'],
+    [vorlageHv().replace(HV_GRUPPE, `${HV_GRUPPE}\n${HV_GRUPPE.replace('G1 ', 'G2 ')}`), 'genau eine Gruppe'],
+    [vorlageHv().replace(HV_GRUPPE, HV_GRUPPE.replace('| 2        |', '| RCBO     |')), 'RCD Pole'],
+    [vorlageHv().replace(HV_SK1, [1, 2, 3, 4].map((n) => HV_SK1.replace('SK1 ', `SK${n} `)).join('\n')), '1 bis 3 Stromkreise'],
+    [hvFeld(vorlageHv(), 'Art', 'xv'), 'Art "xv"']
+  ];
+  for (const [text, erwartet] of faelle) {
+    const ergebnis = erzeugeModell(text, tempOrdner(), 'demo_test');
+    bedingung(ergebnis.fehler.some((f) => f.includes(erwartet)), `"${erwartet}" nicht gemeldet: ${ergebnis.fehler.join('; ') || 'kein Fehler'}`);
+  }
+});
+
+pruefe('HV: demos/demo_25 ist die ausgefüllte HV-Vorlage', () => {
+  const demo = fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_25', 'anforderung.md'), 'utf8');
+  bedingung(demo === vorlageHv().replace('demo_NN', 'demo_25'), 'demo_25/anforderung.md weicht von der Vorlage ab');
+});
+
 (async () => {
   const { pruefeVerdrahtung, ermittleDomKanten } = require('../../tools/pfad_zur_einspeisung.js');
 
@@ -1161,7 +1235,7 @@ pruefe('Fehlverdrahtung: nicht direkt verbunden, Meldung nennt den Partner (sim-
       await browser.close();
     }
   }
-  for (const demo of ['testcase_08', 'testcase_10', 'testcase_11', '../../demos/demo_22']) {
+  for (const demo of ['testcase_08', 'testcase_10', 'testcase_11', '../../demos/demo_22', 'testcase_15', '../../demos/demo_25']) {
     const name = `Verdrahtung ${path.basename(demo)}: Graph und gerenderter Schaltkasten stimmen für alle Stromkreise überein`;
     try {
       const { abweichungen, geprueft } = await pruefeVerdrahtung(demo);

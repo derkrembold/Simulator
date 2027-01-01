@@ -45,6 +45,8 @@ Aufruf für alle Stromkreise und Phasen auf einmal (Verdrahtungsprüfung Graph g
 ```
 node tools/pfad_zur_einspeisung.js <testcase> --alle
 ```
+In der Hauptverteilung verbindet es jede Eingangs- mit jeder Abgangsschraube einer HLAK; die
+Kanten des SLS (ohne Schrauben im verplombten NAR) kommen aus dem Graphen.
 
 **Nicht geeignet für:** Fragen zu Schalterzuständen/Messwerten (Hebel/
 Schrauben-Interaktion, RISO/RCD-Auslösewerte etc.) - das Werkzeug ignoriert
@@ -187,6 +189,7 @@ mehr in der Anforderung. Nutzen, statt `netzplan.md` von Hand zu schreiben.
 
 ```
 node tools/demo_erstellung.js demo_02 --neu    # Anforderung aus der Vorlage anlegen
+node tools/demo_erstellung.js demo_25 --neu-hv # Hauptverteilung, Vorlage demos/anforderung_vorlage_hv.md
 node tools/demo_erstellung.js demo_02          # alles erzeugen und die Verdrahtung prüfen
 node tools/demo_erstellung.js testcase_10      # Testcase neu erzeugen, der aus einer Demo entstanden ist
 ```

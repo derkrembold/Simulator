@@ -3025,8 +3025,19 @@ Check wiederverwendet werden können:
   Zeichnung nutzt die Gerätefunktionen der UV (sim-q8h.12). Messungen an Steckdose und
   Reihenklemmen laufen ohne Änderung an der App. Beispiel: `tests/visuell/testcase_15`
   (SLS E 50 A, RCD 40 A, LS B16, eine Steckdose).
-- Erzeugung aus einer Anforderung (`tools/demo_erstellung.js`) mit Anlagenart und
-  Zählerbefestigung kommt mit der ersten prüfbaren Demo (sim-q8h.4).
+- **Erzeugung aus einer Anforderung (sim-q8h.16):** `tools/demo_erstellung.js` mit
+  `Art = hv` in der Anlage-Tabelle, Vorlage `demos/anforderung_vorlage_hv.md` (anlegen mit
+  `--neu-hv`). Angaben: Zählerbefestigung, SLS (Charakteristik E oder Cs, 35 bis 63 A),
+  Vorimpedanz, genau eine Gruppe (RCD 2- oder 4-polig) und 1 bis 3 Stromkreise mit
+  1-poligem LS und Steckdosen. Das Werkzeug baut daraus Sammelschienen, SLS, Zähler-
+  und Hauptleitungen (16 mm²), die fünf HLAK, die Adern von der HLAK zum RCD (Querschnitt
+  für den SLS-Nennstrom), RCD und LS auf H2, Reihenklemmen auf H1. Die PE-Reihenklemmen
+  kontaktieren ihre Hutschiene wie in der UV; der Zubringer von der HLAK für PE geht an
+  die erste. Was die Anforderung der UV darüber hinaus kennt (Hauptschalter, RCBO, AFDD,
+  Fehlverdrahtung, Kennzeichnung, Klappdeckel, Fehler an Endstellen und an der
+  Einspeisung, vorgegebene Hutschiene), lehnt das Werkzeug für die HV ab; ein LS größer
+  als der SLS ebenfalls, bis die HV-Mängel kommen (sim-q8h.9). Erste Demo:
+  `demos/demo_25` (wie testcase_15, Vorimpedanz und RCD-Testwerte Standard).
 
 ### Prüfablauf (erste Stufe)
 

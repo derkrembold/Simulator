@@ -5994,6 +5994,15 @@ Die Verdrahtungsprüfung prüft alle Stromkreise und Phasen und nicht nur die er
 Stromkreises.
 
 
+**Hauptverteilung (sim-q8h.16):** `Art = hv` in der Anlage-Tabelle schaltet auf einen eigenen
+Zweig: `pruefeHvAnforderung()` (eigene, engere Regeln), `baueHvModell()` und
+`schreibeHvBauteile()`. Gemeinsam mit der UV sind das Lesen der Anforderung
+(`parseAnforderung()`), der Netz-Baukasten (`netzBaukasten()`, Aderfarben und Kabelart je
+Anlagenart), die Reihenklemmen und Endstellen (`verdrahteReihenklemmen()`), das Dosen-Raster
+(`schreibePlatzierung()`), die RCD-Spalten (`rcdSpaltenWerte()`) und Mängel/Beurteilung
+(`pruefePunkte()`, `schreibePunkte()`). Vorlage `demos/anforderung_vorlage_hv.md`, Ablauf und
+Grenzen in `docs/KONZEPT.md`, Abschnitt "Hauptverteilung".
+
 ### `tools/referenzbilder.js` (2026-11-29, sim-7xl)
 
 Erzeugt die Referenzbilder `tests/visuell/testcase_NN/anlage.svg` neu. Vorher entstanden sie

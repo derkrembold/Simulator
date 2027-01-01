@@ -2776,12 +2776,18 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 
 ### Zählerschrank (Rahmen)
 
-- Außenmaß 50 cm breit, 105 cm hoch. Maßstab wie beim UV: 1 mm = 2 px, also
-  1000 × 2100 px. Maßstäblich, auch leere Felder in voller Höhe (Entscheidung Mensch
-  nach dem Review von Gemini): realistisch, zum Lesen wird auf dem Handy gezoomt.
+- Außenmaß 50 cm breit, 105 cm hoch. Maßstab wie beim UV: 1 mm = 2 px. Maßstäblich,
+  auch leere Felder in voller Höhe (Entscheidung Mensch nach dem Review von Gemini).
+- **Dargestellt wird nur eine Hälfte** (Entscheidung Mensch 2027-01-01): jetzt die
+  linke (Zählerplatz, 250 mm, also 500 × 2100 px, ähnlich breit wie der UV-Kasten mit
+  640 px). Die rechte Hälfte (Verteilerfeld, zRfZ, APZ) kommt später als eigene
+  Ansicht mit der Kundenanlage, als eigenes Ticket. Dann wird auch entschieden, ob man
+  auf der Einstiegsseite (zwei Einträge zum selben Schrank) oder auf der Seite selbst
+  zwischen linker und rechter Hälfte wechselt.
 - **Zwei Spalten à 25 cm** (Angabe des Menschen 2027-01-01, nach einem Herstellerbild;
   das Bild liegt nicht im Repo): links der Zählerplatz, rechts Verteilerfeld, zRfZ und
-  APZ. Alle Felder sind damit 250 mm breit, Hutschienen je 12 TE.
+  APZ. Alle Felder sind damit 250 mm breit, Hutschienen je 12 TE. Beschrieben ist hier
+  der ganze Schrank; gezeichnet wird vorerst nur die linke Spalte (siehe oben).
 - **Linke Spalte** (Zählerplatz), Felder von oben nach unten:
 
 | Feld | Zähler mit BKE | Zähler mit Dreipunktbefestigung |
@@ -2791,7 +2797,7 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 | ZF (Zählerfeld) | 30 cm | (siehe RfZ) |
 | NAR (unterer Anschlussraum) | 30 cm | 30 cm |
 
-- **Rechte Spalte**, von oben nach unten:
+- **Rechte Spalte** (später, eigene Ansicht), von oben nach unten:
 
 | Feld | Höhe | Darstellung |
 | ---- | ---- | ----------- |
@@ -2991,13 +2997,14 @@ Jeder Schritt ist ein Kinder-Ticket von sim-q8h, sichtbar und testbar für sich:
 | 2a | HLAK: Zeichnung der fünf Klemmen mit je 8 Schrauben | sim-q8h.5 | Gemini |
 | 2b | HLAK: Netz und Messung, Einspeisung vorübergehend am HLAK-Eingang, Abgang zur UV messbar | sim-q8h.3 | Claude |
 | 3a | NAR: Abdeckung mit Plombe und Abdeckstreifen, Fronten von SLS und SPD | sim-q8h.6 | Gemini |
-| 3c | Zählerschrank zweispaltig: Felder 250 mm breit, Hutschienen 12 TE, rechts Verteilerfeld (4 leere Hutschienen), zRfZ und APZ mit Abdeckstreifen; AAR, HLAK und NAR angepasst | neu | Gemini |
+| 3c | Nur die linke Hälfte (Zählerplatz) darstellen: Felder 250 mm breit, AAR mit zwei Hutschienen à 12 TE, HLAK und NAR angepasst | sim-q8h.10 | Gemini |
 | 3b | SLS als Trennstelle: Netz und Schalten, Einspeisung an den Sammelschienen | sim-q8h.7 | Claude |
 | 4 | Ein RCD, ein LS, eine Steckdose; erster Fahrplan und Check (erste prüfbare HV-Demo) | sim-q8h.4 | Claude |
 | 5 | Drei LS, zwei Steckdosen, ein Licht | sim-q8h.8 | Claude |
 | 6 | Mängel: 6 kA statt 10 kA, dreiphasiger Stromkreis, mehr als drei Stromkreise | sim-q8h.9 | Claude |
 
-Danach folgen RfZ (SMGW, Steuerbox, SteuVE-Klemmen), ZF (Zähler, BKE/Dreipunkt, beim
+Danach folgen die rechte Hälfte als eigene Ansicht (sim-q8h.11: Verteilerfeld mit Kundenanlage,
+zRfZ, APZ), RfZ (SMGW, Steuerbox, SteuVE-Klemmen), ZF (Zähler, BKE/Dreipunkt, beim
 Dreipunktzähler der zusätzliche Hauptschalter nach dem Zähler im AAR), der
 Rest des NAR (SPD), HES mit C2-Messung und die Einbindung auf der Einstiegsseite.
 

@@ -2837,9 +2837,22 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
   wie die Schalter von RCD und LS (`zeichneSchalter()` in `view/schaltkasten.js`). Auslösecharakteristik E (üblich)
   oder Cs; Bemessungsstrom 35 A bei kleinen Anlagen, sonst 50 oder 63 A (80 und 100 A
   selten, dann meist Wandlermessung, im Simulator nicht vorgesehen). In der Anlage:
-  `sls: { "charakteristik": "E" | "Cs", "nennstrom_a": 35 | 50 | 63 }`, Aufdruck auf
-  der Front (z.B. "E 35"). Im Modell schaltet jeder Hebel seinen Außenleiter; für das
-  Freischalten müssen alle drei aus sein.
+  `sls: { "charakteristik": "E" | "Cs" (andere Werte = Mangel), "nennstrom_a": 35 | 50 | 63 }`, Aufdruck auf
+  der Front (z.B. "E 35"). Im Modell schaltet jeder Hebel seinen Außenleiter. Richtig
+  freigeschaltet ist erst, wenn alle drei aus sind; das verlangt der Prüfablauf
+  (Fahrplan und Check). Das Messgerät sperrt dafür nicht: Wie ein echtes Gerät prüft
+  es nur die Spannung zwischen seinen Messspitzen (Entscheidung Mensch 2027-01-01 nach
+  dem Review von Codex zu sim-q8h.7). Ist nur L1 aus, misst Riso L1-N also, während
+  L2-N noch Spannung zeigt.
+  **Bewertung des SLS** (Entscheidung Mensch 2027-01-01): Die Hauptleitung vom HAK
+  zum Zählerschrank ist plombiert und nicht zugänglich, ihr Querschnitt wird nicht
+  bewertet (die Regel `zuleitung` der UV in `model/leitungsregeln.js` gilt für die HV
+  nicht). Den Bemessungsstrom des SLS prüft der Prüfer an den Eingangs- und den
+  Abgangsleitungen der HLAK: Ist eine davon dünner als der Mindestquerschnitt für den SLS-Nennstrom
+  (`MINDESTQUERSCHNITT` in `model/leitungsregeln.js`, z.B. 35 A → 6 mm², 63 A → 16 mm²),
+  ist "Kabel, Leitungen, Stromschienen" n.i.O. Die Charakteristik steht als Aufdruck
+  auf dem SLS; ist sie nicht E oder Cs (z.B. ein SLS oder LS mit B oder C), ist
+  "Auswahl der Betriebsmittel" n.i.O.
   **Abdeckung des NAR** (Angabe des Menschen 2027-01-01): Die Abdeckung hat eine
   Reihe herausnehmbarer Abdeckstreifen, 45 mm hoch, über die Breite des Feldes
   (250 mm). Wo SLS und SPD sitzen, sind Streifen entfernt, und die 45 mm
@@ -2969,6 +2982,16 @@ Check wiederverwendet werden können:
   `Zählerbefestigung`), der `art`, `zaehlerschrank` und `hlak` schreibt.
   Beispiel mit Netzen: `tests/visuell/testcase_14` (handgeschriebener Netzplan, ohne
   Referenzbild, weil sich die Zeichnung des Zählerschranks noch ändert).
+- **SLS im Modell (sim-q8h.7):** Jeder Pol ist ein eigenes Bauteil `SLS_L1` bis
+  `SLS_L3` mit Kante von der Sammelschiene zum HLAK-Eingang. Die Hebel in der Zeichnung
+  tragen dieselben Namen, darum schaltet die vorhandene Schalterlogik der App jeden Pol
+  einzeln, ohne Änderung. N und PE laufen ungeschaltet von den Sammelschienen zur HLAK.
+  Die Einspeisung liegt an den Sammelschienen (nicht messbar). Riso ist an einem
+  Außenleiter messbar, sobald dessen Pol aus ist (das Messgerät prüft nur seine
+  Messspitzen, siehe SLS oben); freigeschaltet im Sinne des Prüfablaufs ist erst mit
+  allen drei Polen aus. Der Generator
+  schreibt `sls` (Charakteristik und Nennstrom aus der Bauteilliste, Werte nicht
+  eingeschränkt).
 - **Schrauben der HLAK:** Vorerst trennt jede Schraube einer Seite die ganze Klemme
   (alle tragen dasselbe Netz). Welche Schraube welche Leitung hält (ein Eingang vom
   Zähler, Abgang zur UV, Abgang zum RCD), wird festgelegt, sobald die Abgänge

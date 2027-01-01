@@ -590,6 +590,12 @@ function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
       abgang: { netz: abgang?.netId ?? null }
     }];
   });
+  // SLS im NAR (sim-q8h.7): je Pol ein Bauteil SLS_L1 .. SLS_L3, weil jeder
+  // Hebel einzeln schaltet (die Hebel tragen dieselben Namen). Charakteristik
+  // und Nennstrom vom ersten Pol, ohne Einschränkung der Werte (eine falsche
+  // Charakteristik ist ein Mangel der Besichtigung).
+  const slsPol = bauteile.find((b) => /^SLS_L[123]$/.test(b.name));
+  const sls = slsPol ? { name: 'SLS', charakteristik: slsPol.typ, nennstrom_a: slsPol.nennstrom } : null;
   const bezeichnung = kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner));
   return {
     name: kopfdaten['Name'],
@@ -601,6 +607,7 @@ function generiereHvAnlage(ordner, netze, bauteile, kopfdaten) {
     spannung_einspeisung: parseInt(kopfdaten['Spannung Einspeisung'], 10),
     spannung_stromkreise: parseInt(kopfdaten['Spannung Stromkreise'], 10),
     ...(kopfdaten['Vorimpedanz'] ? { vorimpedanz_ohm: parseFloat(kopfdaten['Vorimpedanz'].replace(',', '.')) } : {}),
+    ...(sls ? { sls } : {}),
     hlak: {
       name: 'HLAK',
       querschnitt_mm2: hlakBauteile.find(Boolean)?.maxQuerschnitt ?? 16,

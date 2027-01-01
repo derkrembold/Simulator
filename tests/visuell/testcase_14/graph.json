@@ -1,17 +1,24 @@
 {
   "fehlertabelle": {},
   "einspeisung": {
-    "L1": "N1",
-    "L2": "N3",
-    "L3": "N5",
+    "L1": "N11",
+    "L2": "N12",
+    "L3": "N13",
     "N": "N7"
   },
   "L1": {
     "knoten": [
       "N1",
-      "N2"
+      "N2",
+      "N11"
     ],
     "kanten": [
+      {
+        "von": "N11",
+        "nach": "N1",
+        "bauteil": "SLS_L1",
+        "geschlossen": true
+      },
       {
         "von": "N1",
         "nach": "N2",
@@ -23,9 +30,16 @@
   "L2": {
     "knoten": [
       "N3",
-      "N4"
+      "N4",
+      "N12"
     ],
     "kanten": [
+      {
+        "von": "N12",
+        "nach": "N3",
+        "bauteil": "SLS_L2",
+        "geschlossen": true
+      },
       {
         "von": "N3",
         "nach": "N4",
@@ -37,9 +51,16 @@
   "L3": {
     "knoten": [
       "N5",
-      "N6"
+      "N6",
+      "N13"
     ],
     "kanten": [
+      {
+        "von": "N13",
+        "nach": "N5",
+        "bauteil": "SLS_L3",
+        "geschlossen": true
+      },
       {
         "von": "N5",
         "nach": "N6",

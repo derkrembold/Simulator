@@ -1,6 +1,6 @@
 {
   "name": "HV mit HLAK",
-  "beschreibung": "Zählerschrank mit den fünf HLAK im AAR, Einspeisung am HLAK-Eingang (sim-q8h.3)",
+  "beschreibung": "Zählerschrank mit SLS (E 35 A) im NAR und den fünf HLAK im AAR (sim-q8h.3, sim-q8h.7)",
   "bezeichnung": "HV T14",
   "art": "hv",
   "zaehlerschrank": {
@@ -10,6 +10,11 @@
   "spannung_einspeisung": 400,
   "spannung_stromkreise": 230,
   "vorimpedanz_ohm": 0.25,
+  "sls": {
+    "name": "SLS",
+    "charakteristik": "E",
+    "nennstrom_a": 35
+  },
   "hlak": {
     "name": "HLAK",
     "querschnitt_mm2": 16,

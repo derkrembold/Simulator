@@ -1,7 +1,8 @@
-// Messungen an den HLAK der Hauptverteilung (sim-q8h.3, docs/KONZEPT.md
-// "Hauptverteilung"): testcase_14 mit den fünf HLAK, Einspeisung am Eingang.
-// Spannung, Drehfeld, Zi und Zs an der Abgangsseite (Hauptleitung zur UV),
-// Einfluss eines Fehlerwiderstands und einer gelösten Eingangsschraube.
+// Messungen an den HLAK der Hauptverteilung (sim-q8h.3, sim-q8h.7,
+// docs/KONZEPT.md "Hauptverteilung"): testcase_14 mit dem SLS im NAR und den
+// fünf HLAK im AAR. Spannung, Drehfeld, Zi und Zs an der Abgangsseite
+// (Hauptleitung zur UV), Einfluss eines Fehlerwiderstands und einer gelösten
+// Eingangsschraube, Schalten der drei SLS-Pole und Freischalten für Riso.
 // Aufruf: node tests/visuell/test_hv_hlak.js
 
 const messgeraet = require('../../tools/messgeraet_steuerung.js');
@@ -140,6 +141,77 @@ async function zs(ctx, l, seite = 'abgang') {
       erwarteGleich(zahl(geloest.uln), 0, 'Uln mit gelöster Schraube');
       await messgeraet.schraubeSchalten(ctx, 'HLAK_L1', 'N1');
       erwarteGleich(zahl(await messgeraet.leseWert(ctx, 'uln')), 230, 'Uln nach dem Eindrehen');
+      await ctx.schliessen();
+    });
+    await pruefe('SLS-Pol L2 aus: am HLAK-Abgang L2-N 0 V, L1-N weiter 230 V', async () => {
+      const ctx = await umgebung();
+      await messgeraet.hebelSchalten(ctx, 'SLS_L2');
+      const l2 = await spannung(ctx, flaeche(ctx, 'L2', 'abgang'), flaeche(ctx, 'N', 'abgang'), flaeche(ctx, 'PE', 'abgang'));
+      erwarteGleich(zahl(l2.uln), 0, 'Uln L2');
+      await ctx.schliessen();
+      const ctx2 = await umgebung();
+      await messgeraet.hebelSchalten(ctx2, 'SLS_L2');
+      const l1 = await spannung(ctx2, flaeche(ctx2, 'L1', 'abgang'), flaeche(ctx2, 'N', 'abgang'), flaeche(ctx2, 'PE', 'abgang'));
+      erwarteGleich(zahl(l1.uln), 230, 'Uln L1');
+      await ctx2.schliessen();
+    });
+
+    await pruefe('SLS-Pol L2 wieder ein: am HLAK-Abgang L2-N wieder 230 V', async () => {
+      const ctx = await umgebung();
+      await messgeraet.hebelSchalten(ctx, 'SLS_L2');
+      await messgeraet.hebelSchalten(ctx, 'SLS_L2');
+      const u = await spannung(ctx, flaeche(ctx, 'L2', 'abgang'), flaeche(ctx, 'N', 'abgang'), flaeche(ctx, 'PE', 'abgang'));
+      erwarteGleich(zahl(u.uln), 230, 'Uln L2');
+      await ctx.schliessen();
+    });
+
+    // Riso L1-N an der Hauptleitung: mit Spannung rote Ampel ohne Messwert,
+    // nach dem Freischalten (alle drei Pole aus) ein Messwert mit grüner Ampel.
+    async function risoL1N(ctx, l = 'L1') {
+      await messgeraet.drehknopfAufModus(ctx, 'RISO');
+      await messgeraet.messspitzeSetzen(ctx, flaeche(ctx, l, 'abgang'));
+      await messgeraet.messspitzeSetzen(ctx, flaeche(ctx, 'N', 'abgang'));
+      await messgeraet.messspitzeSetzen(ctx, flaeche(ctx, 'PE', 'abgang'));
+      await messgeraet.testDruecken(ctx);
+      const [links] = await messgeraet.leseWert(ctx, 'ampel');
+      return { wert: nurZahl(await messgeraet.leseWert(ctx, 'hauptmesswert')), rot: links === '#ff3b30' };
+    }
+
+    await pruefe('Riso L1-N am HLAK-Abgang mit eingeschaltetem SLS: rote Ampel (Spannung)', async () => {
+      const ctx = await umgebung();
+      erwarteGleich((await risoL1N(ctx)).rot, true, 'Ampel rot');
+      await ctx.schliessen();
+    });
+
+    await pruefe('Freigeschaltet (alle drei SLS-Pole aus): Riso L1-N am HLAK-Abgang >999 MΩ, Ampel nicht rot', async () => {
+      const ctx = await umgebung();
+      for (const pol of ['SLS_L1', 'SLS_L2', 'SLS_L3']) await messgeraet.hebelSchalten(ctx, pol);
+      const r = await risoL1N(ctx);
+      erwarteGleich(r.wert, '>999', 'Riso');
+      erwarteGleich(r.rot, false, 'Ampel rot');
+      await ctx.schliessen();
+    });
+    // Zwischenzustand (Entscheidung Mensch nach dem Review zu sim-q8h.7): das
+    // Messgerät prüft wie ein echtes Gerät nur die Spannung zwischen seinen
+    // Messspitzen. Ist nur SLS_L1 aus, misst Riso L1-N, während L2-N weiter
+    // Spannung hat; dass alle drei Pole aus sein müssen, prüft der Ablauf.
+    await pruefe('Nur SLS-Pol L1 aus: Riso L1-N misst (>999 MΩ), Riso L2-N bleibt rot (Spannung)', async () => {
+      const ctx = await umgebung();
+      await messgeraet.hebelSchalten(ctx, 'SLS_L1');
+      const l1 = await risoL1N(ctx);
+      erwarteGleich(l1.wert, '>999', 'Riso L1-N');
+      erwarteGleich(l1.rot, false, 'Ampel L1-N rot');
+      await ctx.schliessen();
+      const ctx2 = await umgebung();
+      await messgeraet.hebelSchalten(ctx2, 'SLS_L1');
+      erwarteGleich((await risoL1N(ctx2, 'L2')).rot, true, 'Ampel L2-N rot');
+      await ctx2.schliessen();
+    });
+
+    await pruefe('SLS-Pole L1 und L2 aus, L3 ein: Riso L3-N bleibt rot (Spannung)', async () => {
+      const ctx = await umgebung();
+      for (const pol of ['SLS_L1', 'SLS_L2']) await messgeraet.hebelSchalten(ctx, pol);
+      erwarteGleich((await risoL1N(ctx, 'L3')).rot, true, 'Ampel L3-N rot');
       await ctx.schliessen();
     });
   } finally {

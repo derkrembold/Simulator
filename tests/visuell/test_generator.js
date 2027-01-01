@@ -653,9 +653,10 @@ pruefe('testcase_11 unverändert wird ohne Fehler erzeugt', () => {
   generiereAnlage(testcase11Kopie({}));
 });
 
-// Hauptverteilung (sim-q8h.3): testcase_14 mit den fünf HLAK. Die Anlage
-// bekommt art hv und je Klemme ein Netz für Eingang und Abgang, der Graph
-// verbindet beide über die Klemme und hat die Einspeisung am Eingang.
+// Hauptverteilung (sim-q8h.3, sim-q8h.7): testcase_14 mit SLS und den fünf
+// HLAK. Die Anlage bekommt art hv, sls und je Klemme ein Netz für Eingang und
+// Abgang. Der Graph hat die Einspeisung an den Sammelschienen vor den drei
+// SLS-Polen (N und PE ungeschaltet) und verbindet über SLS und HLAK.
 pruefe('HV testcase_14: HLAK mit Eingangs- und Abgangsnetz, Graph über die Klemme', () => {
   const ordner = path.join(__dirname, 'testcase_14');
   const anlage = generiereAnlage(ordner);
@@ -667,7 +668,10 @@ pruefe('HV testcase_14: HLAK mit Eingangs- und Abgangsnetz, Graph über die Klem
   if (netze !== 'L1:N1>N2 L2:N3>N4 L3:N5>N6 N:N7>N8 PE:N9>N10') throw new Error(`HLAK-Netze: ${netze}`);
   const graph = generiereGraph(ordner);
   const einspeisung = JSON.stringify(graph.einspeisung);
-  if (einspeisung !== '{"L1":"N1","L2":"N3","L3":"N5","N":"N7"}') throw new Error(`Einspeisung: ${einspeisung}`);
+  if (einspeisung !== '{"L1":"N11","L2":"N12","L3":"N13","N":"N7"}') throw new Error(`Einspeisung: ${einspeisung}`);
+  if (JSON.stringify(anlage.sls) !== '{"name":"SLS","charakteristik":"E","nennstrom_a":35}') throw new Error(`sls: ${JSON.stringify(anlage.sls)}`);
+  const slsKanten = ['L1', 'L2', 'L3'].map((f) => graph[f].kanten.filter((k) => k.bauteil === `SLS_${f}`).length).join();
+  if (slsKanten !== '1,1,1') throw new Error(`SLS-Kanten je Pol: ${slsKanten}`);
   if (graph.PE.einspeisung !== 'N9') throw new Error(`PE-Einspeisung: ${graph.PE.einspeisung}`);
   for (const [funktion, abgang] of [['L1', 'N2'], ['L2', 'N4'], ['L3', 'N6'], ['N', 'N8']]) {
     if (!istSpannungFuehrend(graph, funktion, abgang)) throw new Error(`${funktion}: Abgang ${abgang} ohne Verbindung zur Einspeisung`);

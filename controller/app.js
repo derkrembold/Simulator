@@ -394,6 +394,8 @@ async function start() {
     renderMessgeraet();
   }
 
+  const spalte = document.getElementById('spalte');
+  spalte?.classList.toggle('hv-ansicht', anlage.art === 'hv');
   const schrankView = anlage.art === 'hv' ? ZaehlerschrankView : SchaltkastenView;
   const { svg: schaltkastenSvg, schalterHandles } = schrankView.render(anlage, container, onSchraubeKlick, schalterUmschalten, pruefTasteDruecken);
 

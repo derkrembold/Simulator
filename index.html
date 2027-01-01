@@ -342,6 +342,16 @@
     }
     #steckdosen { margin-bottom: 20px; }
     #hes { margin-top: 20px; }
+    /* HV-Zählerplatz (500 x 2100 px, sim-q8h.10): auf dem Desktop nicht auf
+       850 px aufblasen (sonst > 3500 px hoch), sondern ruhig bei 560 px
+       zentrieren; das Prüfprotokoll darunter behält seine volle 850-px-Breite. */
+    #spalte.hv-ansicht #steckdosen,
+    #spalte.hv-ansicht #schaltkasten,
+    #spalte.hv-ansicht #hes {
+      max-width: 560px;
+      margin-left: auto;
+      margin-right: auto;
+    }
     #messgeraet-zeile { margin-top: 20px; }
     /* Messgerät nie größer als seine gerenderte Breite (460 px), auf
        schmalen Bildschirmen volle Spaltenbreite. */

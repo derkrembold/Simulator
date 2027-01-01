@@ -1,9 +1,10 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Maßstab wie beim Unterverteiler (view/schaltkasten.js): 1 mm = 2 px.
-// Außenmaß Zählerschrank nach VDE-AR-N 4100: 50 cm x 105 cm = 1000 x 2100 px.
+// Dargestellt wird die linke Hälfte des 500 mm breiten Zählerschranks
+// (Zählerplatz, 25 cm x 105 cm = 500 x 2100 px, Entscheidung Mensch sim-q8h.10).
 const MM = 2;
-const SCHRANK_BREITE = 500 * MM;
+const SCHRANK_BREITE = 250 * MM;
 const SCHRANK_HOEHE = 1050 * MM;
 
 const RAHMEN_RAND = 16;
@@ -17,10 +18,11 @@ const RFZ_HOEHE = 150 * MM;
 const ZF_HOEHE = 300 * MM;
 const NAR_HOEHE = 300 * MM;
 
-// Hutschienen im AAR: zwei durchgehende Schienen, je 24 TE ohne Mittelsteg.
+// Hutschienen im AAR: zwei Hutschienen à 12 TE im Abstand von 150 mm (300 px).
 const TE_PX = 36;
-const HUTSCHIENE_TE = 24;
-const HUTSCHIENE_LAENGE = HUTSCHIENE_TE * TE_PX; // 864 px
+const HUTSCHIENE_TE = 12;
+const HUTSCHIENE_LAENGE = HUTSCHIENE_TE * TE_PX; // 432 px
+const HUTSCHIENE_ABSTAND = 150 * MM;             // 300 px
 const HUTSCHIENE_HOEHE = 70;
 const HUTSCHIENE_FLANSCH_HOEHE = 10;
 const HUTSCHIENE_KANTE_HOEHE = 3;
@@ -480,7 +482,7 @@ function zeichneVerplombteAbdeckung(parent, { id, x, y, breite, hoehe, kurz = nu
 
 // Angedeuteter Zähler hinter einem Sichtfenster im verplombten ZF (sim-q8h.6).
 function zeichneZaehlerSichtfenster(parent, { x, y, breite, hoehe, befestigung, zaehler }) {
-  const fensterW = 340;
+  const fensterW = 320;
   const fensterH = 260;
   const fx = Math.round(x + (breite - fensterW) / 2);
   const fy = Math.round(y + 44 + (hoehe - 44 - fensterH) / 2);
@@ -793,9 +795,9 @@ function zeichneNar(parent, { x, y, breite, hoehe, sls, spd, onSchalterKlick, sc
     fill: '#cbd5e1', stroke: '#94a3b8', 'stroke-width': 1
   }));
 
-  // SLS und SPD liegen bündig nebeneinander in der Streifenreihe; links und
-  // rechts davon verbleiben die herausnehmbaren Abdeckstreifen.
-  const linksStreifen = 90; // 5 x 0,5 TE links vom SLS
+  // SLS und SPD liegen bündig nebeneinander in der 250-mm-Streifenreihe; links
+  // und rechts davon verbleiben die herausnehmbaren Abdeckstreifen.
+  const linksStreifen = 36; // 2 x 0,5 TE links vom SLS
   let curX = reiheX;
   zeichneAbdeckstreifen(g, curX, reiheY, linksStreifen, NAR_STREIFEN_HOEHE);
   curX += linksStreifen;
@@ -896,7 +898,7 @@ export const ZaehlerschrankView = {
     const narY = narStart + FELD_ABSTAND / 2;
     const narHoehe = NAR_HOEHE - RAHMEN_RAND - FELD_ABSTAND / 2;
 
-    // 1. AAR (oberer Anschlussraum, 30 cm): zwei durchgehende 24-TE-Hutschienen
+    // 1. AAR (oberer Anschlussraum, 30 cm): zwei 12-TE-Hutschienen im 150-mm-Abstand
     const aarG = svgEl('g', { 'data-feld': 'aar' });
     aarG.appendChild(svgEl('rect', {
       x: feldX, y: aarY, width: feldBreite, height: aarHoehe, rx: 3,
@@ -908,15 +910,15 @@ export const ZaehlerschrankView = {
     }));
     zeichneFeldKopf(aarG, {
       x: feldX, y: aarY, breite: feldBreite,
-      kurz: 'AAR', untertitel: 'Oberer Anschlussraum · 2 × 24 TE', hoeheCm: 30
+      kurz: 'AAR', untertitel: 'Oberer Anschlussraum · 2 × 12 TE', hoeheCm: 30
     });
     if (anlage.bezeichnung) {
       zeichneAnlagenSchild(aarG, feldX + 18, aarY + 48, anlage.bezeichnung);
     }
 
     const schieneX = Math.round((SCHRANK_BREITE - HUTSCHIENE_LAENGE) / 2);
-    const schiene1Y = Math.round(aarY + 185);
-    const schiene2Y = Math.round(aarY + 435);
+    const schiene1Y = Math.round(aarY + 170);
+    const schiene2Y = schiene1Y + HUTSCHIENE_ABSTAND;
     zeichneHutschiene(aarG, schieneX, schiene1Y, HUTSCHIENE_LAENGE, 1);
     zeichneHutschiene(aarG, schieneX, schiene2Y, HUTSCHIENE_LAENGE, 2);
     if (anlage.hlak) {
@@ -932,7 +934,7 @@ export const ZaehlerschrankView = {
       const zfRfzG = zeichneVerplombteAbdeckung(svg, {
         id: 'zf-rfz',
         x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe,
-        kurz: 'ZF / RfZ', untertitel: 'Zählerfeld (Dreipunktbefestigung, verplombt)', hoeheCm: 45
+        kurz: 'ZF / RfZ', untertitel: 'Zählerfeld (Dreipunkt, verpl.)', hoeheCm: 45
       });
       zeichneZaehlerSichtfenster(zfRfzG, {
         x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe,
@@ -944,7 +946,7 @@ export const ZaehlerschrankView = {
       zeichneVerplombteAbdeckung(svg, {
         id: 'rfz',
         x: feldX, y: rfzY, breite: feldBreite, hoehe: rfzHoehe,
-        kurz: 'RfZ', untertitel: 'Raum für Zusatzanwendungen (verplombt)', hoeheCm: 15
+        kurz: 'RfZ', untertitel: 'Zusatzanwendungen (verplombt)', hoeheCm: 15
       });
 
       const zfY = AAR_HOEHE + RFZ_HOEHE + FELD_ABSTAND / 2;

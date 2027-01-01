@@ -1,3 +1,15 @@
+import {
+  GERAET_H,
+  RK_BREITE,
+  RK_HOEHE,
+  KLEMME_BREITE,
+  SCHALTKASTEN_FARBEN,
+  schraube,
+  geraet,
+  klemme,
+  findeAder
+} from './schaltkasten.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Maßstab wie beim Unterverteiler (view/schaltkasten.js): 1 mm = 2 px.
@@ -86,12 +98,8 @@ const FARBEN = {
     loch: '#d6d8db',
     lochKontur: '#82868c'
   },
-  feldLeer: '#f1f5f9',
   feldAar: '#e6ebf2',
-  feldKontur: '#94a3b8',
-  feldTitel: '#1e293b',
-  feldText: '#475569',
-  feldMass: '#64748b'
+  feldKontur: '#94a3b8'
 };
 
 function svgEl(tag, attrs = {}) {
@@ -365,56 +373,6 @@ function zeichneAnlagenSchild(svg, x, y, text) {
   svg.appendChild(g);
 }
 
-function zeichneFeldKopf(parent, { x, y, breite, kurz, untertitel, hoeheCm }) {
-  const titel = svgEl('text', {
-    x: x + 18, y: y + 28,
-    'font-size': 16, 'font-weight': '700', fill: FARBEN.feldTitel
-  });
-  titel.textContent = kurz;
-  parent.appendChild(titel);
-
-  const sub = svgEl('text', {
-    x: x + 18 + kurz.length * 10.5 + 10, y: y + 28,
-    'font-size': 13, 'font-weight': '500', fill: FARBEN.feldText
-  });
-  sub.textContent = untertitel;
-  parent.appendChild(sub);
-
-  const mass = svgEl('text', {
-    x: x + breite - 18, y: y + 28,
-    'text-anchor': 'end', 'font-size': 12.5, 'font-weight': '500', fill: FARBEN.feldMass
-  });
-  mass.textContent = `${hoeheCm} cm`;
-  parent.appendChild(mass);
-}
-
-function zeichneLeeresFeld(parent, { id, x, y, breite, hoehe, kurz, untertitel, hoeheCm, hinweis }) {
-  const g = svgEl('g', { 'data-feld': id });
-
-  g.appendChild(svgEl('rect', {
-    x, y, width: breite, height: hoehe, rx: 3,
-    fill: FARBEN.feldLeer, stroke: FARBEN.feldKontur, 'stroke-width': 1.25
-  }));
-  // Zarte Trennlinie unter dem Feldkopf
-  g.appendChild(svgEl('line', {
-    x1: x + 14, y1: y + 40, x2: x + breite - 14, y2: y + 40,
-    stroke: '#cbd5e1', 'stroke-width': 1
-  }));
-
-  zeichneFeldKopf(g, { x, y, breite, kurz, untertitel, hoeheCm });
-
-  if (hinweis) {
-    const t = svgEl('text', {
-      x: x + breite / 2, y: y + 40 + (hoehe - 40) / 2 + 5,
-      'text-anchor': 'middle', 'font-size': 14, 'font-weight': '500', fill: '#64748b'
-    });
-    t.textContent = hinweis;
-    g.appendChild(t);
-  }
-
-  parent.appendChild(g);
-}
-
 // Plombe (Draht + kleine Kunststoff-/Bleiplombe) auf verplombten Abdeckungen
 // (RfZ, ZF, NAR).
 function zeichnePlombe(parent, x, y) {
@@ -443,8 +401,7 @@ function zeichnePlombe(parent, x, y) {
 }
 
 // Geschlossene, verplombte Abdeckhaube für RfZ, ZF oder NAR.
-// Wenn `kurz` fehlt, entfällt die Kopfzeile (z.B. NAR).
-function zeichneVerplombteAbdeckung(parent, { id, x, y, breite, hoehe, kurz = null, untertitel = '', hoeheCm = null }) {
+function zeichneVerplombteAbdeckung(parent, { id, x, y, breite, hoehe }) {
   const g = svgEl('g', { 'data-feld': id, 'data-verplombt': 'true' });
 
   // Grundfläche der Abdeckung
@@ -457,13 +414,6 @@ function zeichneVerplombteAbdeckung(parent, { id, x, y, breite, hoehe, kurz = nu
     x: x + 6, y: y + 6, width: breite - 12, height: hoehe - 12, rx: 2.5,
     fill: '#f1f5f9', stroke: '#cbd5e1', 'stroke-width': 1
   }));
-  if (kurz) {
-    g.appendChild(svgEl('line', {
-      x1: x + 16, y1: y + 40, x2: x + breite - 16, y2: y + 40,
-      stroke: '#cbd5e1', 'stroke-width': 1
-    }));
-    zeichneFeldKopf(g, { x, y, breite, kurz, untertitel, hoeheCm });
-  }
 
   // Unverplombte Ecken-Befestigung links + verplombte Schraube unten rechts
   for (const [sx, sy] of [[x + 22, y + hoehe - 22], [x + breite - 50, y + hoehe - 28]]) {
@@ -485,7 +435,7 @@ function zeichneZaehlerSichtfenster(parent, { x, y, breite, hoehe, befestigung, 
   const fensterW = 320;
   const fensterH = 260;
   const fx = Math.round(x + (breite - fensterW) / 2);
-  const fy = Math.round(y + 44 + (hoehe - 44 - fensterH) / 2);
+  const fy = Math.round(y + (hoehe - fensterH) / 2);
 
   const g = svgEl('g', { 'data-sichtfenster': 'zaehler' });
   // Fensterrahmen in der Abdeckung
@@ -814,8 +764,123 @@ function zeichneNar(parent, { x, y, breite, hoehe, sls, spd, onSchalterKlick, sc
   zeichneAbdeckstreifen(g, curX, reiheY, reiheX + reiheBreite - curX, NAR_STREIFEN_HOEHE);
 }
 
+// Messpunkt am rechten Ende einer AAR-Hutschiene (analog view/schaltkasten.js).
+function zeichneAarHutschienenMesspunkt(parent, schieneX, mitteY, hutschiene, onSchraubeKlick) {
+  if (!hutschiene?.name || !onSchraubeKlick) return;
+  const x = schieneX + HUTSCHIENE_LAENGE - 12;
+  const ader = {
+    funktion: 'PE',
+    netz: hutschiene.pe_netz ?? undefined,
+    farbe: 'blank',
+    querschnitt_mm2: null,
+    hutschiene: hutschiene.name
+  };
+  schraube(parent, x, mitteY, ader, onSchraubeKlick, hutschiene.name);
+}
+
+// Zeichnet die Bauteile aus anlage.hutschienen auf den beiden AAR-Hutschienen
+// (sim-q8h.12): RCD und LS auf der oberen Hutschiene, die zugehörigen
+// Anschlussklemmen (L, N, PE) rechts neben der HLAK auf der unteren Hutschiene.
+// Nutzt dieselben Zeichenfunktionen und data-Attribute wie view/schaltkasten.js.
+function zeichneAarBauteile(parent, { schieneX, schiene1Y, schiene2Y, hlakBreite, anlage, onSchraubeKlick, onSchalterKlick, schalterHandles, onPruefTaste }) {
+  const hutschienen = anlage.hutschienen ?? [];
+  if (hutschienen.length === 0) return;
+
+  // Obere AAR-Hutschiene: RCD, LS (inkl. RCBO/AFDD) und optionale PE-Klemme
+  const rowY = schiene1Y - GERAET_H / 2;
+  let gx = schieneX;
+  for (const hutschiene of hutschienen) {
+    for (const gruppe of hutschiene.gruppen ?? []) {
+      if (gruppe.rcd) {
+        gx += geraet(parent, {
+          x: gx, y: rowY, teAnzahl: gruppe.rcd.te, farben: SCHALTKASTEN_FARBEN.rcd,
+          label: [`${gruppe.rcd.typ} ${gruppe.rcd.in_ma}mA`, `${gruppe.rcd.nennstrom_a}A`],
+          adernEingang: gruppe.rcd.eingang?.leitung?.adern,
+          adernAusgang: gruppe.rcd.ausgang?.leitung?.adern,
+          onSchraubeKlick, schalterTyp: 'rcd', bauteilName: gruppe.rcd.name,
+          onSchalterKlick, schalterHandles, onPruefTaste,
+          kennzeichen: gruppe.rcd.kennzeichen,
+          schaltvermoegenKa: gruppe.rcd.schaltvermoegen_ka
+        });
+      }
+      for (const sk of gruppe.stromkreise ?? []) {
+        const ls = sk.ls;
+        if (!ls) continue;
+        const zweiteZeile = ls.rcbo ? `${ls.rcbo.typ} ${ls.rcbo.in_ma}mA` : ls.afdd ? 'AFDD' : null;
+        gx += geraet(parent, {
+          x: gx, y: rowY, teAnzahl: ls.te, farben: SCHALTKASTEN_FARBEN.ls,
+          label: zweiteZeile ? [`${ls.char}${ls.in}`, zweiteZeile] : `${ls.char}${ls.in}`,
+          adernEingang: ls.eingang?.leitung?.adern,
+          adernAusgang: ls.ausgang?.leitung?.adern,
+          onSchraubeKlick, schalterTyp: zweiteZeile ? 'rcd' : 'einfach', bauteilName: ls.name,
+          onSchalterKlick, schalterHandles,
+          onPruefTaste: ls.rcbo ? onPruefTaste : undefined,
+          kennzeichen: ls.kennzeichen,
+          schaltvermoegenKa: ls.schaltvermoegen_ka
+        });
+      }
+    }
+    if (hutschiene.pe_klemme) {
+      klemme(parent, {
+        x: gx, y: schiene1Y - RK_HOEHE / 2, breite: KLEMME_BREITE, hoehe: RK_HOEHE,
+        farben: SCHALTKASTEN_FARBEN.pe_klemme,
+        aderEingang: hutschiene.pe_klemme.eingang?.leitung?.adern?.[0],
+        aderAusgang: hutschiene.pe_klemme.ausgang?.leitung?.adern?.[0],
+        onSchraubeKlick, bauteilName: hutschiene.pe_klemme.name
+      });
+      gx += KLEMME_BREITE;
+    }
+    zeichneAarHutschienenMesspunkt(parent, schieneX, schiene1Y, hutschiene, onSchraubeKlick);
+  }
+
+  // Untere AAR-Hutschiene: Anschlussklemmen je Stromkreis (L, N, PE) rechts neben der HLAK
+  const klemmenY = schiene2Y - RK_HOEHE / 2;
+  let kx = hlakBreite > 0 ? schieneX + hlakBreite + 16 : schieneX;
+  for (const hutschiene of hutschienen) {
+    for (const gruppe of hutschiene.gruppen ?? []) {
+      for (const sk of gruppe.stromkreise ?? []) {
+        const adern = sk.leitung?.adern ?? [];
+        const lAusgangListe = adern.filter((a) => a.funktion.startsWith('L'));
+        const nAusgang = findeAder(adern, 'N');
+        const peAusgang = findeAder(adern, 'PE');
+
+        const eingang = sk.reihenklemmen_eingang;
+        const lEingangListe = lAusgangListe.map((lAusgang, i) => eingang?.l?.[i] ?? lAusgang);
+        const nEingang = eingang?.n ?? nAusgang;
+        const peEingang = eingang?.pe ?? peAusgang;
+
+        lAusgangListe.forEach((lAusgang, i) => {
+          const suffix = lAusgangListe.length > 1 ? lAusgang.funktion.replace('L', '') : '';
+          klemme(parent, {
+            x: kx, y: klemmenY, breite: RK_BREITE, hoehe: RK_HOEHE,
+            farben: { gehaeuse: SCHALTKASTEN_FARBEN.reihenklemme_l },
+            aderEingang: lEingangListe[i], aderAusgang: lAusgang,
+            onSchraubeKlick, bauteilName: `Reihenklemme_L${suffix}_${sk.bezeichnung}`
+          });
+          kx += RK_BREITE;
+        });
+        klemme(parent, {
+          x: kx, y: klemmenY, breite: RK_BREITE, hoehe: RK_HOEHE,
+          farben: { gehaeuse: SCHALTKASTEN_FARBEN.reihenklemme_n },
+          aderEingang: nEingang, aderAusgang: nAusgang,
+          onSchraubeKlick, bauteilName: `Reihenklemme_N_${sk.bezeichnung}`
+        });
+        kx += RK_BREITE;
+        klemme(parent, {
+          x: kx, y: klemmenY, breite: RK_BREITE, hoehe: RK_HOEHE,
+          farben: { gehaeuse: SCHALTKASTEN_FARBEN.reihenklemme_pe },
+          aderEingang: peEingang, aderAusgang: peAusgang,
+          onSchraubeKlick, bauteilName: `Reihenklemme_PE_${sk.bezeichnung}`
+        });
+        kx += RK_BREITE;
+      }
+    }
+  }
+  zeichneAarHutschienenMesspunkt(parent, schieneX, schiene2Y, anlage.hutschiene_reihenklemmen, onSchraubeKlick);
+}
+
 export const ZaehlerschrankView = {
-  render(anlage, container, onSchraubeKlick, onSchalterKlick) {
+  render(anlage, container, onSchraubeKlick, onSchalterKlick, onPruefTaste) {
     container.innerHTML = '';
 
     const befestigung = anlage.zaehlerschrank?.befestigung === 'Dreipunkt' ? 'Dreipunkt' : 'BKE';
@@ -857,6 +922,14 @@ export const ZaehlerschrankView = {
     schraubeMetall.appendChild(svgEl('stop', { offset: '65%', 'stop-color': '#b0b8c4' }));
     schraubeMetall.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#7c8594' }));
     defs.appendChild(schraubeMetall);
+
+    // Dieselbe Metall-Verlaufs-ID wie in view/schaltkasten.js, damit die
+    // wiederverwendete schraube()-Funktion ihren Verlauf direkt findet.
+    const schraubeMetallUv = svgEl('radialGradient', { id: 'schraube-metall', cx: '38%', cy: '35%', r: '62%' });
+    schraubeMetallUv.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#e2e8f0' }));
+    schraubeMetallUv.appendChild(svgEl('stop', { offset: '65%', 'stop-color': '#b0b8c4' }));
+    schraubeMetallUv.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#7c8594' }));
+    defs.appendChild(schraubeMetallUv);
 
     svg.appendChild(defs);
 
@@ -904,16 +977,8 @@ export const ZaehlerschrankView = {
       x: feldX, y: aarY, width: feldBreite, height: aarHoehe, rx: 3,
       fill: FARBEN.feldAar, stroke: FARBEN.feldKontur, 'stroke-width': 1.25
     }));
-    aarG.appendChild(svgEl('line', {
-      x1: feldX + 14, y1: aarY + 40, x2: feldX + feldBreite - 14, y2: aarY + 40,
-      stroke: '#cbd5e1', 'stroke-width': 1
-    }));
-    zeichneFeldKopf(aarG, {
-      x: feldX, y: aarY, breite: feldBreite,
-      kurz: 'AAR', untertitel: 'Oberer Anschlussraum · 2 × 12 TE', hoeheCm: 30
-    });
     if (anlage.bezeichnung) {
-      zeichneAnlagenSchild(aarG, feldX + 18, aarY + 48, anlage.bezeichnung);
+      zeichneAnlagenSchild(aarG, feldX + 18, aarY + 16, anlage.bezeichnung);
     }
 
     const schieneX = Math.round((SCHRANK_BREITE - HUTSCHIENE_LAENGE) / 2);
@@ -921,9 +986,21 @@ export const ZaehlerschrankView = {
     const schiene2Y = schiene1Y + HUTSCHIENE_ABSTAND;
     zeichneHutschiene(aarG, schieneX, schiene1Y, HUTSCHIENE_LAENGE, 1);
     zeichneHutschiene(aarG, schieneX, schiene2Y, HUTSCHIENE_LAENGE, 2);
+    const hlakBreite = (anlage.hlak?.klemmen?.length ?? 0) * HLAK_BREITE;
     if (anlage.hlak) {
       zeichneHlak(aarG, { x0: schieneX, mitteY: schiene2Y, hlak: anlage.hlak, onSchraubeKlick });
     }
+    zeichneAarBauteile(aarG, {
+      schieneX,
+      schiene1Y,
+      schiene2Y,
+      hlakBreite,
+      anlage,
+      onSchraubeKlick,
+      onSchalterKlick,
+      schalterHandles,
+      onPruefTaste
+    });
     svg.appendChild(aarG);
 
     // 2./3. RfZ und ZF (abhängig von zaehlerschrank.befestigung): verplombt,
@@ -933,8 +1010,7 @@ export const ZaehlerschrankView = {
       const zfRfzHoehe = RFZ_HOEHE + ZF_HOEHE - FELD_ABSTAND;
       const zfRfzG = zeichneVerplombteAbdeckung(svg, {
         id: 'zf-rfz',
-        x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe,
-        kurz: 'ZF / RfZ', untertitel: 'Zählerfeld (Dreipunkt, verpl.)', hoeheCm: 45
+        x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe
       });
       zeichneZaehlerSichtfenster(zfRfzG, {
         x: feldX, y: zfRfzY, breite: feldBreite, hoehe: zfRfzHoehe,
@@ -945,16 +1021,14 @@ export const ZaehlerschrankView = {
       const rfzHoehe = RFZ_HOEHE - FELD_ABSTAND;
       zeichneVerplombteAbdeckung(svg, {
         id: 'rfz',
-        x: feldX, y: rfzY, breite: feldBreite, hoehe: rfzHoehe,
-        kurz: 'RfZ', untertitel: 'Zusatzanwendungen (verplombt)', hoeheCm: 15
+        x: feldX, y: rfzY, breite: feldBreite, hoehe: rfzHoehe
       });
 
       const zfY = AAR_HOEHE + RFZ_HOEHE + FELD_ABSTAND / 2;
       const zfHoehe = ZF_HOEHE - FELD_ABSTAND;
       const zfG = zeichneVerplombteAbdeckung(svg, {
         id: 'zf',
-        x: feldX, y: zfY, breite: feldBreite, hoehe: zfHoehe,
-        kurz: 'ZF', untertitel: 'Zählerfeld (BKE, verplombt)', hoeheCm: 30
+        x: feldX, y: zfY, breite: feldBreite, hoehe: zfHoehe
       });
       zeichneZaehlerSichtfenster(zfG, {
         x: feldX, y: zfY, breite: feldBreite, hoehe: zfHoehe,

@@ -28,6 +28,86 @@
       { "funktion": "PE", "farbe": "grün-gelb", "eingang": { "netz": "N9" }, "abgang": { "netz": "N10" } }
     ]
   },
-  "hutschienen": [],
-  "steckdosen_platzierung": []
+  "hutschienen": [
+    {
+      "name": "H1",
+      "gruppen": [
+        {
+          "rcd": {
+            "name": "RCD1",
+            "typ": "A",
+            "polig": 2,
+            "te": 2,
+            "in_ma": 30,
+            "nennstrom_a": 40,
+            "schaltvermoegen_ka": 10,
+            "kennzeichen": "F1",
+            "eingang": {
+              "leitung": {
+                "typ": "H07V-U",
+                "adern": [
+                  { "funktion": "L1", "farbe": "braun", "querschnitt_mm2": 10, "kabeltyp": "H07V-U" },
+                  { "funktion": "N", "farbe": "blau", "querschnitt_mm2": 10, "kabeltyp": "H07V-U" }
+                ]
+              }
+            },
+            "ausgang": {
+              "leitung": {
+                "typ": "H07V-U",
+                "adern": [
+                  { "funktion": "L1", "farbe": "braun", "querschnitt_mm2": 2.5, "kabeltyp": "H07V-U" },
+                  { "funktion": "N", "farbe": "blau", "querschnitt_mm2": 2.5, "kabeltyp": "H07V-U" }
+                ]
+              }
+            }
+          },
+          "stromkreise": [
+            {
+              "nr": 1,
+              "bezeichnung": "SK1",
+              "ziel": "Steckdose Keller",
+              "phasen": ["L1"],
+              "ls": {
+                "name": "LS1",
+                "char": "B",
+                "in": 16,
+                "polig": 1,
+                "te": 1,
+                "schaltvermoegen_ka": 10,
+                "kennzeichen": "F2",
+                "eingang": {
+                  "leitung": {
+                    "typ": "H07V-U",
+                    "adern": [
+                      { "funktion": "L1", "farbe": "braun", "querschnitt_mm2": 2.5, "kabeltyp": "H07V-U" }
+                    ]
+                  }
+                },
+                "ausgang": {
+                  "leitung": {
+                    "typ": "H07V-U",
+                    "adern": [
+                      { "funktion": "L1", "farbe": "braun", "querschnitt_mm2": 2.5, "kabeltyp": "H07V-U" }
+                    ]
+                  }
+                }
+              },
+              "endstelle": "Steckdose",
+              "leitung": {
+                "typ": "NYM-J",
+                "adern": [
+                  { "funktion": "L1", "farbe": "braun", "querschnitt_mm2": 2.5, "kabeltyp": "NYM-J" },
+                  { "funktion": "N", "farbe": "blau", "querschnitt_mm2": 2.5, "kabeltyp": "NYM-J" },
+                  { "funktion": "PE", "farbe": "grün-gelb", "querschnitt_mm2": 2.5, "kabeltyp": "NYM-J" }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "steckdosen_platzierung": [
+    { "row": 0, "col": 0, "sk": "SK1", "rotation": 0 }
+  ]
 }

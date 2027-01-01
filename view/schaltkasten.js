@@ -433,7 +433,27 @@ function zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen) {
   svg.appendChild(g);
 }
 
-function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang, onSchraubeKlick, schalterTyp, bauteilName, onSchalterKlick, schalterHandles, onPruefTaste, kennzeichen = null }) {
+function zeichneSchaltvermoegen(svg, x, y, breite, schaltvermoegenKa) {
+  const wert = String(Math.round(Number(schaltvermoegenKa) * 1000));
+  const svW = 28;
+  const svH = 12;
+  const svX = x + (breite - svW) / 2;
+  const svY = y + 53;
+  const g = svgEl('g', { 'data-schaltvermoegen': wert });
+  g.appendChild(svgEl('rect', {
+    x: svX, y: svY, width: svW, height: svH, rx: 1.5,
+    fill: '#ffffff', stroke: '#475569', 'stroke-width': 0.8
+  }));
+  const t = svgEl('text', {
+    x: x + breite / 2, y: svY + 8.8,
+    'text-anchor': 'middle', 'font-size': 7.5, 'font-weight': '700', fill: '#1e293b'
+  });
+  t.textContent = wert;
+  g.appendChild(t);
+  svg.appendChild(g);
+}
+
+function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang, onSchraubeKlick, schalterTyp, bauteilName, onSchalterKlick, schalterHandles, onPruefTaste, kennzeichen = null, schaltvermoegenKa = null }) {
   const breite = teAnzahl * TE_PX;
   // Äußeres Modulgehäuse + abgesetzte Klemmenbereiche oben und unten.
   svg.appendChild(svgEl('rect', { x, y, width: breite, height: GERAET_H, fill: farben.gehaeuse, stroke: '#334155', 'stroke-width': 1 }));
@@ -489,6 +509,8 @@ function geraet(svg, { x, y, teAnzahl, farben, label, adernEingang, adernAusgang
     text.appendChild(tspan);
   });
   svg.appendChild(text);
+
+  if (schaltvermoegenKa != null) zeichneSchaltvermoegen(svg, x, y, breite, schaltvermoegenKa);
 
   if (kennzeichen && kennzeichen !== 'fehlt') zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen);
 
@@ -791,4 +813,17 @@ export const SchaltkastenView = {
 
     return { svg, schalterHandles };
   }
+};
+
+export {
+  TE_PX,
+  GERAET_H,
+  RK_BREITE,
+  RK_HOEHE,
+  KLEMME_BREITE,
+  FARBEN as SCHALTKASTEN_FARBEN,
+  schraube,
+  geraet,
+  klemme,
+  findeAder
 };

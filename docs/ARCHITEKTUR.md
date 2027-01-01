@@ -5196,8 +5196,8 @@ neu erzeugt UND committet werden (kein automatischer CI-Schritt).
 Stromkreis (`hutschienen[].gruppen[].stromkreise[]`) bereits alles
 Nötige strukturiert: `ziel` (Zielbezeichnung), `leitung.adern` (Kabeltyp/
 Querschnitt/Anzahl an der Endstelle), `ls` (LS-Charakteristik/In,
-Ein-/Ausgangsnetz je Phase), `messungen: {rcd}` (ob der RCD-Test nötig ist; Zi/Zs
-folgen aus der Anlage, sim-r65). Die RCD-Gruppendaten (`gruppen[].rcd`: Name/Typ/IΔN/Nennstrom)
+Ein-/Ausgangsnetz je Phase), `messungen: {rcd}` (ob der RCD-Test nötig ist: ja bei
+RCD der Gruppe oder RCBO, sim-ckl; Zi/Zs folgen aus der Anlage, sim-r65). Die RCD-Gruppendaten (`gruppen[].rcd`: Name/Typ/IΔN/Nennstrom)
 gelten für alle Stromkreise der Gruppe gemeinsam.
 
 **Scope (Stand 2026-07-31, verifiziert an ALLEN SECHS Testcases

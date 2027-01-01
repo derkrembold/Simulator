@@ -40,13 +40,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Keller, Drehstrom | Drehstromsteckdose | ja |
-| SK2 | Keller, Licht | Lichtauslass | ja |
-| SK3 | Keller, Licht | Lichtauslass | ja |
-| SK4 | Keller, Steckdose | Steckdose | ja |
-| SK5 | Keller, Steckdose | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Keller, Drehstrom | Drehstromsteckdose |
+| SK2 | Keller, Licht | Lichtauslass |
+| SK3 | Keller, Licht | Lichtauslass |
+| SK4 | Keller, Steckdose | Steckdose |
+| SK5 | Keller, Steckdose | Steckdose |
 
 ## Steckdosen (Platzierung)
 

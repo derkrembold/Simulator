@@ -39,13 +39,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Licht Werkstatt | Lichtauslass | ja |
-| SK2 | Steckdose Werkstatt | Steckdose | ja |
-| SK3 | Steckdosen Büro | Steckdose | ja |
-| SK4 | Steckdosen Sozialraum | Steckdose | ja |
-| SK5 | Drehstromsteckdose Werkstatt | Drehstromsteckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Licht Werkstatt | Lichtauslass |
+| SK2 | Steckdose Werkstatt | Steckdose |
+| SK3 | Steckdosen Büro | Steckdose |
+| SK4 | Steckdosen Sozialraum | Steckdose |
+| SK5 | Drehstromsteckdose Werkstatt | Drehstromsteckdose |
 
 ## Steckdosen (Platzierung)
 

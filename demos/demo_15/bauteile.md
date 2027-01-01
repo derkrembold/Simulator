@@ -38,13 +38,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Steckdosen Zimmer 1 | Steckdose | ja |
-| SK2 | Licht Zimmer 1 | Lichtauslass | ja |
-| SK3 | Steckdosen Kinderzimmer | Steckdose | ja |
-| SK4 | Steckdosen Schlafzimmer | Steckdose | ja |
-| SK5 | Licht Flur | Lichtauslass | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Steckdosen Zimmer 1 | Steckdose |
+| SK2 | Licht Zimmer 1 | Lichtauslass |
+| SK3 | Steckdosen Kinderzimmer | Steckdose |
+| SK4 | Steckdosen Schlafzimmer | Steckdose |
+| SK5 | Licht Flur | Lichtauslass |
 
 ## Steckdosen (Platzierung)
 

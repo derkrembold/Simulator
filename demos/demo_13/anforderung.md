@@ -32,7 +32,7 @@ RCD-Nennstrom größer als jeder LS, eine Hutschiene höchstens 16 TE.
 | Feld                     | Wert |
 | ------------------------ | ---- |
 | Name                     | Unterverteiler Demo 13 |
-| Beschreibung             | 2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 LS ohne RCD, 5 LS (Steckdosen, Licht) |
+| Beschreibung             | 2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 RCBO (Typ A), 5 Stromkreise (Steckdosen, Licht) |
 | Netzform                 | TN-S |
 | Hauptschalter Pole       | 2 |
 | Hauptschalter (A)        | 40 |
@@ -57,13 +57,13 @@ Die Reihenfolge bestimmt die Nummer (SK1, SK2, ...). Jeder Stromkreis bekommt ei
 der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, die Spalte
 Phase bleibt dann leer.
 
-| Stromkreis | Gruppe | Ziel | Endstelle | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) |
-| ---------- | ------ | ---- | --------- | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ |
-| SK1 | G1 | Küche Steckdosen | Steckdose + Steckdose | 1 + 1 | 1 | B | 16 | L1 | ja | 0,1 | 0,05 |
-| SK2 | G1 | Küche Licht | Lichtauslass | 1 | 1 | B | 10 | L1 | ja |  |  |
-| SK3 | G2 | Waschküche Steckdose | Steckdose | 1 | 1 | C | 16 | L1 | nein | 0,3 |  |
-| SK4 | G3 | Flur Licht | Lichtauslass + Lichtauslass | 1 + 1 | 1 | B | 10 | L1 | ja | 0,05 |  |
-| SK5 | G3 | Flur Steckdose | Steckdose | 1 | 1 | B | 16 | L1 | ja |  | 0,1 |
+| Stromkreis | Gruppe | Ziel | Endstelle | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | Fehler L (Ω) | Fehler N (Ω) |
+| ---------- | ------ | ---- | --------- | ------------ | ------- | -------- | ------ | ----- | ------------ | ------------ |
+| SK1 | G1 | Küche Steckdosen | Steckdose + Steckdose | 1 + 1 | 1 | B | 16 | L1 | 0,1 | 0,05 |
+| SK2 | G1 | Küche Licht | Lichtauslass | 1 | 1 | B | 10 | L1 |  |  |
+| SK3 | G2 | Waschküche Steckdose | Steckdose | 1 | 1 | C | 16 | L1 | 0,3 |  |
+| SK4 | G3 | Flur Licht | Lichtauslass + Lichtauslass | 1 + 1 | 1 | B | 10 | L1 | 0,05 |  |
+| SK5 | G3 | Flur Steckdose | Steckdose | 1 | 1 | B | 16 | L1 |  | 0,1 |
 
 Gemischte Endstellen in einem Stromkreis: Endstelle z.B. `Steckdose + Lichtauslass` und
 Anzahl Dosen `2 + 1` (je Teil eine Anzahl). Alle Typen müssen zum LS passen (1-polig:

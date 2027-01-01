@@ -1,6 +1,6 @@
 {
   "name": "Unterverteiler Demo 13",
-  "beschreibung": "2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 LS ohne RCD, 5 LS (Steckdosen, Licht)",
+  "beschreibung": "2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 RCBO (Typ A), 5 Stromkreise (Steckdosen, Licht)",
   "bezeichnung": "UV D13",
   "netzform": "TN-S",
   "spannung_einspeisung": 400,
@@ -540,7 +540,7 @@
                 "pe": null
               },
               "messungen": {
-                "rcd": false
+                "rcd": true
               }
             }
           ]

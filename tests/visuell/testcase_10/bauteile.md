@@ -43,13 +43,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | CEE Werkbank | Drehstromsteckdose | ja |
-| SK2 | CEE Kompressor | Drehstromsteckdose | ja |
-| SK3 | Werkbank | Steckdose | ja |
-| SK4 | Büro | Steckdose | ja |
-| SK5 | Licht Büro | Lichtauslass | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | CEE Werkbank | Drehstromsteckdose |
+| SK2 | CEE Kompressor | Drehstromsteckdose |
+| SK3 | Werkbank | Steckdose |
+| SK4 | Büro | Steckdose |
+| SK5 | Licht Büro | Lichtauslass |
 
 ## Steckdosen (Platzierung)
 

@@ -42,13 +42,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Werkstatt Drehstrom | Drehstromsteckdose | ja |
-| SK2 | Werkstatt Kompressor | 5-poliger Kabelabzweigkasten | ja |
-| SK3 | Büro Steckdosen | Steckdose | ja |
-| SK4 | Büro Licht | Lichtauslass | ja |
-| SK5 | Flur Licht | Lichtauslass | nein |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Werkstatt Drehstrom | Drehstromsteckdose |
+| SK2 | Werkstatt Kompressor | 5-poliger Kabelabzweigkasten |
+| SK3 | Büro Steckdosen | Steckdose |
+| SK4 | Büro Licht | Lichtauslass |
+| SK5 | Flur Licht | Lichtauslass |
 
 ## Steckdosen (Platzierung)
 

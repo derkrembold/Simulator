@@ -38,12 +38,12 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Werkstatt | Steckdose | ja |
-| SK2 | Werkstatt | Steckdose | ja |
-| SK3 | Werkstatt | Drehstromsteckdose | ja |
-| SK4 | Werkstatt | 5-polige Anschlussdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Werkstatt | Steckdose |
+| SK2 | Werkstatt | Steckdose |
+| SK3 | Werkstatt | Drehstromsteckdose |
+| SK4 | Werkstatt | 5-polige Anschlussdose |
 
 ## Steckdosen (Platzierung)
 

@@ -34,13 +34,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Küche Steckdosen | Steckdose | ja |
-| SK2 | Küche Licht | Lichtauslass | ja |
-| SK3 | Waschküche Steckdose | Steckdose | nein |
-| SK4 | Flur Licht | Lichtauslass | ja |
-| SK5 | Flur Steckdose | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Küche Steckdosen | Steckdose |
+| SK2 | Küche Licht | Lichtauslass |
+| SK3 | Waschküche Steckdose | Steckdose |
+| SK4 | Flur Licht | Lichtauslass |
+| SK5 | Flur Steckdose | Steckdose |
 
 ## Steckdosen (Platzierung)
 
@@ -66,7 +66,7 @@ Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkaste
 | Feld | Wert | Einheit |
 |---|---|---|
 | Name | Unterverteiler Demo 13 | – |
-| Beschreibung | 2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 LS ohne RCD, 5 LS (Steckdosen, Licht) | – |
+| Beschreibung | 2-poliger Hauptschalter, 2 RCD (2-polig, Typ F und A), 1 RCBO (Typ A), 5 Stromkreise (Steckdosen, Licht) | – |
 | Anlagenbezeichnung | UV D13 | – |
 | Netzform | TN-S | – |
 | Spannung Einspeisung | 400 | V |

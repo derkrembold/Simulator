@@ -44,14 +44,14 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Steckdosen Zimmer 1 | Steckdose | ja |
-| SK2 | Licht Zimmer 1 | Lichtauslass | ja |
-| SK3 | Steckdosen Zimmer 2 | Steckdose | ja |
-| SK4 | Steckdosen Flur | Steckdose | ja |
-| SK5 | Licht Flur | Lichtauslass | ja |
-| SK6 | Herd | 5-polige Anschlussdose | nein |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Steckdosen Zimmer 1 | Steckdose |
+| SK2 | Licht Zimmer 1 | Lichtauslass |
+| SK3 | Steckdosen Zimmer 2 | Steckdose |
+| SK4 | Steckdosen Flur | Steckdose |
+| SK5 | Licht Flur | Lichtauslass |
+| SK6 | Herd | 5-polige Anschlussdose |
 
 ## Steckdosen (Platzierung)
 

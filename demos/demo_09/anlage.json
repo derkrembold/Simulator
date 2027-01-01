@@ -843,7 +843,7 @@
                 "pe": null
               },
               "messungen": {
-                "rcd": true
+                "rcd": false
               }
             }
           ]

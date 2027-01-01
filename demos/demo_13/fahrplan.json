@@ -4469,6 +4469,98 @@
       ]
     },
     {
+      "titel": "SK3: RCD-Auslösung (FI/RCD) an Endstelle 0-2",
+      "begruendung": "LS3-Typenschild (30mA, Typ A) am Messgerät einstellen, dann Fehlerstrom-Auslösung an der Endstelle 0-2 (erste Endstelle des Stromkreises) testen - löst den RCBO danach automatisch aus, danach wieder einschalten.",
+      "schritte": [
+        {
+          "funktion": "drehknopfAufModus",
+          "argumente": [
+            "FI/RCD"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "stelleEin",
+          "argumente": [
+            "fehlerstrom",
+            "30mA"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "stelleEin",
+          "argumente": [
+            "typ",
+            "A"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "messspitzeSetzen",
+          "argumente": [
+            {
+              "endstelle": "0-2",
+              "netz": "N27"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "messspitzeSetzen",
+          "argumente": [
+            {
+              "endstelle": "0-2",
+              "netz": "N28"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "messspitzeSetzen",
+          "argumente": [
+            {
+              "endstelle": "0-2",
+              "netz": "N29"
+            }
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "testDruecken",
+          "argumente": [],
+          "ergebnis": null
+        },
+        {
+          "funktion": "leseWert",
+          "argumente": [
+            "hauptmesswert"
+          ],
+          "ergebnis": "I:18,0mA"
+        },
+        {
+          "funktion": "leseWert",
+          "argumente": [
+            "t"
+          ],
+          "ergebnis": "t:22,0ms"
+        },
+        {
+          "funktion": "leseWert",
+          "argumente": [
+            "uci"
+          ],
+          "ergebnis": "Uci:1,0V"
+        },
+        {
+          "funktion": "hebelSchalten",
+          "argumente": [
+            "LS3"
+          ],
+          "ergebnis": null
+        }
+      ]
+    },
+    {
       "titel": "SK4: RCD-Auslösung (FI/RCD) an Endstelle 2-0",
       "begruendung": "RCD2-Typenschild (30mA, Typ A) am Messgerät einstellen, dann Fehlerstrom-Auslösung an der Endstelle 2-0 (erste Endstelle des Stromkreises) testen - löst den RCD danach automatisch aus, danach wieder einschalten.",
       "schritte": [
@@ -4769,6 +4861,66 @@
           "argumente": [
             {
               "zeile": 4,
+              "spalte": 18,
+              "spaltenName": "RCD Umess (V)"
+            },
+            "1,0"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollEintragen",
+          "argumente": [
+            {
+              "zeile": 5,
+              "spalte": 14,
+              "spaltenName": "RCD In/Art"
+            },
+            "16/A"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollEintragen",
+          "argumente": [
+            {
+              "zeile": 5,
+              "spalte": 15,
+              "spaltenName": "RCD IΔn (mA)"
+            },
+            "30"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollEintragen",
+          "argumente": [
+            {
+              "zeile": 5,
+              "spalte": 16,
+              "spaltenName": "RCD Imess (mA)"
+            },
+            "18,0"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollEintragen",
+          "argumente": [
+            {
+              "zeile": 5,
+              "spalte": 17,
+              "spaltenName": "RCD Auslösezeit (ms)"
+            },
+            "22,0"
+          ],
+          "ergebnis": null
+        },
+        {
+          "funktion": "protokollEintragen",
+          "argumente": [
+            {
+              "zeile": 5,
               "spalte": 18,
               "spaltenName": "RCD Umess (V)"
             },

@@ -72,9 +72,9 @@ pruefe('Gruppe über zwei Hutschienen verteilt -> muss Fehler werfen', () => {
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Testkreis | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Testkreis | Steckdose |
 
 ## Anlage (Kopfdaten)
 
@@ -149,9 +149,9 @@ pruefe('Gruppe komplett auf einer Hutschiene -> darf NICHT werfen', () => {
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Testkreis | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Testkreis | Steckdose |
 
 ## Anlage (Kopfdaten)
 
@@ -165,7 +165,7 @@ pruefe('Gruppe komplett auf einer Hutschiene -> darf NICHT werfen', () => {
 `);
 
   const anlage = generiereAnlage(ordner); // wirft, wenn was kaputt ist - Test faengt das via pruefe() ab
-  // sim-r65: Die Spalte "RCD-Test (ja/nein)" kommt als messungen.rcd an.
+  // sim-ckl: LS1 sitzt hinter RCD1, der RCD-Test folgt daraus (messungen.rcd).
   const sk = anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise)[0];
   if (sk.messungen.rcd !== true) throw new Error(`messungen.rcd: ${JSON.stringify(sk.messungen)}`);
 

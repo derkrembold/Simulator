@@ -98,17 +98,18 @@ gilt die Spalte `LS Kennzeichen` des Stromkreises. Zur Legende siehe Ende des Ab
 
 Die Reihenfolge bestimmt die Nummer (SK1, SK2, ...). Jeder Stromkreis bekommt einen LS in
 der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, die Spalte
-Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
-angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
+Phase bleibt dann leer. Welche Messungen ein Stromkreis bekommt, wird nicht angegeben, es
+folgt aus der Gruppe: mit RCD oder RCBO wird der RCD-Test gemacht und Zi gemessen, ohne RCD
+Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- |
-| SK1        | G1     | Küche Steckdosen    | Steckdose    | 2            | 1       | B        | 16     | L1    | ja   | 0,1          | 0,1          | nein           |
-| SK2        | G1     | Küche Licht         | Lichtauslass | 1            | 1       | B        | 10     | L2    | ja   |              |              | nein           |
-| SK3        | G1     | Küche Herd          | 5-polige Anschlussdose | 1  | 3       | B        | 20     |       | ja   | 0,05         |              | nein           |
-| SK4        | G2     | Bad Steckdose       | Steckdose    | 1            | 1       | B        | 16     | L3    | ja   | 0,1          | 0,05         | nein           |
-| SK5        | G2     | Bad Licht           | Lichtauslass | 1            | 1       | B        | 10     | L3    | ja   |              |              | nein           |
-| SK6        | G3     | Bad Durchlauferhitzer | 5-poliger Kabelabzweigkasten | 1 | 3 | B   | 35     |       | ja   | 0,05         |              | nein           |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ------------ | ------------ | -------------- |
+| SK1        | G1     | Küche Steckdosen    | Steckdose    | 2            | 1       | B        | 16     | L1    | 0,1          | 0,1          | nein           |
+| SK2        | G1     | Küche Licht         | Lichtauslass | 1            | 1       | B        | 10     | L2    |              |              | nein           |
+| SK3        | G1     | Küche Herd          | 5-polige Anschlussdose | 1  | 3       | B        | 20     |       | 0,05         |              | nein           |
+| SK4        | G2     | Bad Steckdose       | Steckdose    | 1            | 1       | B        | 16     | L3    | 0,1          | 0,05         | nein           |
+| SK5        | G2     | Bad Licht           | Lichtauslass | 1            | 1       | B        | 10     | L3    |              |              | nein           |
+| SK6        | G3     | Bad Durchlauferhitzer | 5-poliger Kabelabzweigkasten | 1 | 3 | B   | 35     |       | 0,05         |              | nein           |
 
 Drehfeld = links: An den Dosen dieses Drehstrom-Stromkreises sind L2 und L3 vertauscht
 angeklemmt (Linksdrehfeld, Mangel). Nur an einer Drehstromsteckdose, an einer 5-poligen

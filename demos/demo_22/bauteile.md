@@ -32,11 +32,11 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Steckdose Werkbank | Steckdose | ja |
-| SK2 | Steckdose Tür | Steckdose | ja |
-| SK3 | Maschine | 5-polige Anschlussdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Steckdose Werkbank | Steckdose |
+| SK2 | Steckdose Tür | Steckdose |
+| SK3 | Maschine | 5-polige Anschlussdose |
 
 ## Steckdosen (Platzierung)
 

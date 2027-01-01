@@ -32,8 +32,8 @@ RCD und LS. Erzeugt mit `node tools/demo_erstellung.js testcase_11`, Regeln sieh
 
 ## Stromkreise
 
-| Stromkreis | Gruppe | Ziel                     | Endstelle          | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) |
-| ---------- | ------ | ------------------------ | ------------------ | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ |
-| SK1        | G1     | Steckdose Werkbank       | Steckdose          | 1            | 1       | B        | 16     | L1    | ja  | 0,1          |              |
-| SK2        | G2     | Drehstromsteckdose       | Drehstromsteckdose | 1            | 3       | C        | 16     |       | ja  |              |              |
-| SK3        | G3     | Licht Werkstatt          | Lichtauslass       | 1            | 1       | B        | 10     | L2    | ja  |              |              |
+| Stromkreis | Gruppe | Ziel                     | Endstelle          | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | Fehler L (Ω) | Fehler N (Ω) |
+| ---------- | ------ | ------------------------ | ------------------ | ------------ | ------- | -------- | ------ | ----- | ------------ | ------------ |
+| SK1        | G1     | Steckdose Werkbank       | Steckdose          | 1            | 1       | B        | 16     | L1    | 0,1          |              |
+| SK2        | G2     | Drehstromsteckdose       | Drehstromsteckdose | 1            | 3       | C        | 16     |       |              |              |
+| SK3        | G3     | Licht Werkstatt          | Lichtauslass       | 1            | 1       | B        | 10     | L2    |              |              |

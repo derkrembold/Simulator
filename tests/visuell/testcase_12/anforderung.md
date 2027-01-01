@@ -34,13 +34,13 @@ testcase_12`, Regeln siehe `demos/anforderung_vorlage.md`.
 
 ## Stromkreise
 
-| Stromkreis | Gruppe | Ziel              | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | Fehler L (Ω) | Fehler N (Ω) | LS Kennzeichen | Dosen Kennzeichen |
-| ---------- | ------ | ----------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | --- | ------------ | ------------ | -------------- | ----------------- |
-| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              |                | ja; SK4           |
-| SK2        | G1     | Licht Flur        | Lichtauslass | 1            | 1       | B        | 10     | L2    | ja  |              |              | fehlt          |                   |
-| SK3        | G1     | Steckdose Bad     | Steckdose    | 1            | 1       | B        | 16     | L3    | ja  |              |              | fehlt          | fehlt             |
-| SK4        | G2     | Steckdose Garage  | Steckdose    | 1            | 1       | B        | 16     | L1    | ja  |              |              | -1F3           |                   |
-| SK5        | G1     | Licht Küche       | Lichtauslass | 1            | 1       | B        | 10     | L1    | ja  |              |              | fehlt          | ja                |
+| Stromkreis | Gruppe | Ziel              | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | Fehler L (Ω) | Fehler N (Ω) | LS Kennzeichen | Dosen Kennzeichen |
+| ---------- | ------ | ----------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ------------ | ------------ | -------------- | ----------------- |
+| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    |              |              |                | ja; SK4           |
+| SK2        | G1     | Licht Flur        | Lichtauslass | 1            | 1       | B        | 10     | L2    |              |              | fehlt          |                   |
+| SK3        | G1     | Steckdose Bad     | Steckdose    | 1            | 1       | B        | 16     | L3    |              |              | fehlt          | fehlt             |
+| SK4        | G2     | Steckdose Garage  | Steckdose    | 1            | 1       | B        | 16     | L1    |              |              | -1F3           |                   |
+| SK5        | G1     | Licht Küche       | Lichtauslass | 1            | 1       | B        | 10     | L1    |              |              | fehlt          | ja                |
 
 ## Legende
 

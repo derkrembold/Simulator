@@ -47,14 +47,14 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Küche Steckdosen | Steckdose | ja |
-| SK2 | Küche Licht | Lichtauslass | ja |
-| SK3 | Küche Herd | 5-polige Anschlussdose | ja |
-| SK4 | Bad Steckdose | Steckdose | ja |
-| SK5 | Bad Licht | Lichtauslass | ja |
-| SK6 | Bad Durchlauferhitzer | 5-poliger Kabelabzweigkasten | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Küche Steckdosen | Steckdose |
+| SK2 | Küche Licht | Lichtauslass |
+| SK3 | Küche Herd | 5-polige Anschlussdose |
+| SK4 | Bad Steckdose | Steckdose |
+| SK5 | Bad Licht | Lichtauslass |
+| SK6 | Bad Durchlauferhitzer | 5-poliger Kabelabzweigkasten |
 
 ## Steckdosen (Platzierung)
 

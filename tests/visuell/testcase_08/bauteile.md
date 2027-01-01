@@ -36,12 +36,12 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Kueche | Steckdose | ja |
-| SK2 | Kueche | Lichtauslass | ja |
-| SK3 | Kueche | Steckdose | ja |
-| SK4 | Kueche | 5-polige Anschlussdose | nein |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Kueche | Steckdose |
+| SK2 | Kueche | Lichtauslass |
+| SK3 | Kueche | Steckdose |
+| SK4 | Kueche | 5-polige Anschlussdose |
 
 ## Steckdosen (Platzierung)
 

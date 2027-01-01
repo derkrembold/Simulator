@@ -44,14 +44,14 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Maschinen Drehstrom | Drehstromsteckdose | ja |
-| SK2 | Hobelbank Steckdosen | Steckdose | ja |
-| SK3 | Werkstatt Licht | Lichtauslass | ja |
-| SK4 | Maschinenraum Licht, Steckdose | Lichtauslass | ja |
-| SK5 | Lager Licht | Lichtauslass | ja |
-| SK6 | Büro Steckdose und Licht | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Maschinen Drehstrom | Drehstromsteckdose |
+| SK2 | Hobelbank Steckdosen | Steckdose |
+| SK3 | Werkstatt Licht | Lichtauslass |
+| SK4 | Maschinenraum Licht, Steckdose | Lichtauslass |
+| SK5 | Lager Licht | Lichtauslass |
+| SK6 | Büro Steckdose und Licht | Steckdose |
 
 ## Steckdosen (Platzierung)
 

@@ -40,13 +40,13 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Herd | 5-polige Anschlussdose | ja |
-| SK2 | Steckdosen Arbeitsplatte | Steckdose | ja |
-| SK3 | Licht Küche | Lichtauslass | ja |
-| SK4 | Essplatz | Steckdose | ja |
-| SK5 | Geschirrspüler | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Herd | 5-polige Anschlussdose |
+| SK2 | Steckdosen Arbeitsplatte | Steckdose |
+| SK3 | Licht Küche | Lichtauslass |
+| SK4 | Essplatz | Steckdose |
+| SK5 | Geschirrspüler | Steckdose |
 
 ## Steckdosen (Platzierung)
 

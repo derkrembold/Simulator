@@ -60,16 +60,17 @@ Hauptschalter.
 
 Die Reihenfolge bestimmt die Nummer (SK1, SK2, ...). Jeder Stromkreis bekommt einen LS in
 der angegebenen Gruppe. Bei einem 3-poligen LS ist der Stromkreis dreiphasig, die Spalte
-Phase bleibt dann leer. RCD = ja/nein, ob der RCD-Test gemacht wird. Zi und Zs werden nicht
-angegeben: mit RCD wird Zi gemessen, ohne RCD Zi und Zs (im Protokoll steht dann Zs).
+Phase bleibt dann leer. Welche Messungen ein Stromkreis bekommt, wird nicht angegeben, es
+folgt aus der Gruppe: mit RCD oder RCBO wird der RCD-Test gemacht und Zi gemessen, ohne RCD
+Zi und Zs (im Protokoll steht dann Zs).
 
-| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD  | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Drehfeld (rechts/links) | Riso Elektronik (MΩ) |
-| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ---- | ------------ | ------------ | -------------- | ----------------------- | -------------------- |
-| SK1        | G1     | CEE Werkbank        | Drehstromsteckdose | 1      | 3       | C        | 16     |       | ja   |              |              | nein           | rechts                  |                      |
-| SK2        | G1     | CEE Kompressor      | Drehstromsteckdose | 1      | 3       | C        | 16     |       | ja   |              |              | nein           | links                   |                      |
-| SK3        | G1     | Werkbank            | Steckdose + Lichtauslass | 2 + 1 | 1    | B        | 16     | L1    | ja   |              |              | nein           |                         |                      |
-| SK4        | G2     | Büro                | Steckdose    | 1            | 1       | B        | 16     | L2    | ja   |              |              | ja             |                         | 0,3                  |
-| SK5        | G2     | Licht Büro          | Lichtauslass | 1            | 1       | B        | 10     | L2    | ja   |              |              | nein           |                         |                      |
+| Stromkreis | Gruppe | Ziel                | Endstelle    | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | Fehler L (Ω) | Fehler N (Ω) | AFDD (ja/nein) | Drehfeld (rechts/links) | Riso Elektronik (MΩ) |
+| ---------- | ------ | ------------------- | ------------ | ------------ | ------- | -------- | ------ | ----- | ------------ | ------------ | -------------- | ----------------------- | -------------------- |
+| SK1        | G1     | CEE Werkbank        | Drehstromsteckdose | 1      | 3       | C        | 16     |       |              |              | nein           | rechts                  |                      |
+| SK2        | G1     | CEE Kompressor      | Drehstromsteckdose | 1      | 3       | C        | 16     |       |              |              | nein           | links                   |                      |
+| SK3        | G1     | Werkbank            | Steckdose + Lichtauslass | 2 + 1 | 1    | B        | 16     | L1    |              |              | nein           |                         |                      |
+| SK4        | G2     | Büro                | Steckdose    | 1            | 1       | B        | 16     | L2    |              |              | ja             |                         | 0,3                  |
+| SK5        | G2     | Licht Büro          | Lichtauslass | 1            | 1       | B        | 10     | L2    |              |              | nein           |                         |                      |
 
 Drehfeld = links: An den Dosen dieses Drehstrom-Stromkreises sind L2 und L3 vertauscht
 angeklemmt (Linksdrehfeld, Mangel). Die Spalte `Drehfeld (rechts/links)` darf fehlen, leer heißt

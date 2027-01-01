@@ -26,10 +26,10 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Steckdosen Zimmer 1 | Steckdose | ja |
-| SK2 | Licht Zimmer 1 | Lichtauslass | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Steckdosen Zimmer 1 | Steckdose |
+| SK2 | Licht Zimmer 1 | Lichtauslass |
 
 ## Steckdosen (Platzierung)
 

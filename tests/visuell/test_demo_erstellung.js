@@ -49,7 +49,7 @@ function baueAnforderung({ hsPole = 3, hsA = 35, gruppen, stromkreise, anlage = 
   const mitDrehfeld = stromkreise.some((x) => 'drehfeld' in x);
   // Spalte "Fehler PE (Ω)" ebenso nur bei Bedarf (sim-24c).
   const mitPe = stromkreise.some((x) => 'fehlerPE' in x);
-  const s = stromkreise.map((x) => `| ${x.name} | ${x.gruppe} | Ziel ${x.name} | ${x.endstelle ?? 'Steckdose'} | ${x.dosen ?? 1} | ${x.lsPole ?? 1} | ${x.lsChar ?? 'B'} | ${x.lsA ?? 16} | ${x.phase ?? ''} | ja | ${x.fehlerL ?? ''} | ${x.fehlerN ?? ''} |${mitAfdd ? ` ${x.afdd ?? ''} |` : ''}${mitDrehfeld ? ` ${x.drehfeld ?? ''} |` : ''}${mitPe ? ` ${x.fehlerPE ?? ''} |` : ''}`).join('\n');
+  const s = stromkreise.map((x) => `| ${x.name} | ${x.gruppe} | Ziel ${x.name} | ${x.endstelle ?? 'Steckdose'} | ${x.dosen ?? 1} | ${x.lsPole ?? 1} | ${x.lsChar ?? 'B'} | ${x.lsA ?? 16} | ${x.phase ?? ''} | ${x.fehlerL ?? ''} | ${x.fehlerN ?? ''} |${mitAfdd ? ` ${x.afdd ?? ''} |` : ''}${mitDrehfeld ? ` ${x.drehfeld ?? ''} |` : ''}${mitPe ? ` ${x.fehlerPE ?? ''} |` : ''}`).join('\n');
   const zusatz = Object.entries(anlage).map(([feld, wert]) => `\n| ${feld} | ${wert} |`).join('');
   return `# Anforderung – test
 
@@ -71,8 +71,8 @@ ${g}
 
 ## Stromkreise
 
-| Stromkreis | Gruppe | Ziel | Endstelle | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | RCD | ${fehlerSpalte} |${mitAfdd ? ' AFDD (ja/nein) |' : ''}${mitDrehfeld ? ' Drehfeld (rechts/links) |' : ''}${mitPe ? ' Fehler PE (Ω) |' : ''}
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |${mitAfdd ? ' --- |' : ''}${mitDrehfeld ? ' --- |' : ''}${mitPe ? ' --- |' : ''}
+| Stromkreis | Gruppe | Ziel | Endstelle | Anzahl Dosen | LS Pole | LS Char. | LS (A) | Phase | ${fehlerSpalte} |${mitAfdd ? ' AFDD (ja/nein) |' : ''}${mitDrehfeld ? ' Drehfeld (rechts/links) |' : ''}${mitPe ? ' Fehler PE (Ω) |' : ''}
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |${mitAfdd ? ' --- |' : ''}${mitDrehfeld ? ' --- |' : ''}${mitPe ? ' --- |' : ''}
 ${s}
 `;
 }
@@ -552,8 +552,8 @@ lehntAb('Legende ohne Kennzeichen (sim-mb5)',
   'Legende, SK2: Kennzeichen fehlt');
 
 pruefe('Kennzeichen (sim-mb5): zwei Geräte mit demselben Kennzeichen werden abgelehnt', () => {
-  const text = kennzeichenText([['| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              |                |',
-    '| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    | ja  |              |              | f2.5           |'],
+  const text = kennzeichenText([['| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    |              |              |                |',
+    '| SK1        | G1     | Steckdosen Küche  | Steckdose    | 2            | 1       | B        | 16     | L1    |              |              | f2.5           |'],
   ['| SK1   | F2-1        | Steckdosen Küche |\n', '']]);
   const ergebnis = erzeugeModell(text, tempOrdner(), 'demo_test');
   bedingung(ergebnis.fehler.some((f) => f.includes('schon bei')), JSON.stringify(ergebnis.fehler));
@@ -953,6 +953,18 @@ pruefe('RCBO (sim-8as): 2- und 4-polig, kein Gruppen-RCD, N über den RCBO, RCD-
   bedingung(nNetz('SK1').pins.some((p) => p.pin === 'LS1.o2'), 'SK1: N-Reihenklemme soll vom RCBO-Ausgang LS1.o2 kommen');
   bedingung(nNetz('SK2').pins.some((p) => p.pin === 'LS2.o4'), 'SK2: N-Reihenklemme soll vom RCBO-Ausgang LS2.o4 kommen');
   pruefeErreichbarkeit(ergebnis);
+});
+
+// sim-ckl: Ob der RCD-Test gemacht wird, steht nicht in der Anforderung, es
+// folgt aus der Gruppe. Mit RCD oder RCBO ja, ohne RCD nein.
+pruefe('RCD-Test aus der Anlage (sim-ckl): mit RCD und mit RCBO ja, ohne RCD nein', () => {
+  const ergebnis = erzeuge(baueAnforderung({
+    gruppen: [{ id: 'G1', rcdPole: 2 }, { ...rcboGruppen[0], id: 'G2' }, { id: 'G3', rcdPole: 'ohne' }],
+    stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }, { name: 'SK2', gruppe: 'G2', phase: 'L2' }, { name: 'SK3', gruppe: 'G3', phase: 'L3' }]
+  }));
+  const messung = ergebnis.anlage.hutschienen.flatMap((h) => h.gruppen).flatMap((g) => g.stromkreise)
+    .map((sk) => `${sk.bezeichnung}:${sk.messungen.rcd}`).sort().join();
+  bedingung(messung === 'SK1:true,SK2:true,SK3:false', `messungen.rcd: ${messung}`);
 });
 
 lehntAb('RCBO mit RCD-Nennstrom (sim-8as)', baueAnforderung({

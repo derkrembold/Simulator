@@ -213,7 +213,6 @@ function parseAnforderung(text) {
       lsChar: z['LS Char.'],
       lsA: zahl(z['LS (A)']),
       phase: z.Phase || null,
-      rcd: z.RCD,
       // Optionale Spalte (sim-i4f): leer oder fehlend = kein AFDD.
       afddRoh: (z['AFDD (ja/nein)'] ?? '').trim(),
       afdd: (z['AFDD (ja/nein)'] ?? '').trim() === 'ja',
@@ -375,7 +374,6 @@ function pruefeAnforderung(anf) {
     muss(aus(s.lsA, ERLAUBT.lsNennstrom), `Stromkreis ${n}: LS (A) "${s.lsA}" ungültig (erlaubt: ${liste(ERLAUBT.lsNennstrom)})`);
     muss(!s.dosenFehler, `Stromkreis ${n}: ${s.dosenFehler}`);
     muss(Number.isInteger(s.dosen) && s.dosen >= 1, `Stromkreis ${n}: Anzahl Dosen muss eine Zahl ab 1 sein`);
-    muss(aus(s.rcd, ERLAUBT.janein), `Stromkreis ${n}: RCD "${s.rcd}" ungültig (ja/nein)`);
     muss(['', 'rechts', 'links'].includes(s.drehfeldRoh), `Stromkreis ${n}: Drehfeld "${s.drehfeldRoh}" ungültig (rechts, links, leer = rechts)`);
     muss(!s.linksdrehfeld || s.lsPole === 3, `Stromkreis ${n}: Drehfeld links gibt es nur bei einem 3-poligen LS (Drehstrom-Endstelle)`);
     // An Anschlussdosen steckt jede Ader in der Klemme ihrer Farbe (Entscheidung
@@ -1179,8 +1177,8 @@ function schreibeBauteile(anf, modell, demoName) {
   }
 
   zeilen.push('', '## Stromkreise', '');
-  zeilen.push('| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |', '|---|---|---|---|');
-  for (const s of sks) zeilen.push(`| ${s.name} | ${s.ziel} | ${s.endstelle} | ${s.rcd} |`);
+  zeilen.push('| Stromkreis | Ziel | Endstelle |', '|---|---|---|');
+  for (const s of sks) zeilen.push(`| ${s.name} | ${s.ziel} | ${s.endstelle} |`);
 
   zeilen.push('', '## Steckdosen (Platzierung)', '');
   zeilen.push('Raster für die Anordnung der Steckdosen/Anschlussdosen oberhalb des Schaltkastens.', '');

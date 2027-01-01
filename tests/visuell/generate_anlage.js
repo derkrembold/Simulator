@@ -466,12 +466,10 @@ function parseBauteile(ordner) {
           kennzeichen: bereinige(z.Kennzeichen)
         }));
     } else if (abschnitt.startsWith('Stromkreise')) {
-      ergebnis.stromkreise = leseMarkdownTabelle(abschnitt).map((z) => {
-        // Zi/Zs folgen aus der Anlage (mit RCD Zi, ohne RCD Zi und Zs, sim-r65),
-        // nur der RCD-Test ist je Stromkreis wählbar.
-        const rcd = bereinige(z['RCD-Test (ja/nein)']) === 'ja';
-        return { nr: z.Stromkreis.trim(), ziel: z.Ziel.trim(), endstelle: z.Endstelle.trim(), rcd };
-      });
+      // Welche Messungen ein Stromkreis bekommt, folgt aus der Anlage (Zi/Zs
+      // sim-r65, RCD-Test sim-ckl), nicht aus dieser Tabelle.
+      ergebnis.stromkreise = leseMarkdownTabelle(abschnitt).map((z) => (
+        { nr: z.Stromkreis.trim(), ziel: z.Ziel.trim(), endstelle: z.Endstelle.trim() }));
     } else if (abschnitt.startsWith('Anlage')) {
       for (const zeile of leseMarkdownTabelle(abschnitt)) {
         ergebnis.kopfdaten[zeile.Feld.trim()] = zeile.Wert.trim();
@@ -783,7 +781,8 @@ function generiereAnlage(ordner) {
         endstelle: sk.endstelle,
         leitung: { typ: leitungKabeltyp ?? 'NYM-J', adern: leitungAdern },
         reihenklemmen_eingang: reihenklemmenEingang,
-        messungen: { rcd: sk.rcd }
+        // Jeder Fehlerstromschutz wird gemessen: RCD der Gruppe oder RCBO (sim-ckl).
+        messungen: { rcd: Boolean(rcd || ls.rcbo) }
       };
     });
 

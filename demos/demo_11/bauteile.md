@@ -34,12 +34,12 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | Schlafzimmer 1 Steckdosen | Steckdose | ja |
-| SK2 | Schlafzimmer 1 Licht | Lichtauslass | ja |
-| SK3 | Schlafzimmer 2 Steckdosen | Steckdose | ja |
-| SK4 | Schlafzimmer 2 Licht | Lichtauslass | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | Schlafzimmer 1 Steckdosen | Steckdose |
+| SK2 | Schlafzimmer 1 Licht | Lichtauslass |
+| SK3 | Schlafzimmer 2 Steckdosen | Steckdose |
+| SK4 | Schlafzimmer 2 Licht | Lichtauslass |
 
 ## Steckdosen (Platzierung)
 

@@ -31,11 +31,11 @@ Aus `anforderung.md` erzeugt (`tools/demo_erstellung.js`), nicht von Hand änder
 
 ## Stromkreise
 
-| Stromkreis | Ziel | Endstelle | RCD-Test (ja/nein) |
-|---|---|---|---|
-| SK1 | CEE Werkbank | Drehstromsteckdose | ja |
-| SK2 | Steckdose Werkbank | Steckdose | ja |
-| SK3 | Steckdosen Büro | Steckdose | ja |
+| Stromkreis | Ziel | Endstelle |
+|---|---|---|
+| SK1 | CEE Werkbank | Drehstromsteckdose |
+| SK2 | Steckdose Werkbank | Steckdose |
+| SK3 | Steckdosen Büro | Steckdose |
 
 ## Steckdosen (Platzierung)
 

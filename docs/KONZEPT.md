@@ -2788,10 +2788,32 @@ Simulator", Erdwiderstandsmessung). Kommt als eigenes Kinder-Ticket nach Schritt
 | ZF (Zählerfeld) | 30 cm | (siehe RfZ) |
 | NAR (unterer Anschlussraum) | 30 cm | 30 cm |
 
+- **Verplombt und abgedeckt** (Entscheidung Mensch 2027-01-01): Der Simulator prüft als
+  Wiederholungsprüfung, dabei ist der Zählerschrank verplombt. Darstellung je Feld:
+
+| Feld | Darstellung |
+| ---- | ----------- |
+| AAR | offen (Kundenbereich, hier wird geprüft) |
+| RfZ | Abdeckung mit Plombe |
+| ZF | Abdeckung mit Plombe und Sichtfenster: Zähler sichtbar, Befestigung nicht; die Zählernummer muss lesbar sein |
+| NAR | Abdeckung mit Plombe, Griff des SLS durch einen Ausschnitt sichtbar und bedienbar; ob der SPD durch ein Sichtfenster zu sehen ist, ist noch offen |
+
+  Die Zählernummer steht auf dem Zähler und ist durch das Sichtfenster zu lesen. Der
+  Prüfer trägt sie ins Feld "Zähler-Nr." im Prüfprotokoll ein (`view/protokoll.js:413`).
+  Bei der UV ist das Feld heute leer (`docs/BEDIENERPROZESS.md:59`, kein Zähler); für die
+  HV wird es Pflicht, mit der Nummer aus der Anlage (z.B. `zaehler.nummer`), und der
+  Check vergleicht sie. Kommt mit dem ZF-Ticket.
+  Das Innenleben verplombter Felder wird nicht gezeichnet. Die Einspeisung wird an den
+  HLAK-Eingängen geprüft, weil die Sammelschienen nicht zugänglich sind. Eine
+  Erstprüfung mit offenem Schrank ist vorerst nicht vorgesehen (bei Bedarf eigenes
+  Ticket).
 - Die Zählerbefestigung ist je Anlage wählbar (`zaehlerschrank.befestigung`).
 - **Dreipunktzähler:** ausgangsseitig (nach dem Zähler) ist zusätzlich ein Hauptschalter
   nötig, vor dem Zähler wirkt der SLS im NAR. Beim BKE-Zähler entfällt der zusätzliche
   Hauptschalter. Fehlt er beim Dreipunktzähler, ist das ein Mangel. Kommt mit dem ZF.
+  Der Hauptschalter sitzt im AAR (Angabe des Menschen: Hauptschalter hängen normal
+  immer im AAR), also im offenen Bereich; der Mangel ist damit bei der Besichtigung
+  erkennbar. Er braucht Platz auf einer Hutschiene des AAR.
   Quelle (Angabe des Menschen): Netze BW, "Technische Mindestanforderungen zur Steuerung
   elektrischer Anlagen", Bild in Kapitel 7.1. Dort auch der Fall mit zwei Zählern
   (weitere Hauptschalter vor und nach dem zweiten Zähler), der für den Simulator vorerst
@@ -2919,7 +2941,7 @@ Jeder Schritt ist ein Kinder-Ticket von sim-q8h, sichtbar und testbar für sich:
 | 6 | Mängel: 6 kA statt 10 kA, dreiphasiger Stromkreis, mehr als drei Stromkreise | sim-q8h.9 | Claude |
 
 Danach folgen RfZ (SMGW, Steuerbox, SteuVE-Klemmen), ZF (Zähler, BKE/Dreipunkt, beim
-Dreipunktzähler der zusätzliche Hauptschalter nach dem Zähler), der
+Dreipunktzähler der zusätzliche Hauptschalter nach dem Zähler im AAR), der
 Rest des NAR (SPD), HES mit C2-Messung und die Einbindung auf der Einstiegsseite.
 
 ### Wiederverwendung

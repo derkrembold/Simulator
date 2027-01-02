@@ -30,12 +30,17 @@ Steckdosen im Steckdosenfeld.
 | Phase                | L1, L2, L3                                            |
 | Endstelle            | Steckdose                                             |
 | Ja/Nein              | ja, nein                                              |
+| Schaltvermögen (A)   | 6000, 10000, 25000                                    |
 
 Regeln, die das Werkzeug prüft: genau eine Gruppe (ein RCD), 1 bis 3 Stromkreise (Norm:
 höchstens drei Stromkreise im AAR), nur 1-polige LS, kein LS größer als der SLS, RCD-Nennstrom
 größer als jeder LS, 2-poliger RCD höchstens 2 LS auf derselben Phase, 4-poliger RCD mit
 Stromkreisen auf L1, L2 und L3. Die Adern von der HLAK zum RCD sind nur durch den SLS geschützt
 und bekommen den Querschnitt für seinen Nennstrom.
+
+Optional das Schaltvermögen, wie es auf dem Gerät steht: Feld `SLS Schaltvermögen (A)` in der
+Anlage (leer = 25000), Spalten `RCD Schaltvermögen (A)` in den Gruppen und `LS Schaltvermögen (A)`
+in den Stromkreisen (leer = 10000). Ein kleinerer Wert ist ein Mangel.
 
 Was die UV-Vorlage darüber hinaus kennt (Hauptschalter, RCBO, AFDD, Fehlverdrahtung,
 Kennzeichnung, Klappdeckel, Fehler an Endstellen oder an der Einspeisung, vorgegebene

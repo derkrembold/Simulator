@@ -23,6 +23,7 @@ Ausgefüllt ist ein Beispiel. Die von Hand gebaute Anlage dazu liegt in
 | Phase (nur 1-polig)  | L1, L2, L3                                                              |
 | Endstelle            | Steckdose, Lichtauslass, Drehstromsteckdose, 5-polige Anschlussdose, 5-poliger Kabelabzweigkasten |
 | Ja/Nein              | ja, nein                                                                |
+| Schaltvermögen (A)   | 6000, 10000, 25000                                                      |
 | AFDD                 | ja, nein, leer (= nein)                                                 |
 | Drehfeld             | rechts, links, leer (= rechts), links nur bei 3-poligem LS              |
 
@@ -117,6 +118,10 @@ Spalte darf fehlen, leer heißt nein.
 Optional `LS Kennzeichen` (sim-mb5): Beschriftung am LS oder RCBO im Schaltkasten. Leer = Standard
 (F2-n für LS, F4-n für RCBO, von links oben nach rechts unten gezählt), `fehlt` = unbeschriftet,
 sonst genau dieser Text. Zur Legende siehe Ende des Abschnitts Stromkreise.
+
+Optional `LS Schaltvermögen (A)` und in den Gruppen `RCD Schaltvermögen (A)` (sim-xbq): Aufdruck
+des Schaltvermögens am Gerät, 6000, 10000 oder 25000, leer = 6000. Die Spalte des LS gilt auch für
+den RCBO und den LS mit AFDD, die des RCD nur bei einem RCD. Der Hauptschalter hat keines.
 
 Optional ein eigener Abschnitt `## Legende` (sim-mb5) mit der Tabelle `| Gerät | Kennzeichen | Text |`:
 die Legende im Schaltkasten unter den Dosen. Je Zeile ein Gerät (`SKn` = LS

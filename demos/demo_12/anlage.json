@@ -215,6 +215,7 @@
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 2,
+            "schaltvermoegen_ka": 6,
             "tA": 22,
             "iA": 18,
             "uB": 1,
@@ -286,6 +287,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",
@@ -386,6 +388,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",
@@ -482,6 +485,7 @@
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 2,
+            "schaltvermoegen_ka": 6,
             "tA": 22,
             "iA": 18,
             "uB": 1,
@@ -555,6 +559,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",
@@ -649,6 +654,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",
@@ -745,6 +751,7 @@
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 2,
+            "schaltvermoegen_ka": 6,
             "tA": 22,
             "iA": 18,
             "uB": 1,
@@ -846,6 +853,7 @@
                 "polig": 3,
                 "te": 3,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",
@@ -996,6 +1004,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",

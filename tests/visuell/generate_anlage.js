@@ -479,7 +479,10 @@ function parseBauteile(ordner) {
           // Riso-Widerstand der Elektronik eines RCD Typ B/B+ oder AFDD in MΩ
           // (sim-qha). Optionale Spalte; ohne Wert gilt der Standard der App.
           risoElektronik: bereinige(z['Riso Elektronik (MΩ)']) ? parseFloat(String(z['Riso Elektronik (MΩ)']).replace(',', '.')) : null,
-          kennzeichen: bereinige(z.Kennzeichen)
+          kennzeichen: bereinige(z.Kennzeichen),
+          // Schaltvermögen in A, wie auf dem Gerät aufgedruckt (sim-xbq).
+          // Optionale Spalte; ohne Wert gilt der Standard (SCHALTVERMOEGEN_STANDARD_KA).
+          schaltvermoegen: bereinige(z['Schaltvermögen']) ? parseInt(z['Schaltvermögen'], 10) : null
         }));
     } else if (abschnitt.startsWith('Stromkreise')) {
       // Welche Messungen ein Stromkreis bekommt, folgt aus der Anlage (Zi/Zs
@@ -580,6 +583,14 @@ function anlagenBezeichnung(name) {
   return treffer ? `UV ${treffer[1] === 'testcase' ? 'T' : 'D'}${treffer[2]}` : null;
 }
 
+// Schaltvermögen der Schutzgeräte in kA (sim-xbq, Angabe Mensch 2027-01-02):
+// Standard 6 kA in der UV; in der HV 10 kA im AAR und 25 kA beim SLS, damit
+// eine Anlage ohne Angabe mangelfrei ist. Der Hauptschalter (Lasttrennschalter)
+// hat keines.
+const SCHALTVERMOEGEN_STANDARD_KA = { uv: 6, aar: 10, sls: 25 };
+const schaltvermoegenKa = (bauteil, standardKa) =>
+  (bauteil?.schaltvermoegen != null ? bauteil.schaltvermoegen / 1000 : standardKa);
+
 // RCD-Teil eines RCBO (sim-8as) in anlage.json: `ls.rcbo`.
 function rcdTeil(ls, typ) {
   return { typ, in_ma: ls.fehlerstrom, ...rcdMesswerte(ls, typ) };
@@ -622,11 +633,11 @@ function generiereHvAnlage(ordner, { netze, bauteilTabelle }, { bauteile, stromk
   // und Nennstrom vom ersten Pol, ohne Einschränkung der Werte (eine falsche
   // Charakteristik ist ein Mangel der Besichtigung).
   const slsPol = bauteile.find((b) => /^SLS_L[123]$/.test(b.name));
-  const sls = slsPol ? { name: 'SLS', charakteristik: slsPol.typ, nennstrom_a: slsPol.nennstrom } : null;
+  const sls = slsPol ? { name: 'SLS', charakteristik: slsPol.typ, nennstrom_a: slsPol.nennstrom, schaltvermoegen_ka: schaltvermoegenKa(slsPol, SCHALTVERMOEGEN_STANDARD_KA.sls) } : null;
   const bezeichnung = kopfdaten['Anlagenbezeichnung'] ?? anlagenBezeichnung(path.basename(ordner));
   // RCD, LS und Reihenklemmen im AAR wie in der UV (sim-q8h.14). Ein RCBO
   // müsste direkt an der HLAK hängen, das prüft pruefeRcboEinbau() noch nicht.
-  const { hutschienen, peNetzDerHutschiene } = baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, null);
+  const { hutschienen, peNetzDerHutschiene } = baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, null, SCHALTVERMOEGEN_STANDARD_KA.aar);
   const reihenklemmenTabelle = Object.entries(bauteilTabelle).find(([name]) => name.startsWith('Reihenklemme_'))?.[1] ?? null;
   const anlage = {
     name: kopfdaten['Name'],
@@ -660,7 +671,7 @@ function generiereHvAnlage(ordner, { netze, bauteilTabelle }, { bauteile, stromk
 // (RCD und ihre LS mit Stromkreis, Leitung und Reihenklemmen), je Tabelle im
 // Netzplan eine Hutschiene. `hauptschalterName` ist das Gerät, an dem ein RCBO
 // direkt hängen muss (pruefeRcboEinbau()).
-function baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, hauptschalterName) {
+function baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, hauptschalterName, schaltvermoegenStandardKa) {
   const hutschienen = [];
   // Gruppen anhand der "Gruppe"-Spalte bündeln
   const gruppenIds = [...new Set(bauteile.map((b) => b.gruppe).filter(Boolean))];
@@ -783,6 +794,7 @@ function baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, ha
           // RCD-Bauform mit zweizeiliger Aufschrift) - elektrisch verhält
           // sich das Gerät wie ein normaler 2-poliger LS (L+N geschaltet).
           afdd: ls.afdd,
+          schaltvermoegen_ka: schaltvermoegenKa(ls, schaltvermoegenStandardKa),
           ...(ls.risoElektronik !== null && !ls.rcbo ? { riso_elektronik_mohm: ls.risoElektronik } : {}),
           // RCBO (sim-8as): RCD-Teil mit denselben Feldern wie ein Gruppen-RCD,
           // der Nennstrom ist der des LS. Nur vorhanden, wenn der LS ein RCBO ist.
@@ -842,6 +854,7 @@ function baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, ha
         selektiv: rcd.selektiv,
         abklemmen_bei_iso: rcd.abklemmen,
         max_ls_anzahl: rcd.anzahlLs,
+        schaltvermoegen_ka: schaltvermoegenKa(rcd, schaltvermoegenStandardKa),
         ...rcdMesswerte(rcd),
         eingang: baueLeitung(netze, rcd.name, 'i', rcdFunktionen),
         ausgang: baueLeitung(netze, rcd.name, 'o', rcdFunktionen)
@@ -1005,7 +1018,7 @@ function generiereAnlage(ordner) {
     anlage.l3_klemme = baueKlemme(netze, 'L3-Klemme', 'i1', 'o1', 'L3');
   }
 
-  const { hutschienen, peNetzDerHutschiene } = baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, hauptschalter.name);
+  const { hutschienen, peNetzDerHutschiene } = baueGeraeteHutschienen(netze, bauteile, bauteilTabelle, stromkreise, hauptschalter.name, SCHALTVERMOEGEN_STANDARD_KA.uv);
   anlage.hutschienen = hutschienen;
   const tabelleVon = (praefix) => Object.entries(bauteilTabelle).find(([name]) => name.startsWith(praefix))?.[1] ?? null;
   const hauptschalterTabelle = bauteilTabelle[hauptschalter.name] ?? null;

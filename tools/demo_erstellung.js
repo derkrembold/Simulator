@@ -44,6 +44,8 @@ const ERLAUBT = {
   endstelleEinphasig: ['Steckdose', 'Lichtauslass'],
   endstelleDreiphasig: ['Drehstromsteckdose', '5-polige Anschlussdose', '5-poliger Kabelabzweigkasten'],
   janein: ['ja', 'nein'],
+  // Schaltvermögen in A, wie auf dem Gerät aufgedruckt (sim-xbq).
+  schaltvermoegen: [6000, 10000, 25000],
   // Fehlverdrahtung (sim-frs)
   aderfarbe: ['schwarz', 'braun', 'grau', 'blau', 'gn-ge'],
   querschnitt: [1.5, 2.5, 4, 6, 10, 16, 25],
@@ -194,6 +196,9 @@ function parseAnforderung(text) {
     // "fehlt" = unbeschriftet, sonst dieser Text.
     rcdKennzeichenRoh: (z['RCD Kennzeichen'] ?? '').trim(),
     mitKennzeichenSpalte: 'RCD Kennzeichen' in z,
+    // Optionale Spalte (sim-xbq): Schaltvermögen des RCD in A, leer = Standard
+    // (UV 6000, HV 10000).
+    rcdSchaltvermoegenRoh: (z['RCD Schaltvermögen (A)'] ?? '').trim(),
     fehlerL: leseFehler(z['Fehler L (Ω)']),
     fehlerN: leseFehler(z['Fehler N (Ω)'])
   }));
@@ -232,6 +237,9 @@ function parseAnforderung(text) {
       // Optionale Spalte (sim-mb5): Kennzeichen am LS oder RCBO, leer =
       // Standard F2-n bzw. F4-n, "fehlt" = unbeschriftet, sonst dieser Text.
       lsKennzeichenRoh: (z['LS Kennzeichen'] ?? '').trim(),
+      // Optionale Spalte (sim-xbq): Schaltvermögen des LS, RCBO oder LS mit
+      // AFDD in A, leer = Standard (UV 6000, HV 10000).
+      lsSchaltvermoegenRoh: (z['LS Schaltvermögen (A)'] ?? '').trim(),
       // Optionale Spalte (sim-2ax): Schild je Dose, mit ";" getrennt oder ein
       // Wert für alle Dosen. Leer = Standard (Steckdose, Drehstromsteckdose
       // mit Schild, sonst ohne), "ja", "fehlt" oder "SKn" (falsch: Kennzeichen
@@ -259,6 +267,8 @@ function parseAnforderung(text) {
     zaehlerbefestigung: (kopfdaten['Zählerbefestigung'] ?? '').trim(),
     slsCharakteristik: (kopfdaten['SLS Charakteristik'] ?? '').trim(),
     slsA: zahl(kopfdaten['SLS (A)']),
+    // Optionales Feld (sim-xbq): Schaltvermögen des SLS in A, leer = 25000.
+    slsSchaltvermoegenRoh: (kopfdaten['SLS Schaltvermögen (A)'] ?? '').trim(),
     hsPoleRoh: (kopfdaten['Hauptschalter Pole'] ?? '').trim(),
     hsPole: zahl(kopfdaten['Hauptschalter Pole']),
     hsARoh: (kopfdaten['Hauptschalter (A)'] ?? '').trim(),
@@ -312,6 +322,25 @@ function parseAnforderung(text) {
 
 // --- Prüfen ---
 
+// Schaltvermögen (sim-xbq): leer = Standard, sonst einer der erlaubten Werte.
+// Am RCBO gilt die Spalte des LS, den SLS gibt es nur in der HV.
+function pruefeSchaltvermoegen(anf, muss) {
+  const gueltig = (roh, was) => muss(roh === '' || ERLAUBT.schaltvermoegen.includes(zahl(roh)),
+    `${was}: Schaltvermögen (A) "${roh}" ungültig (erlaubt: ${ERLAUBT.schaltvermoegen.join(', ')}, leer = Standard)`);
+  for (const g of anf.gruppen) {
+    gueltig(g.rcdSchaltvermoegenRoh, `Gruppe ${g.id}`);
+    muss(g.rcdSchaltvermoegenRoh === '' || !(g.ohneRcd || g.rcbo), `Gruppe ${g.id}: RCD Schaltvermögen gibt es nur bei einem RCD (beim RCBO in der Spalte LS Schaltvermögen des Stromkreises)`);
+  }
+  for (const s of anf.stromkreise) gueltig(s.lsSchaltvermoegenRoh, `Stromkreis ${s.name}`);
+  if (anf.art === 'hv') gueltig(anf.slsSchaltvermoegenRoh, 'Anlage, SLS');
+  else muss(anf.slsSchaltvermoegenRoh === '', 'Anlage: SLS Schaltvermögen gibt es nur in der Hauptverteilung');
+}
+
+// Spalte Schaltvermögen in bauteile.md nur, wenn ein Wert angegeben ist.
+function mitSchaltvermoegen(anf) {
+  return anf.slsSchaltvermoegenRoh !== '' || anf.gruppen.some((g) => g.rcdSchaltvermoegenRoh !== '') || anf.stromkreise.some((s) => s.lsSchaltvermoegenRoh !== '');
+}
+
 function pruefeAnforderung(anf) {
   const fehler = [];
   const muss = (bedingung, meldung) => { if (!bedingung) fehler.push(meldung); };
@@ -322,6 +351,7 @@ function pruefeAnforderung(anf) {
   muss(aus(anf.netzform, ERLAUBT.netzform), `Anlage: Netzform "${anf.netzform}" ungültig (erlaubt: ${liste(ERLAUBT.netzform)})`);
   muss(aus(anf.hsPole, ERLAUBT.hauptschalterPole), `Anlage: Hauptschalter Pole "${anf.hsPole}" ungültig (erlaubt: ${liste(ERLAUBT.hauptschalterPole)})`);
   muss(anf.hsA > 0, 'Anlage: Hauptschalter (A) fehlt oder ist keine Zahl');
+  pruefeSchaltvermoegen(anf, muss);
   muss(anf.vorimpedanzRoh === '' || anf.vorimpedanz > 0, `Anlage: Vorimpedanz (Ω) "${anf.vorimpedanzRoh}" ungültig (leer = 0,14 oder eine Zahl größer 0)`);
   const aussenleiterHS = anf.hsPole === 3 ? 3 : 1;
   pruefeFehler(anf.einspeisungFehlerL, aussenleiterHS, 'Anlage: Fehler Einspeisung L (Ω)', muss);
@@ -1165,6 +1195,10 @@ function rcdSpaltenWerte(g, mitPruefTasteDefekt) {
   };
 }
 
+// Zelle Schaltvermögen in bauteile.md (sim-xbq): nur mit Wert, sonst "–" =
+// Standard des Generators.
+const schaltvermoegenSpalte = (roh) => (roh !== '' ? { 'Schaltvermögen': zahl(roh) } : {});
+
 function schreibeBauteile(anf, modell, demoName) {
   const { gruppenInfo, sks, hs3, qHS } = modell;
   // Spalte AFDD nur, wenn es einen LS mit AFDD gibt (generate_anlage.js liest
@@ -1176,7 +1210,7 @@ function schreibeBauteile(anf, modell, demoName) {
   const SPALTEN = ['Bauteil', 'Gruppe', 'Typ/Charakteristik', 'Fehlerstrom', 'Nennstrom', 'Max. Querschnitt', 'Pole', 'Selektiv', 'Abklemmen', 'Anzahl LS', 'tA', 'IA', 'UB',
     ...(mitGleichstrom ? ['tA DC', 'IA DC'] : []), ...(mitPruefTasteDefekt ? ['Prüftaste defekt'] : []),
     ...(sks.some((s) => s.afdd) ? ['AFDD'] : []), ...(sks.some((s) => s.rcbo) ? ['RCBO'] : []), ...(mitRisoElektronik ? ['Riso Elektronik (MΩ)'] : []),
-    ...(mitKennzeichnung(anf) ? ['Kennzeichen'] : [])];
+    ...(mitKennzeichnung(anf) ? ['Kennzeichen'] : []), ...(mitSchaltvermoegen(anf) ? ['Schaltvermögen'] : [])];
   const kennzeichenSpalte = (roh) => (mitKennzeichnung(anf) ? { Kennzeichen: kennzeichenZelle(roh) } : {});
   const zeile = (werte) => `| ${SPALTEN.map((s) => werte[s] ?? '–').join(' | ')} |`;
 
@@ -1186,7 +1220,7 @@ function schreibeBauteile(anf, modell, demoName) {
   zeilen.push('## Bauteile', '');
   zeilen.push(`| ${SPALTEN.join(' | ')} |`);
   zeilen.push(`|${SPALTEN.map(() => '---').join('|')}|`);
-  zeilen.push(zeile({ Bauteil: '**Einheit**', Gruppe: '', 'Typ/Charakteristik': '', Fehlerstrom: 'mA', Nennstrom: 'A', 'Max. Querschnitt': 'mm²', Pole: '', Selektiv: '', Abklemmen: '', 'Anzahl LS': '', tA: 'ms', IA: 'mA', UB: 'V', 'tA DC': 'ms', 'IA DC': 'mA' }));
+  zeilen.push(zeile({ Bauteil: '**Einheit**', Gruppe: '', 'Typ/Charakteristik': '', Fehlerstrom: 'mA', Nennstrom: 'A', 'Max. Querschnitt': 'mm²', Pole: '', Selektiv: '', Abklemmen: '', 'Anzahl LS': '', tA: 'ms', IA: 'mA', UB: 'V', 'tA DC': 'ms', 'IA DC': 'mA', 'Schaltvermögen': 'A' }));
   zeilen.push(zeile({ Bauteil: 'Hauptschalter', Nennstrom: anf.hsA, 'Max. Querschnitt': Math.max(16, qHS), Pole: anf.hsPole }));
   const klemmen = hs3 ? ['L1-Klemme', 'L2-Klemme', 'L3-Klemme', 'N-Klemme', 'PE-Klemme'] : ['PE-Klemme'];
   for (const k of klemmen) zeilen.push(zeile({ Bauteil: k, Nennstrom: 63, 'Max. Querschnitt': 16 }));
@@ -1201,14 +1235,16 @@ function schreibeBauteile(anf, modell, demoName) {
       zeilen.push(zeile({
         Bauteil: info.rcdName, Gruppe: g.id, 'Typ/Charakteristik': g.typ,
         Nennstrom: g.nennstrom, 'Max. Querschnitt': 16, Pole: g.rcdPole, Selektiv: g.selektiv, Abklemmen: g.abklemmen,
-        'Anzahl LS': info.sks.length, ...rcdSpalten(g), ...kennzeichenSpalte(g.rcdKennzeichenRoh)
+        'Anzahl LS': info.sks.length, ...rcdSpalten(g), ...kennzeichenSpalte(g.rcdKennzeichenRoh),
+        ...schaltvermoegenSpalte(g.rcdSchaltvermoegenRoh)
       }));
     }
     for (const s of info.sks) {
       zeilen.push(zeile({
         Bauteil: `LS${s.nr}`, Gruppe: g.id, 'Typ/Charakteristik': s.lsChar, Nennstrom: s.lsA, 'Max. Querschnitt': 16, Pole: lsGeraetePole(s),
         ...(s.afdd ? { AFDD: 'ja' } : {}), ...(s.risoElektronikRoh ? { 'Riso Elektronik (MΩ)': s.risoElektronikRoh } : {}),
-        ...(s.rcbo ? { RCBO: g.typ, ...rcdSpalten(g) } : {}), ...kennzeichenSpalte(s.lsKennzeichenRoh)
+        ...(s.rcbo ? { RCBO: g.typ, ...rcdSpalten(g) } : {}), ...kennzeichenSpalte(s.lsKennzeichenRoh),
+        ...schaltvermoegenSpalte(s.lsSchaltvermoegenRoh)
       }));
     }
   }
@@ -1328,6 +1364,7 @@ function pruefeHvAnforderung(anf) {
   muss(aus(anf.zaehlerbefestigung, HV_ERLAUBT.zaehlerbefestigung), `Anlage: Zählerbefestigung "${anf.zaehlerbefestigung}" ungültig (erlaubt: ${liste(HV_ERLAUBT.zaehlerbefestigung)})`);
   muss(aus(anf.slsCharakteristik, HV_ERLAUBT.slsCharakteristik), `Anlage: SLS Charakteristik "${anf.slsCharakteristik}" ungültig (erlaubt: ${liste(HV_ERLAUBT.slsCharakteristik)})`);
   muss(aus(anf.slsA, HV_ERLAUBT.slsNennstrom), `Anlage: SLS (A) "${anf.slsA}" ungültig (erlaubt: ${liste(HV_ERLAUBT.slsNennstrom)})`);
+  pruefeSchaltvermoegen(anf, muss);
   muss(anf.vorimpedanzRoh === '' || anf.vorimpedanz > 0, `Anlage: Vorimpedanz (Ω) "${anf.vorimpedanzRoh}" ungültig (leer = 0,14 oder eine Zahl größer 0)`);
   muss(anf.hsPoleRoh === '' && anf.hsARoh === '', 'Anlage: eine Hauptverteilung hat keinen Hauptschalter, "Hauptschalter Pole" und "Hauptschalter (A)" leer lassen (es gilt der SLS)');
   nochNicht([anf.einspeisungFehlerL, anf.einspeisungFehlerN, anf.peEinspeisungFehler, anf.peZubringerFehler].some((f) => f.roh !== '') || anf.peKlemmeHutschieneRoh !== '', 'Anlage: Fehler an der Einspeisung und PE-Klemme');
@@ -1500,7 +1537,7 @@ function schreibeHvBauteile(anf, modell, demoName) {
   const mitPruefTasteDefekt = g.pruefTasteDefektRoh === 'ja';
   const SPALTEN = ['Bauteil', 'Gruppe', 'Typ/Charakteristik', 'Fehlerstrom', 'Nennstrom', 'Max. Querschnitt', 'Pole', 'Selektiv', 'Abklemmen', 'Anzahl LS', 'tA', 'IA', 'UB',
     ...(generator.RCD_GLEICHSTROM_TYPEN.includes(g.typ) ? ['tA DC', 'IA DC'] : []), ...(mitPruefTasteDefekt ? ['Prüftaste defekt'] : []),
-    ...(g.risoElektronikRoh ? ['Riso Elektronik (MΩ)'] : [])];
+    ...(g.risoElektronikRoh ? ['Riso Elektronik (MΩ)'] : []), ...(mitSchaltvermoegen(anf) ? ['Schaltvermögen'] : [])];
   const zeile = (werte) => `| ${SPALTEN.map((s) => werte[s] ?? '–').join(' | ')} |`;
 
   const zeilen = [];
@@ -1509,8 +1546,8 @@ function schreibeHvBauteile(anf, modell, demoName) {
   zeilen.push('## Bauteile', '');
   zeilen.push(`| ${SPALTEN.join(' | ')} |`);
   zeilen.push(`|${SPALTEN.map(() => '---').join('|')}|`);
-  zeilen.push(zeile({ Bauteil: '**Einheit**', Gruppe: '', 'Typ/Charakteristik': '', Fehlerstrom: 'mA', Nennstrom: 'A', 'Max. Querschnitt': 'mm²', Pole: '', Selektiv: '', Abklemmen: '', 'Anzahl LS': '', tA: 'ms', IA: 'mA', UB: 'V', 'tA DC': 'ms', 'IA DC': 'mA' }));
-  for (const p of ['L1', 'L2', 'L3']) zeilen.push(zeile({ Bauteil: `SLS_${p}`, 'Typ/Charakteristik': anf.slsCharakteristik, Nennstrom: anf.slsA, Pole: 1 }));
+  zeilen.push(zeile({ Bauteil: '**Einheit**', Gruppe: '', 'Typ/Charakteristik': '', Fehlerstrom: 'mA', Nennstrom: 'A', 'Max. Querschnitt': 'mm²', Pole: '', Selektiv: '', Abklemmen: '', 'Anzahl LS': '', tA: 'ms', IA: 'mA', UB: 'V', 'tA DC': 'ms', 'IA DC': 'mA', 'Schaltvermögen': 'A' }));
+  for (const p of ['L1', 'L2', 'L3']) zeilen.push(zeile({ Bauteil: `SLS_${p}`, 'Typ/Charakteristik': anf.slsCharakteristik, Nennstrom: anf.slsA, Pole: 1, ...schaltvermoegenSpalte(anf.slsSchaltvermoegenRoh) }));
   for (const f of ['L1', 'L2', 'L3', 'N', 'PE']) {
     zeilen.push(zeile({ Bauteil: `HLAK_${f}`, Nennstrom: 63, 'Max. Querschnitt': HV_QUERSCHNITT_HAUPTLEITUNG, ...(f === 'PE' ? {} : { Pole: 1 }) }));
   }
@@ -1518,10 +1555,10 @@ function schreibeHvBauteile(anf, modell, demoName) {
   zeilen.push(zeile({
     Bauteil: info.rcdName, Gruppe: g.id, 'Typ/Charakteristik': g.typ,
     Nennstrom: g.nennstrom, 'Max. Querschnitt': 16, Pole: g.rcdPole, Selektiv: g.selektiv, Abklemmen: g.abklemmen,
-    'Anzahl LS': sks.length, ...rcdSpaltenWerte(g, mitPruefTasteDefekt)
+    'Anzahl LS': sks.length, ...rcdSpaltenWerte(g, mitPruefTasteDefekt), ...schaltvermoegenSpalte(g.rcdSchaltvermoegenRoh)
   }));
   for (const s of sks) {
-    zeilen.push(zeile({ Bauteil: `LS${s.nr}`, Gruppe: g.id, 'Typ/Charakteristik': s.lsChar, Nennstrom: s.lsA, 'Max. Querschnitt': 16, Pole: 1 }));
+    zeilen.push(zeile({ Bauteil: `LS${s.nr}`, Gruppe: g.id, 'Typ/Charakteristik': s.lsChar, Nennstrom: s.lsA, 'Max. Querschnitt': 16, Pole: 1, ...schaltvermoegenSpalte(s.lsSchaltvermoegenRoh) }));
   }
   for (const s of sks) {
     for (const rk of s.reihenklemmen) {

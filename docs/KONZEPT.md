@@ -2942,6 +2942,7 @@ Hutschiene unten: [HLAK L1 L2 L3 N PE] [Anschlussklemmen je Stromkreis L N PE]
 | Mangel | Wo sichtbar | Bewertung im Protokoll |
 | ------ | ----------- | ---------------------- |
 | LS oder RCD mit 6 kA statt 10 kA | Aufdruck des Schaltvermögens am Gerät | Auswahl der Betriebsmittel n.i.O. |
+| SLS mit 6 kA oder 10 kA statt 25 kA | Aufdruck des Schaltvermögens am SLS | Auswahl der Betriebsmittel n.i.O. |
 | Steckdose ohne RCD | kein RCD vor dem LS | Auswahl der Betriebsmittel n.i.O. (wie UV) |
 | dreiphasiger Stromkreis im AAR | 3-poliger LS, Drehstromsteckdose | Auswahl der Betriebsmittel n.i.O. |
 | mehr als drei Stromkreise im AAR | Anzahl LS | Auswahl der Betriebsmittel n.i.O. |
@@ -2973,11 +2974,17 @@ Check wiederverwendet werden können:
   Netzen in Schritt 2b (sim-q8h.3, Claude).
 - Gruppen, Stromkreise, RCD, LS, RCBO und Reihenklemmen (hier: Anschlussklemmen) haben
   dieselben Felder wie in der UV (Abschnitt "JSON-Konfiguration der Anlage").
-- Neu und optional an RCD und LS: `schaltvermoegen_ka` (6 oder 10). Aufdruck wie auf
-  echten Geräten: Zahl in Ampere in einem kleinen Rechteck ("6000" bzw. "10000",
-  Entscheidung Mensch), so platziert, dass er nicht mit dem Hebel kollidiert. Ohne Angabe
-  wird kein Aufdruck gezeichnet, die UV-Zeichnung und ihre Referenzbilder bleiben
-  unverändert.
+- **Schaltvermögen (sim-xbq, Angabe Mensch 2027-01-02):** `schaltvermoegen_ka` steht in
+  jeder Anlage an RCD und LS (auch RCBO und LS mit AFDD) und am SLS, nicht am
+  Hauptschalter der UV (Lasttrennschalter ohne Kurzschluss-Ausschaltvermögen). Werte 6, 10
+  oder 25. Standard des Generators: UV 6 kA (unkritisch, höher geht immer); HV im AAR
+  10 kA und SLS 25 kA, damit eine HV ohne Angabe mangelfrei ist. Angabe in der Anforderung
+  in A wie auf dem Gerät (Spalten `RCD Schaltvermögen (A)`, `LS Schaltvermögen (A)`, Feld
+  `SLS Schaltvermögen (A)`), in `bauteile.md` die Spalte `Schaltvermögen` (A, nur mit
+  Wert). Aufdruck wie auf echten Geräten: Zahl in Ampere in einem kleinen Rechteck
+  ("6000", "10000", "25000"), ohne Kollision mit dem Hebel; gezeichnet auf allen Geräten
+  erst mit sim-45p, bis dahin nur an RCD und LS im AAR. Mängel (AAR unter 10 kA, SLS unter
+  25 kA) prüft sim-q8h.9.
 - **HLAK im Modell (sim-q8h.3):** Jede HLAK ist ein Bauteil `HLAK_L1` bis `HLAK_PE` mit
   einem Netz für die Eingangsseite (Pin `i1`, bei PE `io1`) und einem für die
   Abgangsseite (`o1`, bei PE `io2`). Der Verbindungsgraph entsteht unverändert aus

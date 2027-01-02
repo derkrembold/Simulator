@@ -671,7 +671,7 @@ pruefe('HV testcase_14: HLAK mit Eingangs- und Abgangsnetz, Graph über die Klem
   const graph = generiereGraph(ordner);
   const einspeisung = JSON.stringify(graph.einspeisung);
   if (einspeisung !== '{"L1":"N11","L2":"N12","L3":"N13","N":"N7"}') throw new Error(`Einspeisung: ${einspeisung}`);
-  if (JSON.stringify(anlage.sls) !== '{"name":"SLS","charakteristik":"E","nennstrom_a":35}') throw new Error(`sls: ${JSON.stringify(anlage.sls)}`);
+  if (JSON.stringify(anlage.sls) !== '{"name":"SLS","charakteristik":"E","nennstrom_a":35,"schaltvermoegen_ka":25}') throw new Error(`sls: ${JSON.stringify(anlage.sls)}`);
   const slsKanten = ['L1', 'L2', 'L3'].map((f) => graph[f].kanten.filter((k) => k.bauteil === `SLS_${f}`).length).join();
   if (slsKanten !== '1,1,1') throw new Error(`SLS-Kanten je Pol: ${slsKanten}`);
   if (graph.PE.einspeisung !== 'N9') throw new Error(`PE-Einspeisung: ${graph.PE.einspeisung}`);

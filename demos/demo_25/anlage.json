@@ -12,7 +12,8 @@
   "sls": {
     "name": "SLS",
     "charakteristik": "E",
-    "nennstrom_a": 50
+    "nennstrom_a": 50,
+    "schaltvermoegen_ka": 25
   },
   "hlak": {
     "name": "HLAK",
@@ -247,6 +248,7 @@
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 1,
+            "schaltvermoegen_ka": 10,
             "tA": 22,
             "iA": 18,
             "uB": 1,
@@ -308,6 +310,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 10,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-U",

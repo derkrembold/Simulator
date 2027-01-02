@@ -13,7 +13,8 @@
   "sls": {
     "name": "SLS",
     "charakteristik": "E",
-    "nennstrom_a": 35
+    "nennstrom_a": 35,
+    "schaltvermoegen_ka": 25
   },
   "hlak": {
     "name": "HLAK",

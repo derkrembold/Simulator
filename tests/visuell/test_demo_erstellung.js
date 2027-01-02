@@ -1202,6 +1202,74 @@ pruefe('HV: Anforderung mit UV-Angaben oder zu vielen Stromkreisen wird abgelehn
   }
 });
 
+// sim-xbq: Schaltvermögen. Hängt an die Tabelle, deren Kopf mit `kopf`
+// beginnt, eine Spalte an; `werte` je Datenzeile in Reihenfolge (fehlend = leer).
+function mitSpalte(text, kopf, spalte, werte) {
+  const zeilen = text.split('\n');
+  const start = zeilen.findIndex((z) => z.startsWith(kopf));
+  if (start < 0) throw new Error(`Tabelle ${kopf} nicht gefunden`);
+  zeilen[start] += ` ${spalte} |`;
+  zeilen[start + 1] += ' --- |';
+  for (let i = start + 2, n = 0; zeilen[i]?.startsWith('|'); i++, n++) zeilen[i] += ` ${werte[n] ?? ''} |`;
+  return zeilen.join('\n');
+}
+const schaltvermoegenModell = (text) => {
+  const ordner = tempOrdner();
+  const ergebnis = erzeugeModell(text, ordner, 'demo_test');
+  bedingung(ergebnis.fehler.length === 0, `Anforderung abgelehnt: ${ergebnis.fehler.join('; ')}`);
+  const gruppe = ergebnis.anlage.hutschienen.flatMap((h) => h.gruppen ?? [])[0];
+  return {
+    anlage: ergebnis.anlage,
+    rcd: gruppe.rcd?.schaltvermoegen_ka,
+    ls: gruppe.stromkreise.map((sk) => sk.ls.schaltvermoegen_ka),
+    bauteile: fs.readFileSync(path.join(ordner, 'bauteile.md'), 'utf8')
+  };
+};
+
+pruefe('Schaltvermögen (sim-xbq): UV ohne Angabe 6 kA an RCD und LS, keine Spalte in bauteile.md, nicht am Hauptschalter', () => {
+  const { anlage, rcd, ls, bauteile } = schaltvermoegenModell(baueAnforderung(basis));
+  bedingung(rcd === 6 && JSON.stringify(ls) === '[6]', `RCD ${rcd}, LS ${JSON.stringify(ls)}`);
+  bedingung(!bauteile.includes('Schaltvermögen'), 'Spalte Schaltvermögen in bauteile.md');
+  bedingung(!('schaltvermoegen_ka' in anlage.hauptsicherung), 'Hauptschalter hat ein Schaltvermögen');
+});
+
+pruefe('Schaltvermögen (sim-xbq): UV mit Angabe an RCD und LS, auch am RCBO und am LS mit AFDD', () => {
+  let text = baueAnforderung({ gruppen: [{ id: 'G1', rcdPole: 2 }, { id: 'G2', rcdPole: 'RCBO', nennstrom: '' }],
+    stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1', afdd: 'ja' }, { name: 'SK2', gruppe: 'G1', phase: 'L1' }, { name: 'SK3', gruppe: 'G2', phase: 'L1' }] });
+  text = mitSpalte(text, '| Gruppe |', 'RCD Schaltvermögen (A)', ['10000']);
+  text = mitSpalte(text, '| Stromkreis |', 'LS Schaltvermögen (A)', ['25000', '', '10000']);
+  const { anlage, bauteile } = schaltvermoegenModell(text);
+  const geraete = anlage.hutschienen.flatMap((h) => h.gruppen ?? []).flatMap((g) => [g.rcd, ...g.stromkreise.map((sk) => sk.ls)]).filter(Boolean)
+    .map((x) => `${x.name}:${x.schaltvermoegen_ka}`).sort();
+  bedingung(JSON.stringify(geraete) === JSON.stringify(['LS1:25', 'LS2:6', 'LS3:10', 'RCD1:10']), JSON.stringify(geraete));
+  bedingung(bauteile.includes('| Schaltvermögen |'), 'Spalte Schaltvermögen fehlt in bauteile.md');
+});
+
+lehntAb('Schaltvermögen mit ungültigem Wert (sim-xbq)',
+  mitSpalte(baueAnforderung(basis), '| Stromkreis |', 'LS Schaltvermögen (A)', ['8000']), 'Schaltvermögen (A) "8000" ungültig');
+lehntAb('RCD Schaltvermögen bei einer RCBO-Gruppe (sim-xbq)',
+  mitSpalte(baueAnforderung({ gruppen: [{ id: 'G1', rcdPole: 'RCBO', nennstrom: '' }], stromkreise: [{ name: 'SK1', gruppe: 'G1', phase: 'L1' }] }),
+    '| Gruppe |', 'RCD Schaltvermögen (A)', ['10000']), 'RCD Schaltvermögen gibt es nur bei einem RCD');
+lehntAb('SLS Schaltvermögen in der UV (sim-xbq)',
+  baueAnforderung({ ...basis, anlage: { 'SLS Schaltvermögen (A)': '25000' } }), 'SLS Schaltvermögen gibt es nur in der Hauptverteilung');
+
+// Feld SLS Schaltvermögen in der Anlage-Tabelle der HV-Vorlage, direkt nach SLS (A).
+const slsSchaltvermoegen = (wert) => hvFeld(vorlageHv(), 'SLS (A)', `50 |\n| SLS Schaltvermögen (A) | ${wert}`);
+
+pruefe('Schaltvermögen (sim-xbq): HV ohne Angabe 10 kA im AAR und 25 kA am SLS, mit Angabe wie angegeben', () => {
+  const ohne = schaltvermoegenModell(vorlageHv());
+  bedingung(ohne.rcd === 10 && JSON.stringify(ohne.ls) === '[10]' && ohne.anlage.sls.schaltvermoegen_ka === 25,
+    `RCD ${ohne.rcd}, LS ${JSON.stringify(ohne.ls)}, SLS ${ohne.anlage.sls.schaltvermoegen_ka}`);
+  let text = slsSchaltvermoegen('10000');
+  text = mitSpalte(text, '| Stromkreis |', 'LS Schaltvermögen (A)', ['6000']);
+  const mit = schaltvermoegenModell(text);
+  bedingung(mit.rcd === 10 && JSON.stringify(mit.ls) === '[6]' && mit.anlage.sls.schaltvermoegen_ka === 10,
+    `RCD ${mit.rcd}, LS ${JSON.stringify(mit.ls)}, SLS ${mit.anlage.sls.schaltvermoegen_ka}`);
+  bedingung(/\| SLS_L1 \|.*\| 10000 \|$/m.test(mit.bauteile), 'SLS_L1 ohne 10000 in bauteile.md');
+  const falsch = erzeugeModell(slsSchaltvermoegen('16000'), tempOrdner(), 'demo_test');
+  bedingung(falsch.fehler.some((f) => f.includes('Anlage, SLS: Schaltvermögen (A) "16000" ungültig')), falsch.fehler.join('; '));
+});
+
 pruefe('HV: demos/demo_25 ist die ausgefüllte HV-Vorlage', () => {
   const demo = fs.readFileSync(path.join(PROJEKT_ROOT, 'demos', 'demo_25', 'anforderung.md'), 'utf8');
   bedingung(demo === vorlageHv().replace('demo_NN', 'demo_25'), 'demo_25/anforderung.md weicht von der Vorlage ab');

@@ -151,6 +151,7 @@
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 3,
+            "schaltvermoegen_ka": 6,
             "tA": 20,
             "iA": 16,
             "uB": 0.9,
@@ -242,6 +243,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "NYM-J",
@@ -341,6 +343,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "NYM-J",
@@ -434,6 +437,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "NYM-J",

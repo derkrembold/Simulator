@@ -152,6 +152,7 @@
                 "polig": 2,
                 "te": 2,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "rcbo": {
                   "typ": "A",
                   "in_ma": 30,
@@ -282,6 +283,7 @@
                 "polig": 4,
                 "te": 4,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "rcbo": {
                   "typ": "B",
                   "in_ma": 30,
@@ -456,6 +458,7 @@
             "selektiv": false,
             "abklemmen_bei_iso": false,
             "max_ls_anzahl": 1,
+            "schaltvermoegen_ka": 6,
             "tA": 22,
             "iA": 18,
             "uB": 1,
@@ -517,6 +520,7 @@
                 "polig": 1,
                 "te": 1,
                 "afdd": false,
+                "schaltvermoegen_ka": 6,
                 "eingang": {
                   "leitung": {
                     "typ": "H07V-K",

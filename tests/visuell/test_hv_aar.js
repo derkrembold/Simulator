@@ -30,7 +30,8 @@ const sk1 = anlage.hutschienen[0].gruppen[0].stromkreise[0];
 const dosenNetz = (f) => sk1.leitung.adern.find((a) => a.funktion === f).netz;
 const dose = (f) => ({ endstelle: '0-0', netz: dosenNetz(f) });
 
-const flaeche = (ctx, funktion) => ctx.page.locator(`#schaltkasten [data-hlak-seite="abgang"][data-bauteil="HLAK_${funktion}"]`);
+const flaeche = (ctx, funktion, seite = 'abgang', spalte = 'links') =>
+  ctx.page.locator(`#schaltkasten [data-hlak-seite="${seite}"][data-hlak-spalte="${spalte}"][data-bauteil="HLAK_${funktion}"]`);
 
 const nurZahl = (text) => String(text ?? '').replace(/^[^\d>]*:/, '').replace(/[a-zA-ZΩµ%]+$/, '').trim();
 const zahl = (text) => parseFloat(nurZahl(text).replace(',', '.'));
@@ -210,12 +211,18 @@ async function neueUmgebung(fehler = {}) {
     await ctx.schliessen();
   });
 
-  await pruefe('HLAK-Popup am Abgang L1 bei ausgeschaltetem Messgerät: beide Leitungen mit Kabeltyp', async () => {
+  await pruefe('HLAK-Popup je Schraube bei ausgeschaltetem Messgerät: a3/a4 zeigen je ihre Leitung, freie Schraube e2 kein Popup', async () => {
     const ctx = await neueUmgebung();
     await ctx.page.getByText('ON/OFF', { exact: true }).click();
-    await flaeche(ctx, 'L1').click();
-    const zeilen = await ctx.page.evaluate(() => [...document.querySelectorAll('.popup span')].map((e) => e.textContent).filter((t) => t.includes('mm²')));
-    erwarteGleich(zeilen, ['16 mm² · braun · NYM-J', '10 mm² · braun · H07V-U'], 'Popup');
+    await flaeche(ctx, 'L1', 'abgang', 'links').click();
+    const zeilenLinks = await ctx.page.evaluate(() => [...document.querySelectorAll('.popup span')].map((e) => e.textContent).filter((t) => t.includes('mm²')));
+    erwarteGleich(zeilenLinks, ['16 mm² · braun · NYM-J'], 'Popup links (a3)');
+    await flaeche(ctx, 'L1', 'abgang', 'rechts').click();
+    const zeilenRechts = await ctx.page.evaluate(() => [...document.querySelectorAll('.popup span')].map((e) => e.textContent).filter((t) => t.includes('mm²')));
+    erwarteGleich(zeilenRechts, ['10 mm² · braun · H07V-U'], 'Popup rechts (a4)');
+    await flaeche(ctx, 'L1', 'eingang', 'rechts').click();
+    const popupSichtbar = await ctx.page.evaluate(() => getComputedStyle(document.querySelector('.popup')).display !== 'none');
+    erwarteGleich(popupSichtbar, false, 'kein Popup an freier Schraube e2');
     await ctx.schliessen();
   });
 

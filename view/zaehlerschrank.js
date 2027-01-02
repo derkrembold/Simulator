@@ -227,23 +227,38 @@ function zeichneHlak(parent, { x0, mitteY, hlak, onSchraubeKlick }) {
       if (a) return { funktion, farbe: a.farbe ?? farbe, querschnitt_mm2: a.querschnitt_mm2 ?? querschnitt, ...(a.kabeltyp ? { kabeltyp: a.kabeltyp } : {}), netz: a.netz ?? null };
       return { funktion, farbe, querschnitt_mm2: querschnitt, netz: i === 0 ? klemme[seite]?.netz ?? null : null };
     };
-    // Ader der Messfläche einer Seite: erste Leitung als Haupt-Ader, die
-    // übrigen als `weitere` wie bei einer geteilten Schraube, damit das Popup
-    // alle Leitungen der Seite zeigt.
-    const flaechenAder = (seite) => {
-      const anzahl = klemme[seite]?.leitung?.adern?.length ?? 0;
-      const weitere = Array.from({ length: Math.max(0, anzahl - 1) }, (_, i) => schraubenAder(seite, i + 1));
-      return { ...schraubenAder(seite, 0), ...(weitere.length > 0 ? { weitere } : {}) };
+    // Ader der Messfläche einer Schraubenspalte (sim-q8h.19): links = e1/a3
+    // (Index 0), rechts = e2/a4 (Index 1). Klemmt dort keine eigene Leitung
+    // (freie Schraube, z.B. e2), misst die Fläche das Potential der
+    // Klemmenseite und markiert `frei: true` (kein Popup bei ausgeschaltetem
+    // Messgerät).
+    const flaechenAder = (seite, spalte) => {
+      const a = klemme[seite]?.leitung?.adern?.[spalte];
+      if (a) {
+        return {
+          funktion,
+          farbe: a.farbe ?? farbe,
+          querschnitt_mm2: a.querschnitt_mm2 ?? querschnitt,
+          ...(a.kabeltyp ? { kabeltyp: a.kabeltyp } : {}),
+          netz: a.netz ?? null
+        };
+      }
+      const hatAdern = Array.isArray(klemme[seite]?.leitung?.adern);
+      const frei = hatAdern || spalte > 0;
+      return {
+        funktion,
+        farbe,
+        querschnitt_mm2: querschnitt,
+        netz: klemme[seite]?.netz ?? null,
+        ...(frei ? { frei: true } : {})
+      };
     };
-    const aderEingang = flaechenAder('eingang');
-    const aderAbgang = flaechenAder('abgang');
 
     // 8 Einzelschrauben (4 Reihen x 2 Spalten): e1..e4 oben, a1..a4 unten.
     // Die beiden mittleren Reihen (e3/e4, a1/a2) sind Attrappen ohne Netz und
-    // ohne Klick; im Mess- und Popup-Modus liegt die Messfläche darüber und
-    // zeigt die Leitungen der Seite. Die wirksamen Schrauben sind im
-    // Schraubendreher-Modus direkt klickbar (Messflächen darüber erhalten dann
-    // pointer-events: none via CSS).
+    // ohne Klick; im Mess- und Popup-Modus liegen die vier Spalten-Messflächen
+    // darüber. Die wirksamen Schrauben sind im Schraubendreher-Modus direkt
+    // klickbar (Messflächen darüber erhalten dann pointer-events: none via CSS).
     const eingangSchrauben = [];
     let nr = 1;
     HLAK_EINGANG_REIHEN.forEach((ry, reihe) => {
@@ -273,20 +288,25 @@ function zeichneHlak(parent, { x0, mitteY, hlak, onSchraubeKlick }) {
       });
     });
 
-    // Gemeinsame Klick-/Messfläche je Eingangs- und Abgangsseite (gleiches
-    // Potential der 4 Schrauben einer Seite, Entscheidung Mensch 2027-01-01).
-    // Misst an der ersten Leitung der Seite und übergibt deren Schraube (e1
-    // oben links bzw. a3 unten links) an onSchraubeKlick, damit die Messspitze
-    // exakt dort sitzt UND die gegenseitige Sperre mit dem Schraubendreher in
-    // controller/app.js greift.
-    for (const [seite, sy, zielSchraube, ader] of [
-      ['eingang', y0 + 6, eingangSchrauben[0], aderEingang],
-      ['abgang', y0 + 68, abgangSchrauben[2], aderAbgang]
+    // Vier Klick-/Messflächen je Klemme (sim-q8h.19): links/rechts je
+    // Eingangs- und Abgangsseite (links immer vor rechts im DOM, damit
+    // querySelector ohne Spaltenangabe wie bisher links trifft). Jede Fläche
+    // deckt eine Spaltenhälfte (20 × 50 px) ab und übergibt ihre wirksame
+    // Schraube (e1, e2, a3 oder a4) an onSchraubeKlick, damit Messspitze und
+    // Schraubendreher-Sperre exakt auf dieser Schraube liegen.
+    const flaecheBreite = 20;
+    for (const [seite, spalteName, spalteIdx, fx, sy, zielSchraube] of [
+      ['eingang', 'links', 0, kx + 2, y0 + 6, eingangSchrauben[0]],
+      ['eingang', 'rechts', 1, kx + 22, y0 + 6, eingangSchrauben[1]],
+      ['abgang', 'links', 0, kx + 2, y0 + 68, abgangSchrauben[2]],
+      ['abgang', 'rechts', 1, kx + 22, y0 + 68, abgangSchrauben[3]]
     ]) {
+      const ader = flaechenAder(seite, spalteIdx);
       const flaecheAttrs = {
-        x: kx + 3, y: sy, width: HLAK_BREITE - 6, height: 50, rx: 3,
+        x: fx, y: sy, width: flaecheBreite, height: 50, rx: 3,
         fill: 'transparent',
         'data-hlak-seite': seite,
+        'data-hlak-spalte': spalteName,
         'data-bauteil': bauteilName,
         'data-querschnitt': ader.querschnitt_mm2,
         'data-farbe': ader.farbe

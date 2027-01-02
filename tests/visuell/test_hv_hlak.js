@@ -25,9 +25,9 @@ function erwarteGleich(ist, soll, was) {
 
 const TESTCASE = 'testcase_14';
 
-// Gemeinsame Messfläche einer Seite (eingang/abgang) einer HLAK-Klemme.
-const flaeche = (ctx, funktion, seite) =>
-  ctx.page.locator(`#schaltkasten [data-hlak-seite="${seite}"][data-bauteil="HLAK_${funktion}"]`);
+// Messfläche einer Seite (eingang/abgang, linke Spalte) einer HLAK-Klemme.
+const flaeche = (ctx, funktion, seite, spalte = 'links') =>
+  ctx.page.locator(`#schaltkasten [data-hlak-seite="${seite}"][data-hlak-spalte="${spalte}"][data-bauteil="HLAK_${funktion}"]`);
 
 // Testumgebung, optional mit Fehlerwiderständen { netz: ohm } in der Fehlertabelle.
 async function umgebung(fehler = {}) {
@@ -82,7 +82,7 @@ async function zs(ctx, l, seite = 'abgang') {
   try {
     await pruefe('Zählerschrank zeigt fünf HLAK mit Netzen aus der Anlage', async () => {
       const ctx = await umgebung();
-      const netze = await ctx.page.locator('#schaltkasten [data-hlak-seite]').evaluateAll(
+      const netze = await ctx.page.locator('#schaltkasten [data-hlak-seite][data-hlak-spalte="links"]').evaluateAll(
         (el) => el.map((e) => `${e.dataset.bauteil}.${e.dataset.hlakSeite}=${e.dataset.netz}`)
       );
       erwarteGleich(netze.join(' '), 'HLAK_L1.eingang=N1 HLAK_L1.abgang=N2 HLAK_L2.eingang=N3 HLAK_L2.abgang=N4 '

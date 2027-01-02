@@ -374,6 +374,8 @@ async function start() {
       // ebenso TEST-gebunden, derselbe Reset-Grund gilt dort analog.
       setzeTestMesswerteZurueck();
       renderMessgeraet();
+    } else if (ader.frei) {
+      Popup.verstecke();
     } else {
       Popup.zeige({
         querschnitt: `${ader.querschnitt_mm2} mm²`,

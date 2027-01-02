@@ -241,8 +241,8 @@ async function ermittleDomKanten(page, graph) {
 
   const kanten = [];
   // HLAK der Hauptverteilung (sim-q8h.16): die Schrauben e1..e4 (Eingang)
-  // liegen nicht paarweise über a1..a4 (Abgang), jede Eingangsschraube mit
-  // Netz ist mit jeder Abgangsschraube mit Netz verbunden.
+  // liegen nicht paarweise über a1..a4 (Abgang), jede Leitung hängt mit einer
+  // eigenen Kante am Klemmenkörper `<bauteil>.K` (sim-q8h.20).
   const hlak = new Map();
   for (const kreis of kreise.filter((k) => /^[ea]\d$/.test(k.schraube ?? ''))) {
     if (!hlak.has(kreis.bauteil)) hlak.set(kreis.bauteil, []);
@@ -253,7 +253,9 @@ async function ermittleDomKanten(page, graph) {
     const abgaenge = schrauben.filter((k) => k.schraube.startsWith('a'));
     const funktion = (graph && eingaenge[0] && findeFunktion(graph, eingaenge[0].netze[0])) ?? FARBE_ZU_FUNKTION[eingaenge[0]?.farbe];
     if (!funktion) continue;
-    for (const ein of eingaenge) for (const ab of abgaenge) for (const von of ein.netze) for (const nach of ab.netze) kanten.push({ von, nach, bauteil, funktion });
+    const koerper = `${bauteil}.K`;
+    for (const ein of eingaenge) for (const von of ein.netze) kanten.push({ von, nach: koerper, bauteil, funktion });
+    for (const ab of abgaenge) for (const nach of ab.netze) kanten.push({ von: koerper, nach, bauteil, funktion });
   }
   // Der SLS sitzt im verplombten NAR und hat keine Schrauben im Bild; seine
   // Kanten (Sammelschiene -> Zählerleitung) kommen aus dem Graphen.

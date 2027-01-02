@@ -2907,14 +2907,20 @@ Hutschiene unten: [HLAK L1 L2 L3 N PE] [Anschlussklemmen je Stromkreis L N PE]
   außen zur UV weiter.
 - **Schrauben einer HLAK-Klemme:** 8 Schrauben in 4 Reihen (von vorn gesehen, zwei je
   Reihe). Die oberen zwei Reihen sind Eingänge (Drähte vom Zähler, genutzt wird nur
-  einer), die unteren zwei Reihen Abgänge (zur UV und zum RCD). Alle Eingänge einer
-  Klemme haben dasselbe Potential, ebenso alle Abgänge. Im Graphen ist das wie eine
-  geteilte Schraube: ein Netz für die Eingänge, ein Netz für die Abgänge, verbunden
-  über die Klemme (Fehlerwiderstand möglich wie an anderen Klemmen).
-- **Bedienung der HLAK** (Entscheidung Mensch nach dem Review von Gemini): Die Klemmen
-  bleiben real groß (etwa 1,2 TE). Zum Messen trifft die Messspitze die Eingangs- bzw.
-  die Abgangsseite einer Klemme als gemeinsame Fläche (gleiches Potential). Einzelne
-  Schrauben sind nur zum Lösen mit dem Schraubendreher einzeln klickbar.
+  einer), die unteren zwei Reihen Abgänge (zur UV und zum RCD). Alle Schrauben einer
+  Klemme sitzen auf demselben Klemmenkörper. Im Graphen (sim-q8h.20) ist der Körper ein
+  eigener Knoten `HLAK_L1.K` (für L1, L2, L3, N; nicht im Netzplan, der Generator legt
+  ihn an, `klemme.netz` in `anlage.json`); jede Leitung hängt mit einer eigenen Kante
+  der HLAK am Körper. PE bleibt ein Kontakt-Graph ohne Körperknoten.
+- **Bedienung der HLAK** (Entscheidung Mensch nach dem Review von Gemini, geändert
+  2027-01-02 in sim-q8h.19/.20): Die Klemmen bleiben real groß (etwa 1,2 TE). Eine
+  Klemme verhält sich wie zwei Anschlussklemmen nebeneinander: linke Spalte oben e1,
+  unten a3, rechte Spalte oben e2, unten a4. Je Klemme gibt es vier Messflächen
+  (`data-hlak-seite` eingang/abgang, `data-hlak-spalte` links/rechts), jede misst an
+  der Leitung ihrer Schraube. An einer freien Schraube (z.B. e2) misst sie den
+  Klemmenkörper: bei gelöstem e1 ist dort, an a3 und a4 keine Spannung. An einer
+  gelösten Schraube lässt sich wie überall keine Messspitze setzen. Der Schraubendreher
+  trifft die wirksamen Schrauben einzeln.
 - **Einspeisung:** in Schritt 2 vorübergehend am Eingang der HLAK, mit Vorimpedanz wie
   bei der UV (`vorimpedanz_ohm`). Ab Schritt 3 an den Sammelschienen des NAR; der
   Ausgang des SLS geht dann vorerst direkt zu den HLAK-Eingängen. Mit dem ZF kommt
@@ -3015,10 +3021,11 @@ Check wiederverwendet werden können:
   steht in Schraubenreihenfolge: e1 hält die Zählerleitung, a3 die Hauptleitung zur UV,
   a4 den Abgang im AAR (L und N zum RCD, PE zur PE-Reihenklemme). Eine freie wirksame
   Schraube (z.B. e2) lässt sich lösen, trennt aber nichts. Eine
-  gelöste Schraube trennt nur ihre Leitung; PE-Schrauben (auch HLAK_PE) werden wie
-  überall nur optisch gelöst, PE wird nie aufgetrennt (siehe PE-Konzept). Im Netzplan steht ein Pin mit mehreren
-  Netzen (z.B. `HLAK_L1.o1` an N2 und N14), die Reihenfolge der Netze ist die der
-  Schrauben. Die Messfläche einer Seite misst an der ersten Leitung (e1 bzw. a3).
+  gelöste Schraube trennt nur ihre Leitung vom Klemmenkörper; PE-Schrauben (auch
+  HLAK_PE) werden wie überall nur optisch gelöst, PE wird nie aufgetrennt (siehe
+  PE-Konzept). Im Netzplan steht ein Pin mit mehreren Netzen (z.B. `HLAK_L1.o1` an N2
+  und N14), die Reihenfolge der Netze ist die der Schrauben. Die linke Messfläche einer
+  Seite misst an e1 bzw. a3, die rechte an e2 bzw. a4 (siehe „Bedienung der HLAK“).
 - **Stromkreise im AAR (sim-q8h.14):** RCD, LS und Reihenklemmen baut der Generator mit
   derselben Funktion wie in der UV (`baueGeraeteHutschienen()` in
   `tests/visuell/generate_anlage.js`), ebenso Kennzeichnung und Steckdosen. Die
@@ -3060,8 +3067,10 @@ wie bei der UV, mit diesen Unterschieden:
 | Zeile Hauptleitung | Zuleitung an der Einspeisung | Hauptleitung zur UV (erste Ader jedes HLAK-Abgangs) |
 | Rpe der Hutschienen | jede Hutschiene | entfällt, die Hutschienen im AAR werden nicht auf PE geprüft (Entscheidung Mensch 2027-01-01) |
 
-Die Messspitze an einer HLAK setzt der Fahrplan auf die Messfläche einer Seite
-(`{ bauteil: 'HLAK_L1', hlakSeite: 'abgang' }`), wie ein Mensch sie anklickt; Replay
+Die Messspitze an einer HLAK setzt der Fahrplan auf die Messfläche einer Schraube
+(`{ bauteil: 'HLAK_L1', hlakSeite: 'abgang', hlakSpalte: 'rechts' }`, ohne `hlakSpalte`
+die linke Spalte e1/a3, sim-q8h.20), wie ein Mensch sie anklickt. Der Fahrplan misst
+heute nur links: an e1 (Zählerleitung) und a3 (Hauptleitung zur UV). Replay
 (`controller/fahrplan_ausfuehrung.js`) und Steuerung (`tools/messgeraet_steuerung.js`)
 kennen dieses Ziel. Der Check in der App braucht keine Änderung, weil er den Fahrplan
 und `besichtigungSoll()` nutzt. Beispiel: `tests/visuell/testcase_15/fahrplan.json`.

@@ -369,11 +369,12 @@ async function messspitzeSetzen(ctx, ziel) {
     await ziel.click();
     return;
   }
-  const { bauteil, netz, endstelle, hlakSeite } = ziel;
-  // `hlakSeite` ('eingang' oder 'abgang', Hauptverteilung sim-q8h.15): die
-  // Messfläche dieser Seite der HLAK `bauteil`, wie ein Mensch sie anklickt.
+  const { bauteil, netz, endstelle, hlakSeite, hlakSpalte = 'links' } = ziel;
+  // `hlakSeite` ('eingang' oder 'abgang', Hauptverteilung sim-q8h.15) und
+  // `hlakSpalte` ('links' = e1/a3, 'rechts' = e2/a4, sim-q8h.20): die
+  // Messfläche dieser Schraube der HLAK `bauteil`, wie ein Mensch sie anklickt.
   if (hlakSeite) {
-    await ctx.page.locator(`#schaltkasten [data-hlak-seite="${hlakSeite}"][data-bauteil="${bauteil}"]`).click();
+    await ctx.page.locator(`#schaltkasten [data-hlak-seite="${hlakSeite}"][data-hlak-spalte="${hlakSpalte}"][data-bauteil="${bauteil}"]`).click();
     return;
   }
   // `endstelle` ("Reihe-Spalte", siehe view/steckdosen.js): Kontakt dieser

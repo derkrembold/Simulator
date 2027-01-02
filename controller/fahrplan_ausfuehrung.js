@@ -33,10 +33,11 @@ function klicke(element) {
 
 // `endstelle` ("Reihe-Spalte", siehe view/steckdosen.js) setzt die Spitze an
 // einen Kontakt dieser Endstelle statt im Schaltkasten, `hlakSeite`
-// ('eingang'/'abgang', sim-q8h.15) an die Messfläche dieser Seite der HLAK.
-function messspitzeSetzen({ bauteil, netz, endstelle, hlakSeite }) {
+// ('eingang'/'abgang', sim-q8h.15) mit `hlakSpalte` ('links' = e1/a3,
+// 'rechts' = e2/a4, sim-q8h.20) an die Messfläche dieser Schraube der HLAK.
+function messspitzeSetzen({ bauteil, netz, endstelle, hlakSeite, hlakSpalte = 'links' }) {
   if (hlakSeite) {
-    klicke(document.querySelector(`#schaltkasten [data-hlak-seite="${hlakSeite}"][data-bauteil="${bauteil}"]`));
+    klicke(document.querySelector(`#schaltkasten [data-hlak-seite="${hlakSeite}"][data-hlak-spalte="${hlakSpalte}"][data-bauteil="${bauteil}"]`));
     return;
   }
   if (endstelle) {

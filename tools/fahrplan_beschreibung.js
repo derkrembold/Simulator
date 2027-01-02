@@ -53,7 +53,11 @@ const SONDEN_FARBEN = ['schwarz', 'blau', 'grün'];
 
 function beschreibeZiel(ziel) {
   if (ziel?.endstelle) return `Endstelle ${ziel.endstelle} (Netz ${ziel.netz})`;
-  if (ziel?.hlakSeite) return `${ziel.bauteil} (${ziel.hlakSeite === 'eingang' ? 'Eingang' : 'Abgang'})`;
+  if (ziel?.hlakSeite) {
+    const rechts = ziel.hlakSpalte === 'rechts';
+    const schraube = ziel.hlakSeite === 'eingang' ? (rechts ? 'e2' : 'e1') : (rechts ? 'a4' : 'a3');
+    return `${ziel.bauteil} (${ziel.hlakSeite === 'eingang' ? 'Eingang' : 'Abgang'} ${schraube})`;
+  }
   if (ziel?.bauteil && ziel?.netz) return `${ziel.bauteil} (Netz ${ziel.netz})`;
   if (ziel?.bauteil) return ziel.bauteil;
   if (ziel?.netz) return `Netz ${ziel.netz}`;

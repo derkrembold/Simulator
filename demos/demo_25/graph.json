@@ -14,7 +14,8 @@
       "N14",
       "N19",
       "N21",
-      "N18"
+      "N18",
+      "HLAK_L1.K"
     ],
     "kanten": [
       {
@@ -25,12 +26,18 @@
       },
       {
         "von": "N1",
+        "nach": "HLAK_L1.K",
+        "bauteil": "HLAK_L1",
+        "geschlossen": true
+      },
+      {
+        "von": "HLAK_L1.K",
         "nach": "N2",
         "bauteil": "HLAK_L1",
         "geschlossen": true
       },
       {
-        "von": "N1",
+        "von": "HLAK_L1.K",
         "nach": "N14",
         "bauteil": "HLAK_L1",
         "geschlossen": true
@@ -59,7 +66,8 @@
     "knoten": [
       "N3",
       "N4",
-      "N12"
+      "N12",
+      "HLAK_L2.K"
     ],
     "kanten": [
       {
@@ -70,6 +78,12 @@
       },
       {
         "von": "N3",
+        "nach": "HLAK_L2.K",
+        "bauteil": "HLAK_L2",
+        "geschlossen": true
+      },
+      {
+        "von": "HLAK_L2.K",
         "nach": "N4",
         "bauteil": "HLAK_L2",
         "geschlossen": true
@@ -80,7 +94,8 @@
     "knoten": [
       "N5",
       "N6",
-      "N13"
+      "N13",
+      "HLAK_L3.K"
     ],
     "kanten": [
       {
@@ -91,6 +106,12 @@
       },
       {
         "von": "N5",
+        "nach": "HLAK_L3.K",
+        "bauteil": "HLAK_L3",
+        "geschlossen": true
+      },
+      {
+        "von": "HLAK_L3.K",
         "nach": "N6",
         "bauteil": "HLAK_L3",
         "geschlossen": true
@@ -103,17 +124,24 @@
       "N8",
       "N15",
       "N17",
-      "N22"
+      "N22",
+      "HLAK_N.K"
     ],
     "kanten": [
       {
         "von": "N7",
+        "nach": "HLAK_N.K",
+        "bauteil": "HLAK_N",
+        "geschlossen": true
+      },
+      {
+        "von": "HLAK_N.K",
         "nach": "N8",
         "bauteil": "HLAK_N",
         "geschlossen": true
       },
       {
-        "von": "N7",
+        "von": "HLAK_N.K",
         "nach": "N15",
         "bauteil": "HLAK_N",
         "geschlossen": true

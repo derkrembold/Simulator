@@ -21,6 +21,7 @@
     "klemmen": [
       {
         "funktion": "L1",
+        "netz": "HLAK_L1.K",
         "farbe": "braun",
         "eingang": {
           "netz": "N1",
@@ -55,6 +56,7 @@
       },
       {
         "funktion": "L2",
+        "netz": "HLAK_L2.K",
         "farbe": "schwarz",
         "eingang": {
           "netz": "N3",
@@ -89,6 +91,7 @@
       },
       {
         "funktion": "L3",
+        "netz": "HLAK_L3.K",
         "farbe": "grau",
         "eingang": {
           "netz": "N5",
@@ -123,6 +126,7 @@
       },
       {
         "funktion": "N",
+        "netz": "HLAK_N.K",
         "farbe": "blau",
         "eingang": {
           "netz": "N7",

@@ -2,7 +2,8 @@
 // docs/KONZEPT.md "Hauptverteilung"): testcase_15 mit SLS, HLAK, RCD1 und LS1
 // im AAR und einer Steckdose. Spannung, Zi, Zs, RCD-Auslösung und Prüftaste an
 // der Steckdose, Zuordnung über den LS, Riso nach dem Freischalten über den
-// SLS und eine Leitung je HLAK-Schraube (Entscheidung Mensch an sim-q8h.14).
+// SLS und eine Leitung je HLAK-Schraube (Entscheidung Mensch an sim-q8h.14),
+// Messen je Schraubenspalte der HLAK (sim-q8h.20).
 // Aufruf: node tests/visuell/test_hv_aar.js
 
 const path = require('path');
@@ -199,6 +200,60 @@ async function neueUmgebung(fehler = {}) {
     erwarteGleich((await spannungAnDose(ctx2))[0], 230, 'Steckdose nach e2');
     erwarteGleich((await spannungAmHlakAbgang(ctx2))[0], 230, 'HLAK-Abgang nach e2');
     await ctx2.schliessen();
+  });
+
+  // Messfläche je Schraubenspalte (sim-q8h.20): die Spitzen an L1, N und PE
+  // derselben Seite und Spalte.
+  const spannungAnHlak = (ctx, seite, spalte) =>
+    spannung(ctx, flaeche(ctx, 'L1', seite, spalte), flaeche(ctx, 'N', seite, spalte), flaeche(ctx, 'PE', seite, spalte));
+
+  await pruefe('HLAK: freie Schraube e2 misst das Potential der Klemme (230 V / 230 V / 0 V)', async () => {
+    const ctx = await neueUmgebung();
+    erwarteGleich(await spannungAnHlak(ctx, 'eingang', 'rechts'), [230, 230, 0], 'e2');
+    await ctx.schliessen();
+  });
+
+  await pruefe('HLAK: gelöste Schraube e1 macht e2, a3, a4 und die Steckdose spannungsfrei', async () => {
+    for (const [was, messen] of [
+      ['e2', (ctx) => spannungAnHlak(ctx, 'eingang', 'rechts')],
+      ['a3', (ctx) => spannungAnHlak(ctx, 'abgang', 'links')],
+      ['a4', (ctx) => spannungAnHlak(ctx, 'abgang', 'rechts')],
+      ['Steckdose', spannungAnDose]
+    ]) {
+      const ctx = await neueUmgebung();
+      await messgeraet.schraubeSchalten(ctx, 'HLAK_L1', 'N1');
+      erwarteGleich((await messen(ctx))[0], 0, `${was} nach gelöstem e1`);
+      await ctx.schliessen();
+    }
+  });
+
+  await pruefe('HLAK: Messen an a4 – 230 V, an gelöstem a4 keine Messspitze, a3 bleibt unter Spannung', async () => {
+    const ctx = await neueUmgebung();
+    erwarteGleich(await spannungAnHlak(ctx, 'abgang', 'rechts'), [230, 230, 0], 'a4');
+    await ctx.schliessen();
+    // Eine gelöste Schraube hat keinen Kontakt: die Spitze lässt sich dort
+    // nicht setzen (controller/app.js, wie überall).
+    const ctx2 = await neueUmgebung();
+    await messgeraet.schraubeSchalten(ctx2, 'HLAK_L1', 'N14');
+    await messgeraet.drehknopfAufModus(ctx2, 'V~');
+    await flaeche(ctx2, 'L1', 'abgang', 'rechts').click();
+    erwarteGleich((await messgeraet.platzierteMessspitzen(ctx2)).schwarz, null, 'Messspitze an gelöstem a4');
+    await ctx2.schliessen();
+    const ctx3 = await neueUmgebung();
+    await messgeraet.schraubeSchalten(ctx3, 'HLAK_L1', 'N14');
+    erwarteGleich((await spannungAnHlak(ctx3, 'abgang', 'links'))[0], 230, 'a3 nach gelöstem a4');
+    await ctx3.schliessen();
+  });
+
+  await pruefe('HLAK: Messspitzen-Ziel mit hlakSpalte rechts trifft a4 (bei gelöstem a3 weiter 230 V)', async () => {
+    // Bei gelöstem a3 lässt sich links keine Spitze setzen; 230 V gibt es nur,
+    // wenn das Ziel wirklich die rechte Fläche (a4) trifft.
+    const ctx = await neueUmgebung();
+    const ziel = (f) => ({ bauteil: `HLAK_${f}`, hlakSeite: 'abgang', hlakSpalte: 'rechts' });
+    await messgeraet.schraubeSchalten(ctx, 'HLAK_L1', 'N2');
+    erwarteGleich((await spannung(ctx, ziel('L1'), ziel('N'), ziel('PE')))[0], 230, 'a4 per Ziel');
+    erwarteGleich((await messgeraet.platzierteMessspitzen(ctx)).schwarz, 'N14', 'schwarze Spitze auf a4');
+    await ctx.schliessen();
   });
 
   await pruefe('HLAK: Attrappe a1 lässt sich mit dem Schraubendreher nicht lösen (kein weißer Kreis)', async () => {

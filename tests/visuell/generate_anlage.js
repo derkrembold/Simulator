@@ -178,15 +178,31 @@ function berechneWiderstand(graph, pfad) {
 // Verteilung, keine Schleifen) und brauchen daher noch keine Zyklen-Behandlung.
 const GRAPH_FUNKTIONEN = ['L1', 'L2', 'L3', 'N'];
 
-function knotenFuerFunktion(netze, funktion) {
-  return Object.entries(netze)
+// Knoten des Klemmenkörpers einer HLAK (sim-q8h.20). Die HLAK verbindet ihre
+// Leitungen nicht paarweise, sondern über einen gemeinsamen Körper: jede
+// Leitung hängt mit einer eigenen Kante am Körper. Eine gelöste Schraube
+// trennt so nur ihre Leitung vom Körper, und eine freie Schraube (z.B. e2)
+// misst das Potential des Körpers, das bei gelöstem e1 wegfällt.
+const hlakKoerper = (bauteilName) => `${bauteilName}.K`;
+const istHlak = (bauteilName) => /^HLAK_(L[123]|N)$/.test(bauteilName);
+
+function knotenFuerFunktion(netze, funktion, bauteile = []) {
+  const knoten = Object.entries(netze)
     .filter(([, netz]) => netz.pins.some((p) => p.funktion === funktion))
     .map(([netId]) => netId);
+  const hlak = `HLAK_${funktion}`;
+  return istHlak(hlak) && bauteile.some((b) => b.name === hlak) ? [...knoten, hlakKoerper(hlak)] : knoten;
 }
 
 function kantenFuerFunktion(netze, bauteile, funktion) {
   const kanten = [];
   for (const bauteil of bauteile) {
+    if (istHlak(bauteil.name)) {
+      const koerper = hlakKoerper(bauteil.name);
+      for (const von of findeAlleNetze(netze, `${bauteil.name}.i1`, funktion)) kanten.push({ von, nach: koerper, bauteil: bauteil.name, geschlossen: true });
+      for (const nach of findeAlleNetze(netze, `${bauteil.name}.o1`, funktion)) kanten.push({ von: koerper, nach, bauteil: bauteil.name, geschlossen: true });
+      continue;
+    }
     const polzahl = bauteil.pole ?? 1;
     for (let i = 1; i <= polzahl; i++) {
       const vonNetze = findeAlleNetze(netze, `${bauteil.name}.i${i}`, funktion);
@@ -255,7 +271,7 @@ function generiereGraph(ordner) {
   const graph = { fehlertabelle, einspeisung: {} };
   for (const funktion of GRAPH_FUNKTIONEN) {
     graph[funktion] = {
-      knoten: knotenFuerFunktion(netze, funktion),
+      knoten: knotenFuerFunktion(netze, funktion, bauteile),
       kanten: kantenFuerFunktion(netze, bauteile, funktion)
     };
     graph.einspeisung[funktion] = findeEinspeisungsNetz(netze, funktion);
@@ -595,6 +611,7 @@ function generiereHvAnlage(ordner, { netze, bauteilTabelle }, { bauteile, stromk
     const eingang = findeNetz(netze, `HLAK_${funktion}.${eingangPin}`, funktion);
     return [{
       funktion,
+      ...(istHlak(`HLAK_${funktion}`) ? { netz: hlakKoerper(`HLAK_${funktion}`) } : {}),
       farbe: eingang?.farbe ?? KABELFARBEN[funktion],
       eingang: baueHlakSeite(netze, `HLAK_${funktion}.${eingangPin}`, funktion),
       abgang: baueHlakSeite(netze, `HLAK_${funktion}.${abgangPin}`, funktion)

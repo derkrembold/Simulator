@@ -229,9 +229,10 @@ function zeichneHlak(parent, { x0, mitteY, hlak, onSchraubeKlick }) {
     };
     // Ader der Messfläche einer Schraubenspalte (sim-q8h.19): links = e1/a3
     // (Index 0), rechts = e2/a4 (Index 1). Klemmt dort keine eigene Leitung
-    // (freie Schraube, z.B. e2), misst die Fläche das Potential der
-    // Klemmenseite und markiert `frei: true` (kein Popup bei ausgeschaltetem
-    // Messgerät).
+    // (freie Schraube, z.B. e2), misst die Fläche das Potential des
+    // Klemmenkörpers (`klemme.netz`, sim-q8h.20; ältere Anlagen ohne Körper:
+    // das Netz der Klemmenseite) und markiert `frei: true` (kein Popup bei
+    // ausgeschaltetem Messgerät).
     const flaechenAder = (seite, spalte) => {
       const a = klemme[seite]?.leitung?.adern?.[spalte];
       if (a) {
@@ -249,7 +250,7 @@ function zeichneHlak(parent, { x0, mitteY, hlak, onSchraubeKlick }) {
         funktion,
         farbe,
         querschnitt_mm2: querschnitt,
-        netz: klemme[seite]?.netz ?? null,
+        netz: (frei ? klemme.netz : null) ?? klemme[seite]?.netz ?? null,
         ...(frei ? { frei: true } : {})
       };
     };

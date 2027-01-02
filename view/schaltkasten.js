@@ -433,20 +433,19 @@ function zeichneKennzeichenSchild(svg, x, y, breite, kennzeichen) {
   svg.appendChild(g);
 }
 
-function zeichneSchaltvermoegen(svg, x, y, breite, schaltvermoegenKa) {
+function zeichneSchaltvermoegen(svg, x, y, breite, schaltvermoegenKa, svY = y + 55) {
   const wert = String(Math.round(Number(schaltvermoegenKa) * 1000));
-  const svW = 28;
-  const svH = 12;
+  const svW = 20;
+  const svH = 8.5;
   const svX = x + (breite - svW) / 2;
-  const svY = y + 53;
-  const g = svgEl('g', { 'data-schaltvermoegen': wert });
+  const g = svgEl('g', { 'data-schaltvermoegen': wert, 'pointer-events': 'none' });
   g.appendChild(svgEl('rect', {
-    x: svX, y: svY, width: svW, height: svH, rx: 1.5,
-    fill: '#ffffff', stroke: '#475569', 'stroke-width': 0.8
+    x: svX, y: svY, width: svW, height: svH, rx: 1,
+    fill: 'none', stroke: '#475569', 'stroke-width': 0.65
   }));
   const t = svgEl('text', {
-    x: x + breite / 2, y: svY + 8.8,
-    'text-anchor': 'middle', 'font-size': 7.5, 'font-weight': '700', fill: '#1e293b'
+    x: x + breite / 2, y: svY + 6.2,
+    'text-anchor': 'middle', 'font-size': 5.5, 'font-weight': '600', fill: '#334155'
   });
   t.textContent = wert;
   g.appendChild(t);
@@ -716,7 +715,8 @@ export const SchaltkastenView = {
             adernEingang: gruppe.rcd.eingang.leitung.adern,
             adernAusgang: gruppe.rcd.ausgang.leitung.adern,
             onSchraubeKlick, schalterTyp: 'rcd', bauteilName: gruppe.rcd.name, onSchalterKlick, schalterHandles, onPruefTaste,
-            kennzeichen: gruppe.rcd.kennzeichen
+            kennzeichen: gruppe.rcd.kennzeichen,
+            schaltvermoegenKa: gruppe.rcd.schaltvermoegen_ka
           });
         }
         for (const sk of gruppe.stromkreise) {
@@ -734,7 +734,8 @@ export const SchaltkastenView = {
             adernAusgang: ls.ausgang.leitung.adern,
             onSchraubeKlick, schalterTyp: zweiteZeile ? 'rcd' : 'einfach', bauteilName: ls.name, onSchalterKlick, schalterHandles,
             onPruefTaste: ls.rcbo ? onPruefTaste : undefined,
-            kennzeichen: ls.kennzeichen
+            kennzeichen: ls.kennzeichen,
+            schaltvermoegenKa: ls.schaltvermoegen_ka
           });
         }
       }
@@ -825,5 +826,6 @@ export {
   schraube,
   geraet,
   klemme,
-  findeAder
+  findeAder,
+  zeichneSchaltvermoegen
 };

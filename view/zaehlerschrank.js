@@ -7,7 +7,8 @@ import {
   schraube,
   geraet,
   klemme,
-  findeAder
+  findeAder,
+  zeichneSchaltvermoegen
 } from './schaltkasten.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -691,6 +692,10 @@ function zeichneSls(parent, { x, y, sls, onSchalterKlick, schalterHandles }) {
   });
   slsTag.textContent = 'SLS';
   g.appendChild(slsTag);
+
+  if (sls.schaltvermoegen_ka != null) {
+    zeichneSchaltvermoegen(g, x, y, SLS_BREITE, sls.schaltvermoegen_ka, y + 8);
+  }
 
   // Drei einzelne Schalthebel (L1, L2, L3)
   const pole = ['L1', 'L2', 'L3'];

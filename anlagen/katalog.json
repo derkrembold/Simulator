@@ -131,8 +131,17 @@
       "name": "Modernes Wohnhaus",
       "typ": "zfh",
       "stil": "wohnhaus-modern",
-      "etagen": [0, 1],
+      "etagen": [-1, 0, 1],
       "verteiler": [
+        {
+          "id": "wohnhaus-modern-keller",
+          "art": "hv",
+          "etage": -1,
+          "label": "HV KG",
+          "anlagen": [
+            { "pfad": "demos/demo_25/anlage.json", "titel": "Hauptverteilung", "art": "demo" }
+          ]
+        },
         {
           "id": "wohnhaus-modern-eg",
           "art": "uv",
@@ -234,7 +243,6 @@
     "tests/visuell/testcase_13/anlage.json",
     "tests/visuell/testcase_14/anlage.json",
     "tests/visuell/testcase_15/anlage.json",
-    "demos/demo_21/anlage.json",
-    "demos/demo_25/anlage.json"
+    "demos/demo_21/anlage.json"
   ]
 }
